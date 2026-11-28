@@ -1,0 +1,138 @@
+# TACTIQ, app indipendente per Android e iPhone
+
+Questa cartella contiene TACTIQ come app vera da installare sul telefono, senza Claude:
+su Android come file APK, su iPhone come web app da aggiungere alla schermata Home
+(gratis, senza account Apple). È la stessa app e usa gli stessi dati.
+Tutte le funzioni restano: account con email e password, rosa, Classic e Mantra, listone
+condiviso, calendario, infortuni, formazione consigliata, modificatore, mercato, statistiche,
+guida e area amministratore.
+
+Ci vogliono circa 45 minuti, da fare una volta sola, meglio dal PC.
+Servono: un PC, un telefono (Android o iPhone) e un indirizzo email.
+I nomi dei pulsanti sui siti potrebbero essere leggermente diversi da quelli scritti qui:
+se non trovi qualcosa, mandami uno screenshot.
+
+---
+
+## Passo 1. Il database (Supabase, gratis)
+
+1. Vai su **supabase.com** e crea un account gratuito (anche con "Continue with GitHub", vedi passo 2).
+2. Crea un nuovo progetto: **New project**.
+   - Nome: `tactiq`
+   - Database password: scegline una e annotala.
+   - Region: una europea, per esempio Frankfurt.
+3. Quando il progetto è pronto apri **SQL Editor** (menu a sinistra), poi **New query**.
+   - Apri il file `supabase/01-schema.sql`, copia tutto, incollalo e premi **Run**.
+   - Fai una nuova query con il file `supabase/02-dati-iniziali.sql` (listone, infortuni e
+     calendario già pronti) e premi **Run**.
+4. Apri **Authentication**, poi la sezione dei provider o delle impostazioni email:
+   - Disattiva **Confirm email**. Così chi si registra entra subito, senza dover cliccare link.
+5. Sempre in **Authentication**, apri i modelli delle email (**Emails** o **Email Templates**),
+   scegli **Reset password** e sostituisci il testo con:
+   ```
+   <p>Il tuo codice TACTIQ per scegliere una nuova password è: <strong>{{ .Token }}</strong></p>
+   ```
+   Serve per il "Password dimenticata" dentro l'app.
+6. Apri **Project Settings**, poi **API** (o **Data API / API Keys**) e copia in un blocco note:
+   - **Project URL** (inizia con `https://` e finisce con `.supabase.co`)
+   - la chiave **anon** o **publishable** (quella pubblica, NON la "service_role" / "secret").
+
+## Passo 2. La "fabbrica" dell'app (GitHub, gratis)
+
+GitHub costruisce l'app Android e mette online la versione per iPhone al posto tuo, ogni volta
+che cambiamo qualcosa.
+
+1. Vai su **github.com** e crea un account gratuito.
+2. In alto a destra: **+** poi **New repository**.
+   - Repository name: `tactiq`
+   - Scegli **Public** (serve perché i tuoi amici possano scaricare l'app).
+   - Premi **Create repository**.
+3. Nella pagina del repository clicca **uploading an existing file**, trascina dentro TUTTO il
+   contenuto di questa cartella (non la cartella stessa, ma i file e le cartelle che contiene)
+   e premi **Commit changes**.
+   - Se nella cartella ci sono `node_modules` e `android` (compaiono dopo una compilazione sul PC),
+     NON caricarle: sono copie di lavoro, GitHub le ricrea da solo.
+   - Su Mac la cartella `.github` è nascosta e potrebbe non essere caricata. Controlla che nel
+     repository compaia `.github/workflows/crea-apk.yml`. Se manca: **Add file → Create new file**,
+     scrivi come nome `.github/workflows/crea-apk.yml`, incolla il contenuto del file e salva.
+4. Apri il file `www/config.js` nel repository, clicca la matita (Edit) e sostituisci i tre valori:
+   - `supabaseUrl`: il Project URL del passo 1
+   - `supabaseKey`: la chiave anon/publishable del passo 1
+   - `githubRepo`: `lorenzoxleone-glitch/tactiq`
+   Poi **Commit changes**.
+5. **Settings → Secrets and variables → Actions → New repository secret**.
+   Crea i due segreti scritti nel file `SEGRETI-tactiq-NON-CONDIVIDERE.txt` (che ti ho dato a parte):
+   - `KEYSTORE_PASSWORD`
+   - `KEYSTORE_BASE64` (è una riga lunghissima: copiala tutta)
+6. Apri la scheda **Actions**. Se te lo chiede, abilita i workflow. Scegli **Crea APK di TACTIQ**,
+   poi **Run workflow**. Dopo circa 10 minuti compare il segno verde.
+7. Nella pagina principale del repository, a destra, trovi **Releases**: lì c'è il file
+   **tactiq.apk**.
+8. Per la versione iPhone: **Settings → Pages**, alla voce **Source** scegli **GitHub Actions**.
+   Poi torna in **Actions**, scegli **Pubblica la web app di TACTIQ (iPhone)** e premi
+   **Run workflow**. Dopo un paio di minuti TACTIQ è online all'indirizzo
+   `https://lorenzoxleone-glitch.github.io/tactiq/`.
+   - Se prima di questo passo vedi quel workflow con la X rossa è normale: Pages non era ancora
+     attivo. Dopo averlo attivato, rilancialo.
+
+## Passo 3. Installare TACTIQ sul telefono
+
+### Su Android
+
+1. Dal telefono apri: `https://github.com/lorenzoxleone-glitch/tactiq/releases/latest`
+2. Tocca **tactiq.apk** per scaricarlo, poi aprilo.
+3. Android chiede il permesso di installare app da questa fonte: concedilo e tocca **Installa**.
+   Potrebbe comparire un avviso di Play Protect perché l'app non arriva dal Play Store:
+   scegli di installarla comunque.
+4. Apri TACTIQ: vedrai la schermata di accesso. Tocca **Crea un account TACTIQ**.
+
+### Su iPhone
+
+1. Apri **Safari** (non Chrome, e non l'anteprima dentro WhatsApp) e vai su
+   `https://lorenzoxleone-glitch.github.io/tactiq/`
+2. Tocca il pulsante **Condividi** (il quadrato con la freccia verso l'alto), poi
+   **Aggiungi alla schermata Home** e conferma con **Aggiungi**.
+3. Chiudi Safari e apri TACTIQ dalla nuova icona: si apre a tutto schermo, come un'app.
+   Accedi o crea l'account da lì, perché l'icona e Safari non condividono l'accesso.
+
+## Passo 4. Diventare amministratore
+
+1. Registrati nell'app con la tua email.
+2. Su Supabase apri **SQL Editor**, incolla `supabase/03-diventa-amministratore.sql`,
+   scrivi la tua email al posto di `LA-TUA-EMAIL@esempio.it` e premi **Run**.
+3. Chiudi e riapri TACTIQ: in **Altro** compare **Area amministratore**.
+
+Solo tu potrai caricare listone e statistiche, aggiornare gli infortuni e inserire i risultati.
+Ogni modifica arriva subito a tutti.
+
+## Passo 5. Mandare TACTIQ agli amici
+
+Manda su WhatsApp il link giusto per il telefono di ognuno:
+- **Android**: `https://github.com/lorenzoxleone-glitch/tactiq/releases/latest`
+- **iPhone**: `https://lorenzoxleone-glitch.github.io/tactiq/` (da aprire in Safari)
+
+Ognuno installa l'app come al passo 3, poi crea il SUO account: vede la schermata
+iniziale e parte da zero con la sua squadra. I tuoi dati non li vede nessuno.
+
+## Aggiornamenti
+
+- **Dati** (listone, statistiche, infortuni, risultati): li cambi dall'Area amministratore,
+  arrivano subito a tutti.
+- **App** (nuove funzioni, correzioni): ti preparo i file nuovi, tu li carichi su GitHub al
+  posto dei vecchi. GitHub costruisce da solo la nuova versione e, alla prossima apertura,
+  TACTIQ su Android mostra l'avviso "Nuova versione disponibile" con il pulsante per installarla.
+  Su iPhone non c'è niente da installare: la web app si aggiorna da sola alla riapertura.
+  I dati restano al loro posto.
+
+## Cose da sapere
+
+- Il file `SEGRETI-tactiq-NON-CONDIVIDERE.txt` contiene le chiavi di firma dell'app. Conservalo
+  in un posto sicuro: senza quelle chiavi i telefoni non accettano gli aggiornamenti.
+- Nel piano gratuito, Supabase può mettere in pausa un progetto rimasto inutilizzato a lungo.
+  Se l'app non si collega più, entra su supabase.com e riattiva il progetto.
+- iPhone: TACTIQ si installa come web app dalla schermata Home, gratis. Per averla anche
+  sull'App Store serve un account sviluppatore Apple a pagamento (99 dollari all'anno):
+  il progetto è già Capacitor, quindi si può aggiungere in un secondo momento.
+- Chi apre il link iPhone da un PC o da Android usa TACTIQ nel browser: funziona lo stesso.
+- Prossimi passi possibili: risultati automatici delle partite, pubblicazione su Google Play
+  (25 dollari una volta sola), versione iPhone sull'App Store, commento AI.

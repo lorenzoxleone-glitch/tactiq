@@ -1,0 +1,10 @@
+{
+  "appId": "it.tactiq.app",
+  "appName": "TACTIQ",
+  "webDir": "www",
+  "backgroundColor": "#050A18",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#050A18"
+  }
+}
