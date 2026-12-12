@@ -4,13 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050A18">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="TACTIQ">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <title>TACTIQ</title>
 <link rel="stylesheet" href="fonts/fonts.css">
 <script src="vendor/xlsx.full.min.js"></script>
@@ -147,7 +140,6 @@ p{margin:6px 0}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 input[type=text],input[type=number],input[type=search],input[type=email],input[type=password],select,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font:inherit;font-size:16px}
 textarea{min-height:140px;font-size:14px}
-@supports (-webkit-touch-callout:none){textarea{font-size:16px}}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg label{position:relative}
 .seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
@@ -291,7 +283,7 @@ function teamInfo(name){const k=norm(name);const t=TEAMS[k]||Object.entries(TEAM
 /* ===================== Stato ===================== */
 const CAP={db:null,user:null,sample:null,downloads:null};
 let UID=null, MODE='loading', IS_OWNER=false, SB=null;
-const D={profile:null,listone:null,teams:null,cal:null,stato:null,forma:null};
+const D={profile:null,listone:null,teams:null,cal:null,stato:null,forma:null,classifica:null,marcatori:null};
 const ui={view:'login',pid:null,filter:'all',q:'',lq:'',lrole:'all',lteam:'',lmax:'',mq:'',mrole:'all',cmpA:'',cmpB:'',
   gk:'',dv:['','','','',''],arm:null,giornata:null,wiz:null,calG:null,statPid:'',ai:{text:'',busy:false,err:''},importReport:null,editLeague:false};
 let CAL_STATE='loading';
@@ -363,7 +355,7 @@ function playedRounds(){const R=rounds();const c=currentRound();
 function selectedRound(){const R=rounds();const n=ui.giornata;return (n&&R.find(g=>g.n===n))||currentRound()||R[R.length-1]||null;}
 function matchFor(teamName,g){g=g||selectedRound();if(!g)return null;const k=norm(teamName);
   for(const m of g.matches){if(norm(m.h)===k)return {opp:m.a,home:true,m};if(norm(m.a)===k)return {opp:m.h,home:false,m};}return null;}
-function matchStatus(m){if(m.hs!=null&&m.as!=null)return 'Finita';const k=kick(m);if(isNaN(k))return 'Da programmare';
+function matchStatus(m){if(m.hs!=null&&m.as!=null)return m.manual?'Finita (risultato inserito a mano)':'Finita';if(m.note==='Rinviata'||m.note==='Annullata'||m.note==='Sospesa')return m.note;if(m.live)return 'In corso';const k=kick(m);if(isNaN(k))return 'Da programmare';
   if(k>Date.now())return 'Da giocare';return 'Iniziata, risultato in attesa';}
 function matchKind(m,g){if(m.note)return m.note;
   const days=g.matches.map(x=>String(x.d).slice(0,10));const freq={};days.forEach(d=>freq[d]=(freq[d]||0)+1);
@@ -521,9 +513,22 @@ async function pushFormSnapshot(){const G=playedRounds(),s={};LP().forEach(p=>{i
   await CAP.db.doc('listone/forma').set(F);}
 async function loadShared(){if(!CAP.db)return;
   const get=k=>withTimeout(CAP.db.doc('listone/'+k).get(),10000).then(x=>x.exists?clone(x.data()):null).catch(()=>null);
-  const [meta,stato,forma]=await Promise.all([get('meta'),get('stato'),get('forma')]);D.stato=stato;D.forma=forma;
+  const [meta,stato,forma,marc]=await Promise.all([get('meta'),get('stato'),get('forma'),get('marcatori')]);D.stato=stato;D.forma=forma;D.marcatori=marc;MARC=null;
   if(meta){const parts=await Promise.all(Array.from({length:meta.chunks},(_,i)=>get('part'+i)));
     D.listone={players:[].concat(...parts.map(x=>x?x.players:[])),updatedAt:meta.updatedAt,src:meta.src,shared:true};}}
+let MARC=null;
+function toks(n){return String(n||'').toLowerCase().replace(/ı/g,'i').replace(/ł/g,'l').replace(/ø/g,'o').replace(/đ/g,'d').replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z]+/).filter(Boolean);}
+function marcIndex(){if(MARC)return MARC;MARC=new Map();const M=D.marcatori;if(!M||!M.list)return MARC;
+  const st=M.storia||[],last=st[st.length-1],prev=st.length>1?st[st.length-2]:null;
+  for(const x of M.list){const k=norm(x.t);if(!MARC.has(k))MARC.set(k,[]);const key=x.n+'|'+x.t;const a=prev&&prev.s[key]||[0,0];
+    MARC.get(k).push(Object.assign({},x,{tok:toks(x.n),
+      dg:prev&&last&&last.s[key]?last.s[key][0]-a[0]:0,da:prev&&last&&last.s[key]?last.s[key][1]-a[1]:0,dmd:last&&last.md}));}
+  return MARC;}
+function liveSc(p){const c=marcIndex().get(norm(p.t));if(!c)return null;
+  const tk=toks(p.n).filter(t=>t.length>2);if(!tk.length)return null;
+  let best=null,bs=0;for(const x of c){const sc=tk.filter(t=>x.tok.includes(t)).length;if(sc>bs){bs=sc;best=x;}}return bs?best:null;}
+function liveLine(p){const x=liveSc(p);if(!x)return '';const parts=[];if(x.dg>0)parts.push(x.dg===1?'1 gol':x.dg+' gol');if(x.da>0)parts.push(x.da===1?'1 assist':x.da+' assist');
+  return parts.length?`Ultima giornata: ${parts.join(' e ')}`:'';}
 function findInListone(name,teamName){
   const k=norm(name);if(!k)return null;const L=LP().filter(p=>!p.gone);const tk=norm(teamName);
   let c=L.filter(p=>norm(p.n)===k);if(!c.length)c=L.filter(p=>norm(p.n).startsWith(k)||k.startsWith(norm(p.n)));
@@ -579,7 +584,7 @@ function listoneUpload(){if(!canUpload())return `<p class="small muted">Il listo
 /* ===================== Accesso ===================== */
 function vLogin(){
   if(!SB)return `<h1>Configurazione mancante</h1><div class="panel"><p>Questa copia di TACTIQ non è ancora collegata al suo database. Va compilato il file <strong>config.js</strong> con i dati del progetto Supabase, come spiega la guida di installazione.</p></div>`;
-  return `<h1>Accedi</h1><p class="muted">La tua squadra, le tue scelte, i tuoi dati.</p>${iosHint()}
+  return `<h1>Accedi</h1><p class="muted">La tua squadra, le tue scelte, i tuoi dati.</p>
   <div class="panel"><label class="f" for="lEmail" style="margin-top:0">Email</label><input id="lEmail" type="email" autocomplete="email" inputmode="email" value="${esc(ui.rEmail||'')}">
   <label class="f" for="lPass">Password</label><input id="lPass" type="password" autocomplete="current-password">
   <p class="err" id="authErr" aria-live="polite"></p><button class="btn block" data-act="login">Accedi</button></div>
@@ -740,7 +745,7 @@ function vAnalisi(){
   <div id="aiBox" class="ai" aria-live="polite">${esc(ui.ai.text)}${ui.ai.err?`<p class="err">${esc(ui.ai.err)}</p>`:''}</div>
   <button class="btn block" data-act="ai" ${ui.ai.busy||roster().length<11?'disabled':''} style="margin-top:10px">${ui.ai.busy?'Sto scrivendo…':'Chiedi il commento'}</button></div>`;
   h+=`<h2>I tuoi calciatori</h2>`+R.map(p=>{const e=E(p);const mt=e.match;
-    const sub=e.nodata?'Nessuna statistica nel listone':e.bye?'Nessuna partita in questa giornata':!mt?`Partita non disponibile, titolarità ${pct(e.play)}${p.r==='P'?'':`, gol ${pct(e.goal)}, assist ${pct(e.assist)}`}`:`${mt.home?'In casa con':'Fuori con'} ${esc(mt.opp)}, ${esc(fmtDate(mt.m))}<br>Titolarità ${pct(e.play)}, ${diff(p)}${p.r==='P'?`, porta inviolata ${pct(e.cs)}`:`, gol ${pct(e.goal)}, assist ${pct(e.assist)}`}, giallo ${pct(e.yellow)}${e.rf&&e.rf.fm!=null?`<br>Ultime ${e.rf.dG} giornate: ${e.rf.dpv} presenze, fantamedia ${f2(e.rf.fm)}`:''}${p.status!=='ok'?`<br><span class="st ${p.status}"></span>${STATUS[p.status]}${p.note?`: ${esc(p.note)}`:''}`:''}`;
+    const sub=e.nodata?'Nessuna statistica nel listone':e.bye?'Nessuna partita in questa giornata':!mt?`Partita non disponibile, titolarità ${pct(e.play)}${p.r==='P'?'':`, gol ${pct(e.goal)}, assist ${pct(e.assist)}`}`:`${mt.home?'In casa con':'Fuori con'} ${esc(mt.opp)}, ${esc(fmtDate(mt.m))}<br>Titolarità ${pct(e.play)}, ${diff(p)}${p.r==='P'?`, porta inviolata ${pct(e.cs)}`:`, gol ${pct(e.goal)}, assist ${pct(e.assist)}`}, giallo ${pct(e.yellow)}${e.rf&&e.rf.fm!=null?`<br>Ultime ${e.rf.dG} giornate: ${e.rf.dpv} presenze, fantamedia ${f2(e.rf.fm)}`:''}${liveLine(p)?`<br><strong>${liveLine(p)}</strong>`:''}${p.status!=='ok'?`<br><span class="st ${p.status}"></span>${STATUS[p.status]}${p.note?`: ${esc(p.note)}`:''}`:''}`;
     return prow(p,{sub,tags:false});}).join('');
   return h;}
 function vConfronto(){
@@ -808,6 +813,7 @@ function vCalciatore(){
   <div class="kpis" style="margin-top:14px"><div class="kpi"><b>${p.qa!=null?p.qa:'–'}</b><span>quotazione</span></div><div class="kpi"><b>${f.owned?p.price:'–'}</b><span>prezzo pagato</span></div><div class="kpi"><b>${e.nodata?'–':f1(e.pts)}</b><span>punti attesi</span></div></div>
   <div class="panel"><p><span class="st ${p.status}"></span><strong>${STATUS[p.status]}</strong>${p.stSrc==='bollettino'?' secondo il bollettino TACTIQ':p.stSrc==='manuale'?' (impostato da te)':''}${p.note?`: ${esc(p.note)}`:''}</p>
   ${f.owned?`<fieldset><legend class="f">Disponibilità per la tua squadra</legend>${seg('pStatus',PSTATUS,p.pstatus,'set-status')}</fieldset><p class="small muted">Automatico usa il bollettino infortunati di TACTIQ. Scegli un altro valore solo se sai qualcosa di più recente.</p>`:''}</div>
+  ${(()=>{const x=liveSc(p);return x?`<div class="panel accent"><p><strong>Aggiornamento automatico</strong>: ${x.g} gol e ${x.a} assist in campionato${x.r?`, di cui ${x.r} su rigore`:''}.${liveLine(p)?` ${liveLine(p)}.`:''}</p><p class="small muted">${esc(D.marcatori.source||'')} Aggiornato al ${esc(D.marcatori.updated||'')}.</p></div>`:'';})()}
   <h2>Prossima partita</h2><div class="panel">${e.match?`<p>${crest(p.t)} ${e.match.home?'In casa contro':'In trasferta contro'} ${crest(e.match.opp)} <strong>${esc(e.match.opp)}</strong></p><p class="muted">${esc(fmtDate(e.match.m))}, ${matchStatus(e.match.m).toLowerCase()}</p>`:'<p class="muted">Nessuna partita trovata nella giornata selezionata.</p>'}
   ${e.nodata?'<p class="note">Nessuna statistica nel listone: carica il file delle statistiche per le stime.</p>':`${e.rf?`<p><strong>Andamento recente</strong>: ${e.rf.dpv} presenze nelle ultime ${e.rf.dG} giornate${e.rf.fm!=null?`, fantamedia ${f2(e.rf.fm)} (stagione ${f2(e.fm)})`:''}.</p>`:'<p class="small muted">Andamento recente disponibile dopo il prossimo aggiornamento delle statistiche.</p>'}${bar('Titolarità stimata',e.play,1,pct(e.play),'X')}${p.r==='P'?bar('Porta inviolata',e.cs,.6,pct(e.cs)):bar('Gol',e.goal,.6,pct(e.goal))+bar('Assist',e.assist,.4,pct(e.assist))}${bar('Ammonizione',e.yellow,.4,pct(e.yellow))}<p class="small muted">Probabilità indicative calcolate su presenze, gol, assist e cartellini stagionali e sulla forza dell’avversario.</p>`}</div>
   <h2>Statistiche stagionali</h2><div class="panel scroll">${p.st?`<table class="tbl"><tbody>${[['Presenze',s.pv],['Media voto',f2(s.mv)],['Fantamedia',f2(s.fm)],['Gol fatti',s.gf],p.r==='P'?['Gol subiti',s.gs]:null,p.r==='P'?['Rigori parati',s.rp]:null,['Rigori calciati',s.rc],['Assist',s.ass],['Ammonizioni',s.amm],['Espulsioni',s.esp],['Autogol',s.au]].filter(Boolean).map(([k,v])=>`<tr><td>${k}</td><td>${v==null?'–':v}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">Statistiche non disponibili.</p>'}</div>
@@ -901,10 +907,11 @@ function vCalendario(){
   if(!R.length)return h+`<div class="panel"><p>${CAL_STATE==='loading'?'Caricamento del calendario…':'Il calendario non è disponibile in questa visualizzazione.'}</p></div>`;
   const cur=currentRound();const n=ui.calG||(cur&&cur.n)||R[0].n;const g=R.find(x=>x.n===n)||R[0];
   h+=`<div class="chips">${R.map(r=>`<button class="chip" data-act="cal-g" data-n="${r.n}" aria-pressed="${r.n===g.n}">G${r.n}${r===cur?' prossima':''}</button>`).join('')}</div>
-  <div class="panel">${g.matches.slice().sort((a,b)=>kick(a)-kick(b)).map((m,i)=>{const kind=matchKind(m,g);const res=m.hs!=null&&m.as!=null?`${m.hs}‑${m.as}`:'–';
+  <div class="panel">${g.matches.slice().sort((a,b)=>kick(a)-kick(b)).map((m,i)=>{const kind=matchKind(m,g);const res=m.hs!=null&&m.as!=null?`${m.hs}‑${m.as}`:m.live&&m.lhs!=null?`<span style="color:var(--accent)">${m.lhs}‑${m.las}</span>`:'–';
     return `<div class="match"><div class="when">${esc(fmtDate(m))}${kind?`<br><strong>${esc(kind)}</strong>`:''}</div><div class="tm">${crest(m.h)}<span>${esc(m.h)}</span></div><div class="res">${res}</div><div class="tm away">${crest(m.a)}<span>${esc(m.a)}</span></div></div>
     <p class="small muted" style="margin:2px 0 6px 70px">${matchStatus(m)}${IS_OWNER&&MODE==='db'?` · <button class="btn alt sm" data-act="set-result" data-g="${g.n}" data-h="${esc(m.h)}" style="min-height:28px;padding:2px 8px">Inserisci risultato</button>`:''}</p>`;}).join('')}</div>
-  <p class="small muted">${esc(D.cal.source||'')}${D.cal.updated?` Aggiornato al ${esc(D.cal.updated)}.`:''} Gli orari sono quelli comunicati dalla Lega Serie A e possono cambiare.</p>`;
+  <p class="small muted">${esc(D.cal.source||'')}${D.cal.updated?` Aggiornato al ${esc(D.cal.updated)}.`:''} ${D.cal.auto?'I risultati arrivano in automatico poco dopo la fine delle partite.':'Gli orari sono quelli comunicati dalla Lega Serie A e possono cambiare.'}</p>`;
+  const C=D.classifica;if(C&&C.table&&C.table.length)h+=`<h2>Classifica</h2><div class="panel scroll"><table class="tbl"><thead><tr><th>Squadra</th><th>Pt</th><th>G</th><th>V</th><th>N</th><th>P</th><th>Gol</th></tr></thead><tbody>${C.table.map(r=>`<tr><td><span style="display:inline-flex;align-items:center;gap:6px"><span class="muted" style="min-width:18px">${r.pos}</span>${crest(r.t,22)}${esc(r.t)}</span></td><td><strong>${r.pt}</strong></td><td>${r.pg}</td><td>${r.v}</td><td>${r.n}</td><td>${r.p}</td><td>${r.gf}‑${r.gs}</td></tr>`).join('')}</tbody></table><p class="small muted">${esc(C.source||'')} Aggiornata al ${esc(C.updated||'')}.</p></div>`;
   return h;}
 
 /* ===================== Area amministratore ===================== */
@@ -919,7 +926,11 @@ function vAdmin(){
   <div class="menu panel">
   ${item('listone','Listone e statistiche',`${LP().filter(p=>!p.gone).length} calciatori. Quotazioni: ${d(L&&L.src&&L.src.q)}. Statistiche: ${d(L&&L.src&&L.src.s)}. Fotografie per l’andamento: ${snaps}.`,cur&&snaps&&D.forma.snaps[snaps-1].G<cur.n-1?'Carica le statistiche dell’ultima giornata giocata.':'')}
   ${item('indisponibili','Infortunati e indisponibili',`${inj} calciatori segnalati. Aggiornato al ${esc(D.stato&&D.stato.updated||'mai')}.`,cur?`Controllalo prima della giornata ${cur.n}.`:'')}
-  ${item('calendario','Calendario e risultati',R.length?`Giornate dalla ${R[0].n} alla ${lastG}.`:'Calendario non disponibile.',missing?`${missing} ${missing===1?'partita finita senza':'partite finite senza'} risultato.`:(cur&&lastG-cur.n<2?'Il calendario sta per finire: aggiungi le prossime giornate.':''))}</div>
+  ${item('calendario','Calendario e risultati',R.length?`Giornate dalla ${R[0].n} alla ${lastG}.`:'Calendario non disponibile.',missing&&!(D.cal&&D.cal.auto)?`${missing} ${missing===1?'partita finita senza':'partite finite senza'} risultato.`:'')}</div>
+  <h2>Voti e fantamedie della settimana</h2><div class="panel"><p class="small muted">Carica il file Excel delle Statistiche di Fantacalcio.it: voti, fantamedie e presenze si aggiornano per tutti gli utenti.</p>${listoneUpload()}</div>
+  <h2>Aggiornamento automatico</h2><div class="panel"><p class="small muted">Ogni ora TACTIQ scarica da solo risultati, calendario con anticipi, rinvii e recuperi, classifica, gol e assist (fonte football-data.org).</p>
+  <table class="tbl"><tbody><tr><td>Risultati e calendario</td><td>${esc(D.cal&&D.cal.auto?D.cal.updated:'non ancora attivo')}</td></tr><tr><td>Classifica</td><td>${esc(D.classifica&&D.classifica.updated||'non ancora attivo')}</td></tr><tr><td>Gol e assist</td><td>${esc(D.marcatori&&D.marcatori.updated||'non ancora attivo')}</td></tr></tbody></table>
+  <button class="btn alt block" data-act="sync-now" style="margin-top:10px" ${ui.syncing?'disabled':''}>${ui.syncing?'Aggiornamento in corso…':'Aggiorna adesso'}</button></div>
   <h2>Aggiornamenti dell’app</h2><div class="panel"><p>Listone, statistiche, infortuni e risultati che modifichi qui arrivano subito a tutti, senza aggiornare l’app.</p>
   <p class="small muted">Le nuove funzioni e le correzioni arrivano invece come nuova versione: chi apre TACTIQ vede l’avviso “Nuova versione disponibile” e la installa con un tocco. Versione attuale: ${esc(window.TACTIQ_VERSION||'sviluppo')}.</p></div>`;}
 
@@ -978,7 +989,7 @@ function vGuida(){
   <p>In Classic la rosa è sempre 3 portieri, 8 difensori, 8 centrocampisti e 6 attaccanti: TACTIQ non ti fa superare questi limiti.</p>`)}
   ${sec('Statistiche e Pagella dei consigli',`<p>In <strong>Statistiche</strong> trovi il valore della rosa, la fantamedia, i gol e gli assist, i numeri di ogni calciatore e quelli di ogni reparto.</p>
   <p>In <strong>Statistiche squadra</strong> c’è l’elenco delle formazioni confermate. Dopo la giornata scrivi il punteggio che hai fatto davvero nella tua lega: TACTIQ lo confronta con la sua stima e ti mostra quanto ci ha azzeccato.</p>`)}
-  ${sec('Calendario',`<p>In <strong>Altro → Calendario Serie A</strong> trovi le giornate con date, orari, stemmi semplificati delle squadre, risultati e stato delle partite. TACTIQ riconosce da solo qual è la prossima giornata.</p>
+  ${sec('Calendario',`<p>In <strong>Altro → Calendario Serie A</strong> trovi le giornate con date, orari, stemmi semplificati delle squadre, risultati e stato delle partite. TACTIQ riconosce da solo qual è la prossima giornata. Risultati, rinvii e recuperi si aggiornano in automatico ogni ora, e sotto il calendario trovi la classifica.</p>
   <p>Le partite giocate prima o dopo il giorno principale sono segnate come <strong>Anticipo</strong> o <strong>Posticipo</strong>. Gli orari ancora da ufficializzare sono indicati come “orario da confermare”.</p>`)}
   ${sec('Classic o Mantra: le differenze',`<p><strong>Classic</strong>: quattro ruoli, cioè portiere (P, arancione), difensore (D, verde), centrocampista (C, azzurro) e attaccante (A, rosso). Il modulo deve solo rispettare quanti giocatori metti per reparto.</p>
   <p><strong>Mantra</strong>: ruoli più precisi (Por, Dc, Dd, Ds, B, E, M, C, T, W, A, Pc) e ogni modulo ha posizioni vincolate. Per esempio, nel 4-3-3 serve un terzino destro (Dd) e uno sinistro (Ds). TACTIQ mette ogni calciatore solo dove può giocare.</p>
@@ -1006,7 +1017,7 @@ function vGuida(){
   <li><strong>Dopo ogni giornata</strong> scarica da Fantacalcio.it il file Excel delle Statistiche e caricalo in <strong>Altro → Listone e ricerca</strong>. Così TACTIQ aggiorna le medie e calcola l’andamento recente.</li>
   <li><strong>Quando cambiano le quotazioni</strong>, carica anche il file delle Quotazioni.</li>
   <li><strong>Prima di ogni giornata</strong> aggiorna il bollettino in <strong>Altro → Infortunati e indisponibili</strong>.</li>
-  <li><strong>Per i risultati</strong> apri il Calendario e tocca “Inserisci risultato”.</li></ol>`):''}
+  <li><strong>Risultati, calendario, classifica, gol e assist</strong> si aggiornano da soli ogni ora. Se serve, nell’Area amministratore tocca “Aggiorna adesso”. Puoi sempre correggere un risultato dal Calendario con “Inserisci risultato”.</li></ol>`):''}
   </div>`;}
 
 /* ===================== Bollettino indisponibili ===================== */
@@ -1196,6 +1207,12 @@ document.addEventListener('click',async e=>{
       const gk=L.assign.find(p=>p&&(mode()==='classic'?p.r==='P':eligible(p).includes('Por')));const ds=L.assign.filter(p=>p&&p!==gk&&isDef(p)).slice(0,5);
       const mv=p=>p&&p.st&&p.st.mv?String(Math.round(p.st.mv*100)/100).replace('.',','):'';ui.gk=mv(gk);ui.dv=[0,1,2,3,4].map(i=>mv(ds[i]));render();break;}
     case 'sim-clear':ui.gk='';ui.dv=['','','','',''];render();break;
+    case 'sync-now':{const cfg=window.TACTIQ_CONFIG||{};ui.syncing=true;render();
+      try{const {data}=await SB.auth.getSession();const r=await fetch(cfg.supabaseUrl+'/functions/v1/tactiq-aggiorna',{method:'POST',headers:{'Authorization':'Bearer '+(data.session&&data.session.access_token),'apikey':cfg.supabaseKey,'Content-Type':'application/json'},body:'{}'});
+        const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.errore||('errore '+r.status));
+        await loadShared();await loadCal();EXC.clear();toast(`Aggiornato: ${j.partiteConRisultato} risultati, ${j.marcatori} marcatori`);}
+      catch(err){toast('Aggiornamento non riuscito: '+(err.message||'controlla la configurazione della funzione su Supabase'));}
+      ui.syncing=false;render();break;}
     case 'edit-inj':openInj(id);break;
     case 'save-inj':saveInj(id);break;
     case 'cal-g':ui.calG=+t.dataset.n;render();break;
@@ -1283,6 +1300,7 @@ window.addEventListener('hashchange',route);
 async function loadCal(){
   if(!CAP.db){CAL_STATE='none';render();return;}
   try{const s=await withTimeout(CAP.db.doc('calendario/serie-a-2026-27').get(),10000);D.cal=s.exists?clone(s.data()):null;CAL_STATE=D.cal?'ok':'none';}catch(e){CAL_STATE='none';}
+  try{const c=await withTimeout(CAP.db.doc('calendario/classifica').get(),10000);D.classifica=c.exists?clone(c.data()):null;}catch(e){}
   EXC.clear();STR=null;const a=document.activeElement;if(!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')))render();
 }
 let ACC_EMAIL='';
@@ -1309,13 +1327,7 @@ async function afterAuth(session){
   LMAP=null;EXC.clear();STR=null;loadCal();return true;}
 async function signOutAll(){try{await SB.auth.signOut();}catch(e){}UID=null;IS_OWNER=false;ACC_EMAIL='';
   D.profile=null;D.teams={list:[],active:null};D.listone=null;D.stato=null;D.forma=null;LMAP=null;EXC.clear();}
-/* App installata (Android) oppure web app aperta dal browser o dalla schermata Home (iPhone). */
-function isNativeApp(){const c=window.Capacitor;return !!(c&&c.isNativePlatform&&c.isNativePlatform());}
-function iosHint(){const ua=navigator.userAgent||'';const ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  if(!ios||isNativeApp()||navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))return '';
-  return `<div class="note"><strong>Installa TACTIQ sul tuo iPhone.</strong> Apri questa pagina in Safari, tocca il pulsante Condividi e scegli «Aggiungi alla schermata Home». Poi apri TACTIQ dalla nuova icona e accedi da lì.</div>`;}
-/* L'avviso con il nuovo APK serve solo all'app Android: la web app si aggiorna da sola a ogni apertura. */
-async function checkUpdate(){if(!isNativeApp())return;const repo=(window.TACTIQ_CONFIG||{}).githubRepo,cur=window.TACTIQ_VERSION;if(!repo||!cur||cur==='sviluppo')return;
+async function checkUpdate(){const repo=(window.TACTIQ_CONFIG||{}).githubRepo,cur=window.TACTIQ_VERSION;if(!repo||!cur||cur==='sviluppo')return;
   try{const r=await fetch('https://api.github.com/repos/'+repo+'/releases/latest');if(!r.ok)return;const j=await r.json();
     const n=x=>parseInt(String(x||'').split('.').pop(),10)||0;
     if(n(j.tag_name)>n(cur)){const a=(j.assets||[]).find(x=>/\.apk$/i.test(x.name));ui.update={tag:j.tag_name,url:a?a.browser_download_url:j.html_url};render();}}catch(e){}}
