@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050A18">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TACTIQ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <title>TACTIQ</title>
 <link rel="stylesheet" href="fonts/fonts.css">
 <script src="vendor/xlsx.full.min.js"></script>
@@ -140,6 +147,7 @@ p{margin:6px 0}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 input[type=text],input[type=number],input[type=search],input[type=email],input[type=password],select,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font:inherit;font-size:16px}
 textarea{min-height:140px;font-size:14px}
+@supports (-webkit-touch-callout:none){textarea{font-size:16px}}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg label{position:relative}
 .seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
@@ -584,7 +592,7 @@ function listoneUpload(){if(!canUpload())return `<p class="small muted">Il listo
 /* ===================== Accesso ===================== */
 function vLogin(){
   if(!SB)return `<h1>Configurazione mancante</h1><div class="panel"><p>Questa copia di TACTIQ non è ancora collegata al suo database. Va compilato il file <strong>config.js</strong> con i dati del progetto Supabase, come spiega la guida di installazione.</p></div>`;
-  return `<h1>Accedi</h1><p class="muted">La tua squadra, le tue scelte, i tuoi dati.</p>
+  return `<h1>Accedi</h1><p class="muted">La tua squadra, le tue scelte, i tuoi dati.</p>${iosHint()}
   <div class="panel"><label class="f" for="lEmail" style="margin-top:0">Email</label><input id="lEmail" type="email" autocomplete="email" inputmode="email" value="${esc(ui.rEmail||'')}">
   <label class="f" for="lPass">Password</label><input id="lPass" type="password" autocomplete="current-password">
   <p class="err" id="authErr" aria-live="polite"></p><button class="btn block" data-act="login">Accedi</button></div>
@@ -1327,7 +1335,13 @@ async function afterAuth(session){
   LMAP=null;EXC.clear();STR=null;loadCal();return true;}
 async function signOutAll(){try{await SB.auth.signOut();}catch(e){}UID=null;IS_OWNER=false;ACC_EMAIL='';
   D.profile=null;D.teams={list:[],active:null};D.listone=null;D.stato=null;D.forma=null;LMAP=null;EXC.clear();}
-async function checkUpdate(){const repo=(window.TACTIQ_CONFIG||{}).githubRepo,cur=window.TACTIQ_VERSION;if(!repo||!cur||cur==='sviluppo')return;
+/* App installata (Android) oppure web app aperta dal browser o dalla schermata Home (iPhone). */
+function isNativeApp(){const c=window.Capacitor;return !!(c&&c.isNativePlatform&&c.isNativePlatform());}
+function iosHint(){const ua=navigator.userAgent||'';const ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(!ios||isNativeApp()||navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))return '';
+  return `<div class="note"><strong>Installa TACTIQ sul tuo iPhone.</strong> Apri questa pagina in Safari, tocca il pulsante Condividi e scegli «Aggiungi alla schermata Home». Poi apri TACTIQ dalla nuova icona e accedi da lì.</div>`;}
+/* L'avviso con il nuovo APK serve solo all'app Android: la web app si aggiorna da sola a ogni apertura. */
+async function checkUpdate(){if(!isNativeApp())return;const repo=(window.TACTIQ_CONFIG||{}).githubRepo,cur=window.TACTIQ_VERSION;if(!repo||!cur||cur==='sviluppo')return;
   try{const r=await fetch('https://api.github.com/repos/'+repo+'/releases/latest');if(!r.ok)return;const j=await r.json();
     const n=x=>parseInt(String(x||'').split('.').pop(),10)||0;
     if(n(j.tag_name)>n(cur)){const a=(j.assets||[]).find(x=>/\.apk$/i.test(x.name));ui.update={tag:j.tag_name,url:a?a.browser_download_url:j.html_url};render();}}catch(e){}}
