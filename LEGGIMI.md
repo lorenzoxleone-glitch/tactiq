@@ -137,12 +137,12 @@ iniziale e parte da zero con la sua squadra. I tuoi dati non li vede nessuno.
 Due pezzi di TACTIQ non stanno nell'app ma dentro Supabase. Qui ce n'è una copia, utile solo se un giorno
 il progetto Supabase andasse ricreato da zero:
 
-- : la funzione che ogni ora scarica risultati, calendario,
+- `supabase/functions/tactiq-aggiorna/index.ts`: la funzione che ogni ora scarica risultati, calendario,
   classifica, gol e assist da football-data.org. Su Supabase si trova in Edge Functions. Le servono tre
-  segreti, da impostare in Edge Functions > Secrets e da non scrivere mai in un file: 
-  (la chiave gratuita di football-data.org),  (un codice lungo almeno 12 caratteri usato dal
-  programma orario) e, solo se serve,  (l'anno in cui comincia il campionato).
-- : la funzione dietro a "Statistiche utenti" dell'Area amministratore.
+  segreti, da impostare in Edge Functions > Secrets e da non scrivere mai in un file: `FOOTBALL_DATA_TOKEN`
+  (la chiave gratuita di football-data.org), `SYNC_SECRET` (un codice lungo almeno 12 caratteri usato dal
+  programma orario) e, solo se serve, `SEASON` (l'anno in cui comincia il campionato).
+- `supabase/05-statistiche-utenti.sql`: la funzione dietro a "Statistiche utenti" dell'Area amministratore.
   Si esegue nel SQL Editor come gli altri file.
 
 Attenzione: l'aggiornamento orario riscrive data e ora di ogni partita con quelle ufficiali. Una data
