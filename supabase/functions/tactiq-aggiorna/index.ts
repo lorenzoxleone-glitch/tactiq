@@ -40,6 +40,14 @@ function buildCalendar(matchesResp, previous, stamp) {
     if (x.status === 'FINISHED' && ft.home != null && ft.away != null) { m.hs = ft.home; m.as = ft.away; }
     else if (m.live && ft.home != null && ft.away != null) { m.lhs = ft.home; m.las = ft.away; }
     else { const p = prevMap.get(h + '|' + a); if (p && p.hs != null && p.as != null && x.status !== 'POSTPONED') { m.hs = p.hs; m.as = p.as; m.manual = true; } }
+    // Data o orario cambiati a mano dall'amministratore (dman): restano finché la fonte ufficiale non cambia la sua data,
+    // finché non coincide con quella scelta a mano, o finché la partita non viene giocata. "od" è la data ufficiale.
+    const pm = prevMap.get(h + '|' + a);
+    if (pm && pm.dman && pm.d && x.status !== 'FINISHED' && !m.live) {
+      const changed = pm.od && Date.parse(pm.od) !== Date.parse(x.utcDate);
+      const same = Date.parse(pm.d) === Date.parse(x.utcDate) && !!pm.tbc === !!m.tbc;
+      if (!changed && !same) { m.od = x.utcDate; m.d = pm.d; m.dman = true; if (pm.tbc) m.tbc = true; else delete m.tbc; if (m.note === 'Rinviata') delete m.note; }
+    }
     if (!byRound.has(x.matchday)) byRound.set(x.matchday, []);
     byRound.get(x.matchday).push(m);
   }

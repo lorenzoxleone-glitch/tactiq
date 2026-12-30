@@ -145,9 +145,10 @@ il progetto Supabase andasse ricreato da zero:
 - `supabase/05-statistiche-utenti.sql`: la funzione dietro a "Statistiche utenti" dell'Area amministratore.
   Si esegue nel SQL Editor come gli altri file.
 
-Attenzione: l'aggiornamento orario riscrive data e ora di ogni partita con quelle ufficiali. Una data
-cambiata a mano dal Calendario dura quindi al massimo un'ora; i risultati inseriti a mano restano finché
-non arriva quello ufficiale.
+Date cambiate a mano: l'aggiornamento orario prende data e ora di ogni partita dalla fonte ufficiale, ma
+rispetta quelle che l'amministratore cambia dal Calendario. Restano finché la fonte ufficiale non cambia la
+sua data o la partita non viene giocata; dalla stessa scheda si può tornare alla data ufficiale. I risultati
+inseriti a mano restano finché non arriva quello ufficiale.
 
 ## Cose da sapere
 
