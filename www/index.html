@@ -113,7 +113,7 @@ p{margin:6px 0}
 .score b{font:800 50px var(--f-d);color:var(--accent);line-height:1}
 
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
-.tabbar-in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.tabbar-in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
 .tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 8px;text-decoration:none;color:var(--muted);font:600 11px var(--f-b);text-align:center}
 .tab svg{width:23px;height:23px}
 .tab[aria-current="page"]{color:var(--text)}
@@ -140,6 +140,34 @@ p{margin:6px 0}
 .pi .sub2{font-size:13px;color:var(--muted)}
 .pi .pts{font:700 18px var(--f-d);text-align:right;white-space:nowrap}
 .pi .pts small{display:block;font:500 11px var(--f-b);color:var(--muted)}
+.ghead{display:flex;justify-content:space-between;align-items:center;gap:10px;font:600 14px var(--f-b);color:var(--muted);margin:10px 0 8px}
+.ghead strong{color:var(--text)}
+.gopt{display:grid;gap:10px;margin:12px 0}
+.gopt.two{grid-template-columns:1fr 1fr}
+.gbtn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:14px;padding:13px 10px;min-height:58px;font:600 16px var(--f-b);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;text-align:center;overflow-wrap:anywhere}
+.gbtn.col{flex-direction:column;gap:4px;padding:14px 8px}
+.gbtn.ok{border-color:var(--accent);background:var(--accent-soft)}
+.gbtn.no{border-color:var(--bad)}
+.gbtn:disabled{cursor:default;color:var(--text);opacity:1}
+.gbar{height:6px;border-radius:4px;background:var(--surface-2);overflow:hidden;margin-bottom:10px}
+.gbar i{display:block;height:100%;background:var(--accent);transform-origin:left;animation:gshrink linear forwards}
+@keyframes gshrink{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.clues{margin:0;padding-left:22px;display:grid;gap:8px;font-size:16px}
+.pron{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.pron:last-child{border-bottom:0}
+.pron-b{display:flex;gap:6px;flex:none}
+.pron-b .chip{min-width:42px;min-height:40px;justify-content:center}
+.chip:disabled{opacity:.6;cursor:default}
+.rig-s{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;font:600 14px var(--f-b)}
+.rig-s b{font:800 34px var(--f-d);font-style:italic}
+.dots{display:inline-flex;gap:4px;margin-top:6px}
+.dots i{width:10px;height:10px;border-radius:50%;border:2px solid var(--line)}
+.dots i.g{background:var(--accent);border-color:var(--accent)}
+.dots i.m{background:var(--bad);border-color:var(--bad)}
+.goal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px;border:5px solid var(--text);border-bottom:4px solid var(--accent);border-radius:10px 10px 0 0;background:repeating-linear-gradient(90deg,var(--surface) 0 12px,var(--surface-2) 12px 24px)}
+.goal button{appearance:none;min-height:78px;border:2px dashed var(--muted);border-radius:10px;background:transparent;color:var(--text);font-size:30px;cursor:pointer}
+.goal button:disabled{cursor:default}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--accent);padding:0;border:0;background:transparent}
 .todo{list-style:none;margin:10px 0 2px;padding:0;display:grid;gap:6px;font-size:14px}
 .todo li{display:flex;gap:9px;align-items:center;color:var(--muted)}
 .todo li::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line)}
@@ -258,9 +286,10 @@ textarea{min-height:140px;font-size:14px}
 <nav class="tabbar" id="tabbar" aria-label="Navigazione principale" hidden>
   <div class="tabbar-in">
     <a class="tab" href="#dashboard" data-tab="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/></svg>Dashboard</a>
-    <a class="tab" href="#tattica" data-tab="tattica"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3"/></svg>Centro Tattico</a>
-    <a class="tab" href="#rosa" data-tab="rosa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 3 4 5 1 10l4 2 1-1v10h12V11l1 1 4-2-3-5-4-2c-1 2-7 2-8 0Z"/></svg>Gestione Rosa</a>
+    <a class="tab" href="#tattica" data-tab="tattica"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3"/></svg>Tattica</a>
+    <a class="tab" href="#rosa" data-tab="rosa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 3 4 5 1 10l4 2 1-1v10h12V11l1 1 4-2-3-5-4-2c-1 2-7 2-8 0Z"/></svg>Rosa</a>
     <a class="tab" href="#statistiche" data-tab="statistiche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Statistiche</a>
+    <a class="tab" href="#gioca" data-tab="gioca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><circle cx="15.5" cy="11.3" r=".9" fill="currentColor"/><circle cx="18" cy="13.8" r=".9" fill="currentColor"/></svg>Gioca</a>
     <a class="tab" href="#altro" data-tab="altro"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>Altro</a>
   </div>
 </nav>
@@ -925,6 +954,8 @@ function vDashboard(){
   else h+=`<div class="panel"><p>Servono almeno 11 calciatori disponibili per il consiglio di formazione: ne hai ${avail}.</p><div class="row"><a class="btn" href="#mercato">Vai al mercato</a><a class="btn alt" href="#collega">Importa la rosa</a></div></div>`;
   h+=`<h2>La tua rosa</h2><div class="panel">${ORDER.map(k=>`<div class="rbar">${rb(k)}<div class="track"><div class="fill ${k}" style="width:${t.league.mode==='classic'?Math.min(100,c[k]/LIMITS[k]*100):Math.min(100,c[k]/rosaMax()*100)}%"></div></div><span class="n">${c[k]}${t.league.mode==='classic'?'/'+LIMITS[k]:''}</span></div>`).join('')}
   <p class="muted small">${R.length} di ${rosaMax()} calciatori, ${credits()} crediti disponibili.</p></div>`;
+  if(gpool().length>=40){const gd=GS().day,done=gd&&gd.d===gday()&&gd.over,k=gStreak();
+    h+=`<div class="menu panel"><a href="#g-giorno"><span><span class="t">Calciatore del giorno${done?' <span class="mtag">fatto</span>':''}</span><br><span class="d">${done?`Torna domani per il prossimo${k?`. Serie: ${k} ${k===1?'giorno':'giorni'} di fila`:''}`:`Sei indizi per indovinarlo: è lo stesso per tutti${k?`. Serie da difendere: ${k}`:''}`}</span></span><span class="chev">›</span></a></div>`;}
   /* Com'è andata: il confronto tra la stima e il punteggio reale dell'ultima giornata finita con una formazione salvata. */
   {const fin=rounds().filter(x=>['done','played'].includes(roundState(x))).reduce((m,x)=>Math.max(m,x.n),0);const ld=fin?(t.lineups||[]).find(l=>l.g===fin):null;
     if(ld&&ld.actual==null)h+=`<h2>Com’è andata la giornata ${ld.g}?</h2><div class="panel"><p>TACTIQ si aspettava <strong>${fh(ld.predicted)}</strong> punti dalla formazione che avevi confermato. Scrivi il punteggio reale della tua squadra: così vedi quanto ci ha preso.</p><label class="f" for="realPts">Punteggio reale</label><input id="realPts" type="number" step="0.5" min="0" inputmode="decimal" data-actual="${ld.g}" placeholder="Per esempio 72,5"></div>`;
@@ -1332,6 +1363,7 @@ function vGuida(){
   <h4>Perché accanto a un calciatore c’è scritto “gioca al 40%”?</h4><p>Il numero è il suo voto atteso se scende in campo, ma TACTIQ stima che abbia poche probabilità di giocare: per questo lo tiene dietro a chi è più sicuro del posto.</p>
   <h4>Cosa vuol dire “Le statistiche sono ferme alla giornata…”?</h4><p>Che l’amministratore non ha ancora caricato i numeri delle ultime giornate. I consigli funzionano lo stesso, ma si basano su dati vecchi: in questo caso conta ancora di più segnare i tuoi calciatori in “Chi gioca”.</p>
   <h4>Uso TACTIQ su telefono e computer: i dati sono gli stessi?</h4><p>Sì. Ogni modifica viene salvata sul tuo account e l’altro dispositivo la riceve quando torni sull’app. Se cambi la stessa cosa su due dispositivi nello stesso momento, TACTIQ tiene la più recente salvata e ti avvisa, senza cancellare il resto.</p>
+  <h4>Cos’è la sezione Gioca?</h4><p>Sono sfide veloci sulla Serie A, costruite con i dati di TACTIQ. Il <strong>Calciatore del giorno</strong> e la <strong>Sfida del giorno</strong> sono uguali per tutti e cambiano a mezzanotte; con «Condividi il risultato» puoi mandare agli amici com’è andata senza svelare la risposta. Nei <strong>Pronostici</strong> scegli 1, X o 2 per le partite della giornata. Gli altri giochi si possono rifare quante volte vuoi e tengono il tuo record.</p>
   <h4>Funziona senza internet?</h4><p>Puoi aprire TACTIQ e vedere gli ultimi dati scaricati: una striscia in alto ti dice a quando risalgono. Le modifiche fatte senza connessione restano sul dispositivo e vengono salvate da sole appena torna.</p>
   <h4>Una partita è stata rinviata: cosa fa TACTIQ?</h4><p>Considera i calciatori di quelle squadre come assenti per la giornata e non li consiglia. Se la tua lega assegna un voto d’ufficio per le partite rinviate, tienine conto tu.</p>
   <h4>Ho dimenticato la password.</h4><p>Scrivi all’amministratore di TACTIQ: ti imposta una password provvisoria. Accedi con quella e poi cambiala in <strong>Altro → Account e dati → Cambia password</strong>. I tuoi dati non si perdono.</p>
@@ -1472,6 +1504,232 @@ function vAccount(){
   <div class="row"><button class="btn danger" data-act="wipe">${ui.arm==='wipe'?'Tocca ancora: elimina tutto definitivamente':'Elimina account e dati'}</button></div>
   <p class="small muted">Elimina per sempre rosa, leghe, formazioni e l’account stesso. Non si può annullare: se vuoi tenerne una copia, prima fai “Esporta backup”.</p>`;}
 
+/* ===================== Gioca ===================== */
+/* Tutti i giochi nascono dai dati che TACTIQ ha già (listone, statistiche, calendario): si aggiornano da soli.
+   Punteggi, serie e pronostici stanno nel profilo dell'utente (D.profile.g), quindi lo seguono su ogni dispositivo. */
+function GS(){const p=D.profile;if(!p.g||typeof p.g!=='object')p.g={};return p.g;}
+function gday(ms){return romeParts(new Date(ms==null?Date.now():ms).toISOString()).date;}
+function h32(s){let h=2166136261;s=String(s);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function rnd(seed){let a=seed>>>0;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
+const gpick=(a,r)=>a[Math.floor(r()*a.length)];
+function gshuf(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));const x=a[i];a[i]=a[j];a[j]=x;}return a;}
+/* I calciatori "da gioco": i più quotati, cioè quelli che un appassionato conosce. */
+let GPOOL=null,GPOOLv=null;
+function gpool(){const v=D.listone&&D.listone.updatedAt;if(GPOOL&&GPOOLv===v)return GPOOL;
+  GPOOL=LP().filter(p=>!p.gone&&p.qa>0&&p.n&&p.t&&ROLE[p.r]).sort((a,b)=>(b.qa-a.qa)||(String(a.id)<String(b.id)?-1:1)).slice(0,200);GPOOLv=v;return GPOOL;}
+const gteams=()=>[...new Set(gpool().map(p=>p.t))].sort();
+const gst=(p,k)=>p.st&&p.st[k]||0;
+const gNeed=()=>gpool().length<40?`<div class="note">Per giocare serve il listone dei calciatori: lo carica l’amministratore di TACTIQ.</div>`:'';
+function gStreak(){const s=GS().streak;if(!s)return 0;return s.last===gday()||s.last===gday(Date.now()-864e5)?s.n:0;}
+function gBest(k,v){const S=GS();S.best=S.best||{};if(v>(S.best[k]||0)){S.best[k]=v;return true;}return false;}
+const gHead=(i,n,score,lab)=>`<div class="ghead"><span>${lab||'Round'} ${i} di ${n}</span><span>Punti: <strong>${score}</strong></span></div>`;
+const gEnd=(big,txt,rec)=>`<div class="panel accent"><div class="score"><b>${big}</b></div><p>${txt}</p>${rec?'<p><strong>Nuovo record!</strong></p>':''}<div class="row"><button class="btn" data-act="gm" data-a="again">Gioca ancora</button><a class="btn alt" href="#gioca">Altri giochi</a></div></div>`;
+const gNextBtn=(last)=>`<button class="btn block" data-act="gm" data-a="next">${last?'Vedi il risultato':'Avanti'}</button>`;
+const gJudge=(score,max)=>score>=max*.9?'Da fuoriclasse.':score>=max*.7?'Ottima partita.':score>=max*.5?'Niente male.':'Si può fare di meglio: riprova.';
+
+function vGioca(){
+  const S=GS(),B=S.best||{},t=gday(),d=S.day&&S.day.d===t?S.day:null,vf=S.vf&&S.vf.d===t?S.vf:null,c=currentRound(),st=gStreak();
+  const pr=c?Object.keys((S.pron||{})[c.n]||{}).length:0;
+  const it=(h,tt,dd,done)=>`<a href="#${h}"><span><span class="t">${tt}${done?' <span class="mtag">fatto</span>':''}</span><br><span class="d">${dd}</span></span><span class="chev">›</span></a>`;
+  return `<h1>Gioca</h1><p class="muted">Sfide veloci sulla Serie A. ${st?`Serie attuale: <strong>${st} ${st===1?'giorno':'giorni'} di fila</strong> con il calciatore del giorno.`:'Indovina il calciatore del giorno per cominciare una serie.'}</p>${gNeed()}
+  <h2>Ogni giorno, uguali per tutti</h2><div class="menu panel">
+  ${it('g-giorno','Calciatore del giorno',d&&d.over?(d.won?`Indovinato al ${d.tries.length}° tentativo. Domani ce n’è un altro`:'Oggi non è andata. Domani ce n’è un altro'):d&&d.tries.length?`Partita in corso: ${d.tries.length} ${d.tries.length===1?'tentativo':'tentativi'} su 6`:'Sei indizi, sei tentativi',d&&d.over)}
+  ${it('g-vf','Sfida del giorno',vf?`Oggi hai fatto ${vf.score} su 10`:'Dieci vero o falso sulle statistiche',!!vf)}
+  ${it('g-pron','Pronostici',c?`Giornata ${c.n}: ${pr} ${pr===1?'partita scelta':'partite scelte'} su ${c.matches.length}`:'Tornano con la prossima giornata',false)}</div>
+  <h2>Quando vuoi</h2><div class="menu panel">
+  ${it('g-piu','Chi ne ha di più?',`Vai avanti finché non sbagli${B.piu?`. Record: ${B.piu} di fila`:''}`)}
+  ${it('g-costa','Quanto costa?',`Dieci quotazioni da indovinare${B.costa?`. Record: ${B.costa} su 100`:''}`)}
+  ${it('g-intruso','L’intruso',`Dieci gruppi, uno solo non c’entra${B.intruso?`. Record: ${B.intruso} su 10`:''}`)}
+  ${it('g-squadra','Di che squadra è?',`Quindici nomi, otto secondi l’uno${B.squadra?`. Record: ${B.squadra} su 15`:''}`)}
+  ${it('g-rigori','Rigori',`Tiri e pari, una serie dopo l’altra${B.rigori?`. Record: ${B.rigori} ${B.rigori===1?'serie vinta':'serie vinte'} di fila`:''}`)}</div>`;}
+
+/* ---- Calciatore del giorno: scelto dalla data, quindi uguale su ogni telefono senza scaricare nulla. ---- */
+function dailyPlayer(day){let best=null,bh=Infinity;for(const p of gpool().slice(0,140)){const h=h32(day+'|'+p.id);if(h<bh){bh=h;best=p;}}return best;}
+function gClues(p){const s=p.st&&p.st.pv?p.st:null,lo=Math.floor(p.qa/5)*5,sn=surname(p.n);
+  return [`Ruolo: <strong>${ROLE[p.r].n.toLowerCase()}</strong>`,
+    `Quotazione: <strong>tra ${Math.max(1,lo)} e ${lo+5} crediti</strong>`,
+    s?(p.r==='P'?`<strong>${s.pv}</strong> presenze, <strong>${Math.abs(s.gs||0)}</strong> gol subiti`:`<strong>${s.pv}</strong> presenze, <strong>${s.gf||0}</strong> gol, <strong>${s.ass||0}</strong> assist`):'Finora <strong>nessuna presenza</strong> in campionato',
+    s?`Fantamedia <strong>${f2(s.fm||s.mv)}</strong>, ${s.amm||0} ${s.amm===1?'ammonizione':'ammonizioni'}`:`Il cognome ha <strong>${sn.replace(/[^A-Za-zÀ-ÿ]/g,'').length} lettere</strong>`,
+    `Gioca nel <strong>${esc(p.t)}</strong>`,
+    `Il cognome comincia per <strong>${esc(sn.charAt(0).toUpperCase())}</strong>`];}
+function gDay(){const S=GS(),t=gday();if(!S.day||S.day.d!==t)S.day={d:t,tries:[],won:false,over:false};return S.day;}
+function vGGiorno(){
+  if(gNeed())return `${back('gioca','Gioca')}<h1>Calciatore del giorno</h1>${gNeed()}`;
+  const st=gDay(),p=dailyPlayer(st.d),cl=gClues(p),n=st.over?6:Math.min(6,st.tries.length+1);
+  let h=`${back('gioca','Gioca')}<h1>Calciatore del giorno</h1><p class="muted">È lo stesso per tutti e cambia a mezzanotte. Ogni tentativo sbagliato scopre un indizio in più.</p>
+  <div class="panel"><ol class="clues">${cl.slice(0,n).map(x=>`<li>${x}</li>`).join('')}</ol>${!st.over&&n<6?`<p class="small muted">Indizi ancora coperti: ${6-n}.</p>`:''}</div>`;
+  if(st.tries.length)h+=`<h2>I tuoi tentativi</h2><div class="panel">${st.tries.map((id,i)=>{const x=lmap().get(id),ok=id===p.id;return `<p style="margin:5px 0" class="${ok?'':'muted'}">${i+1}. ${esc(x?x.n:'?')}${x?`, ${esc(x.t)}`:''} ${ok?'<span class="badge ok">giusto</span>':'<span class="badge no">no</span>'}</p>`;}).join('')}</div>`;
+  if(st.over){const k=gStreak();h+=`<div class="panel accent" style="text-align:center">${fig(asPl(p),96)}<h2 style="margin:8px 0 2px">${esc(p.n)}</h2><p class="muted">${ROLE[p.r].n}, ${esc(p.t)}</p>
+    <p><strong>${st.won?`Indovinato al ${st.tries.length}° tentativo`:'Stavolta non ci sei arrivato'}</strong>${k?`. Serie: ${k} ${k===1?'giorno':'giorni'} di fila`:''}.</p>
+    <div class="row"><button class="btn" data-act="gm" data-a="share">Condividi il risultato</button><button class="btn alt" data-act="open-player" data-id="${esc(p.id)}">Scheda</button></div>
+    <p class="small muted">Il prossimo arriva a mezzanotte.</p></div>`;}
+  else h+=`<label class="f" for="gq">Chi è? Scrivi il nome (tentativo ${st.tries.length+1} di 6)</label><input id="gq" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Per esempio Lautaro" value="${esc(ui.gq||'')}"><div id="gres"></div>`;
+  return h;}
+function renderGRes(){const el=$('#gres');if(!el)return;const q=norm(ui.gq||'');if(q.length<2){el.innerHTML='';return;}
+  const st=gDay(),list=LP().filter(p=>!p.gone&&norm(p.n).includes(q)&&!st.tries.includes(p.id)).sort((a,b)=>(b.qa||0)-(a.qa||0)).slice(0,8);
+  el.innerHTML=list.length?list.map(p=>`<button class="gbtn" style="width:100%;margin-top:8px;justify-content:flex-start" data-act="gm" data-a="guess" data-id="${esc(p.id)}">${rb(p.r)}<span>${esc(p.n)}</span><span class="muted small">${esc(p.t)}</span></button>`).join(''):'<p class="small muted">Nessun calciatore con questo nome.</p>';}
+
+/* ---- Sfida del giorno: dieci vero o falso, gli stessi per tutti. ---- */
+function vfBuild(day){const r=rnd(h32('vf|'+day)),P=gpool().slice().sort((a,b)=>String(a.id)<String(b.id)?-1:1),T=gteams(),out=[],seen=new Set();
+  const stats=P.filter(p=>p.st&&p.st.pv>0),c=currentRound();let guard=0;
+  while(out.length<10&&guard++<500){const k=Math.floor(r()*6),p=gpick(P,r),yes=r()<.5;let q=null;
+    if(k===0){const tm=yes?p.t:gpick(T.filter(x=>x!==p.t),r);if(!tm)continue;q={q:`${p.n} gioca nel ${tm}`,ok:yes,why:`${p.n} gioca nel ${p.t}.`};}
+    else if(k===1){const ro=yes?p.r:gpick(ORDER.filter(x=>x!==p.r),r);q={q:`Nel listone ${p.n} è tra i ${ROLE[ro].pl.toLowerCase()}`,ok:yes,why:`${p.n} è tra i ${ROLE[p.r].pl.toLowerCase()}.`};}
+    else if(k===2){const o=gpick(P,r);if(o.id===p.id||o.qa===p.qa)continue;q={q:`${p.n} ha una quotazione più alta di ${o.n}`,ok:p.qa>o.qa,why:`${p.n} vale ${p.qa} crediti, ${o.n} ne vale ${o.qa}.`};}
+    else if(k===3){if(!stats.length)continue;const a=gpick(stats,r);if(a.r==='P')continue;const g=a.st.gf||0;if(yes&&g<1)continue;const n=yes?Math.max(1,g-Math.floor(r()*2)):g+1+Math.floor(r()*2);
+      q={q:`${a.n} ha segnato almeno ${n} gol in questo campionato`,ok:g>=n,why:`${a.n} ha segnato ${g} gol.`};}
+    else if(k===4){if(stats.length<2)continue;const a=gpick(stats,r),o=gpick(stats,r);if(a.id===o.id||a.st.pv===o.st.pv)continue;q={q:`${a.n} ha più presenze di ${o.n}`,ok:a.st.pv>o.st.pv,why:`${a.n} ha ${a.st.pv} presenze, ${o.n} ne ha ${o.st.pv}.`};}
+    else{if(!c||!c.matches.length)continue;const m=gpick(c.matches,r);q={q:`Nella giornata ${c.n} ${yes?m.h:m.a} gioca in casa`,ok:yes,why:`La partita è ${m.h}‑${m.a}: in casa gioca ${m.h}.`};}
+    if(seen.has(q.q))continue;seen.add(q.q);out.push(q);}
+  return out;}
+function vGVf(){
+  const S=GS(),t=gday(),top=`${back('gioca','Gioca')}<h1>Sfida del giorno</h1>`;if(gNeed())return top+gNeed();
+  const playing=ui.gm&&ui.gm.k==='vf'&&ui.gm.d===t&&!ui.gm.done;
+  if(S.vf&&S.vf.d===t&&!playing)return top+`<div class="panel accent"><div class="score"><b>${S.vf.score}/10</b></div><p>${gJudge(S.vf.score,10)}</p><p class="small muted">La sfida è una al giorno, uguale per tutti: la prossima arriva a mezzanotte.</p><div class="row"><a class="btn" href="#gioca">Altri giochi</a></div></div>`;
+  if(!playing)ui.gm={k:'vf',d:t,items:vfBuild(t),i:0,score:0,ans:null};
+  const M=ui.gm,q=M.items[M.i];if(!q)return top+gNeed();
+  const cls=v=>M.ans==null?'':v===q.ok?'ok':v===M.ans?'no':'';
+  return top+`${gHead(M.i+1,M.items.length,M.score,'Domanda')}<div class="panel"><p style="font-size:19px;font-weight:600;margin:4px 0 2px">${esc(q.q)}</p></div>
+  <div class="gopt two"><button class="gbtn ${cls(true)}" data-act="gm" data-a="vf" data-v="1" ${M.ans!=null?'disabled':''}>Vero</button><button class="gbtn ${cls(false)}" data-act="gm" data-a="vf" data-v="0" ${M.ans!=null?'disabled':''}>Falso</button></div>
+  ${M.ans!=null?`<div class="note"><strong>${M.ans===q.ok?'Giusto.':'Sbagliato.'}</strong> ${esc(q.why)}</div>${gNextBtn(M.i+1>=M.items.length)}`:''}`;}
+
+/* ---- Pronostici: 1, X o 2 sulle partite della giornata; i punti arrivano da soli con i risultati. ---- */
+const pronKey=m=>norm(m.h)+'|'+norm(m.a);
+const pronSign=m=>m.hs>m.as?'1':m.hs<m.as?'2':'X';
+function pronScore(g){const P=(GS().pron||{})[g.n];if(!P)return null;let ok=0,tot=0,played=0;
+  for(const m of g.matches){const s=P[pronKey(m)];if(!s)continue;tot++;if(m.hs!=null&&m.as!=null){played++;if(pronSign(m)===s)ok++;}}return tot?{ok,tot,played}:null;}
+function vGPron(){const S=GS(),c=currentRound();let h=`${back('gioca','Gioca')}<h1>Pronostici</h1>`;
+  if(!c)h+=`<div class="note">Non c’è una giornata in arrivo: i pronostici tornano con il prossimo turno.</div>`;
+  else{const P=(S.pron||{})[c.n]||{},now=Date.now();
+    h+=`<p class="muted">Giornata ${c.n}. Scegli <strong>1</strong> se vince chi gioca in casa, <strong>X</strong> per il pareggio, <strong>2</strong> se vince chi è in trasferta. Puoi cambiare idea fino all’inizio di ogni partita.</p><div class="panel">`+
+    c.matches.slice().sort((a,b)=>kick(a)-kick(b)).map(m=>{const k=pronKey(m),off=isOff(m),fin=m.hs!=null&&m.as!=null,lock=off||fin||!(kick(m)>now),my=P[k];
+      return `<div class="pron"><p style="margin:0"><strong>${esc(m.h)}‑${esc(m.a)}</strong>${fin?` <span class="muted">${m.hs}‑${m.as}</span>`:''}<br><span class="small muted">${off?esc(m.note):esc(fmtDate(m))}${fin&&my?(pronSign(m)===my?' · <strong style="color:var(--accent)">preso</strong>':' · sbagliato'):lock&&!fin&&!off?' · iniziata':''}</span></p>
+      <div class="pron-b">${['1','X','2'].map(s=>`<button class="chip" data-act="gm" data-a="pron" data-g="${c.n}" data-m="${esc(k)}" data-s="${s}" aria-pressed="${my===s}" ${lock?'disabled':''} aria-label="${esc(m.h)}‑${esc(m.a)}: ${s}">${s}</button>`).join('')}</div></div>`;}).join('')+`</div>`;}
+  const all=rounds().filter(g=>(S.pron||{})[g.n]).map(g=>({g,s:pronScore(g)})).filter(x=>x.s&&x.s.played).sort((a,b)=>b.g.n-a.g.n);
+  if(all.length){const tot=all.reduce((s,x)=>s+x.s.ok,0);h+=`<h2>Come sono andati</h2><div class="panel"><p>Totale della stagione: <strong>${tot}</strong> ${tot===1?'pronostico preso':'pronostici presi'}.</p>${all.slice(0,6).map(x=>`<p class="muted" style="margin:4px 0">Giornata ${x.g.n}: <strong>${x.s.ok}</strong> su ${x.s.played}</p>`).join('')}</div>`;}
+  return h;}
+
+/* ---- Chi ne ha di più? Si va avanti finché non si sbaglia. ---- */
+function piuNext(M){const R=Math.random,P=gpool(),has=P.some(p=>gst(p,'pv')>0);
+  const pl=(n,a,b)=>`${n} ${n===1?a:b}`;
+  const mets=[['la quotazione più alta',p=>p.qa,x=>pl(x,'credito','crediti'),0]];
+  if(has)mets.push(['più gol',p=>gst(p,'gf'),x=>x+' gol',1],['la fantamedia più alta',p=>gst(p,'fm')||gst(p,'mv'),x=>f2(x),2],['più presenze',p=>gst(p,'pv'),x=>pl(x,'presenza','presenze'),2],['più assist',p=>gst(p,'ass'),x=>x+' assist',1]);
+  for(let g=0;g<300;g++){const m=gpick(mets,R);let pool=m[3]===1?P.filter(p=>p.r!=='P'&&gst(p,'pv')>=3):m[3]===2?P.filter(p=>gst(p,'pv')>=3):P;if(pool.length<2)continue;
+    const a=gpick(pool,R),b=gpick(pool,R);if(a.id===b.id)continue;const va=m[1](a),vb=m[1](b);if(va===vb)continue;
+    M.q={a,b,lab:m[0],va:m[2](va),vb:m[2](vb),win:va>vb?'a':'b'};M.ans=null;return;}
+  M.q=null;}
+function vGPiu(){const top=`${back('gioca','Gioca')}<h1>Chi ne ha di più?</h1>`;if(gNeed())return top+gNeed();
+  if(!ui.gm||ui.gm.k!=='piu'){ui.gm={k:'piu',score:0,ans:null};piuNext(ui.gm);}
+  const M=ui.gm,q=M.q;if(!q)return top+gNeed();
+  const card=(k,p,v)=>`<button class="gbtn col ${M.ans==null?'':q.win===k?'ok':M.ans===k?'no':''}" data-act="gm" data-a="piu" data-v="${k}" ${M.ans!=null?'disabled':''}>${fig(asPl(p),64)}<span>${esc(p.n)}</span><span class="muted small">${esc(p.t)}</span>${M.ans!=null?`<strong>${v}</strong>`:''}</button>`;
+  let h=top+`<div class="ghead"><span>Risposte giuste di fila</span><span><strong>${M.score}</strong>${(GS().best||{}).piu?` · record ${GS().best.piu}`:''}</span></div>
+  <div class="panel"><p style="font-size:19px;font-weight:600;margin:4px 0 2px">Chi ha ${q.lab}?</p></div><div class="gopt two">${card('a',q.a,q.va)}${card('b',q.b,q.vb)}</div>`;
+  if(M.done)h+=gEnd(`${M.score} di fila`,M.score?gJudge(M.score,8):'Capita: riparti subito.',M.rec);
+  else if(M.ans!=null)h+=`<div class="note"><strong>Giusto.</strong></div>${gNextBtn(false)}`;
+  return h;}
+
+/* ---- Quanto costa? Dieci quotazioni: più ti avvicini, più punti. ---- */
+function vGCosta(){const top=`${back('gioca','Gioca')}<h1>Quanto costa?</h1>`;if(gNeed())return top+gNeed();
+  if(!ui.gm||ui.gm.k!=='costa')ui.gm={k:'costa',items:gshuf(gpool().slice(0,150),Math.random).slice(0,10),i:0,score:0,ans:null,v:null};
+  const M=ui.gm,mx=Math.max(20,Math.ceil(gpool()[0].qa/5)*5);
+  if(M.done)return top+gEnd(`${M.score}/100`,gJudge(M.score,80),M.rec);
+  const p=M.items[M.i];if(M.v==null)M.v=Math.round(mx/3);
+  return top+`${gHead(M.i+1,M.items.length,M.score)}<div class="panel" style="text-align:center">${fig(asPl(p),84)}<h2 style="margin:8px 0 2px">${esc(p.n)}</h2><p class="muted" style="margin:0">${ROLE[p.r].n}, ${esc(p.t)}</p></div>
+  ${M.ans==null?`<label class="f" for="gcs">La sua quotazione: <strong id="gcv">${M.v}</strong> crediti</label><input id="gcs" type="range" min="1" max="${mx}" step="1" value="${M.v}"><div class="ghead" style="margin-top:0"><span>1</span><span>${mx}</span></div><p class="small muted">10 punti se la indovini, uno in meno per ogni credito di distanza.</p><button class="btn block" data-act="gm" data-a="costa">Conferma</button>`
+    :`<div class="note"><strong>Vale ${p.qa} ${p.qa===1?'credito':'crediti'}.</strong> Tu hai detto ${M.ans}: ${M.pts} ${M.pts===1?'punto':'punti'}.</div>${gNextBtn(M.i+1>=M.items.length)}`}`;}
+
+/* ---- L'intruso: quattro calciatori, tre hanno qualcosa in comune. ---- */
+function intrusoBuild(){const P=gpool(),T=gteams(),out=[],R=Math.random;let guard=0;
+  while(out.length<10&&guard++<400){const k=Math.floor(R()*3);let grp,odd,why;
+    if(k===0){const tm=gpick(T,R);grp=gshuf(P.filter(p=>p.t===tm),R).slice(0,3);if(grp.length<3)continue;odd=gpick(P.filter(p=>p.t!==tm),R);if(!odd)continue;why=`Gli altri tre giocano nel ${tm}; ${odd.n} gioca nel ${odd.t}.`;}
+    else if(k===1){const ro=gpick(ORDER,R);grp=gshuf(P.filter(p=>p.r===ro),R).slice(0,3);if(grp.length<3)continue;odd=gpick(P.filter(p=>p.r!==ro),R);if(!odd)continue;why=`Gli altri tre sono ${ROLE[ro].pl.toLowerCase()}; ${odd.n} no, è tra i ${ROLE[odd.r].pl.toLowerCase()}.`;}
+    else{const sc=P.filter(p=>p.r!=='P'&&gst(p,'gf')>=3),ze=P.filter(p=>p.r!=='P'&&gst(p,'pv')>=5&&gst(p,'gf')===0);if(sc.length<3||!ze.length)continue;grp=gshuf(sc,R).slice(0,3);odd=gpick(ze,R);why=`Gli altri tre hanno segnato almeno 3 gol; ${odd.n} non ha ancora segnato.`;}
+    out.push({opts:gshuf(grp.concat(odd),R),odd:String(odd.id),why});}
+  return out;}
+function vGIntruso(){const top=`${back('gioca','Gioca')}<h1>L’intruso</h1>`;if(gNeed())return top+gNeed();
+  if(!ui.gm||ui.gm.k!=='intruso')ui.gm={k:'intruso',items:intrusoBuild(),i:0,score:0,ans:null};
+  const M=ui.gm;if(M.done)return top+gEnd(`${M.score}/${M.items.length}`,gJudge(M.score,M.items.length),M.rec);
+  const q=M.items[M.i];if(!q)return top+gNeed();
+  return top+`${gHead(M.i+1,M.items.length,M.score)}<div class="panel"><p style="font-size:19px;font-weight:600;margin:4px 0 2px">Tre hanno qualcosa in comune. Chi non c’entra?</p></div>
+  <div class="gopt two">${q.opts.map(p=>`<button class="gbtn ${M.ans==null?'':String(p.id)===q.odd?'ok':M.ans===String(p.id)?'no':''}" data-act="gm" data-a="intruso" data-id="${esc(p.id)}" ${M.ans!=null?'disabled':''}>${esc(p.n)}</button>`).join('')}</div>
+  ${M.ans!=null?`<div class="note"><strong>${M.ans===q.odd?'Giusto.':'Sbagliato.'}</strong> ${esc(q.why)}</div>${gNextBtn(M.i+1>=M.items.length)}`:''}`;}
+
+/* ---- Di che squadra è? Quindici nomi, otto secondi l'uno. ---- */
+const SQ_T=8000;
+function sqArm(){const M=ui.gm;clearTimeout(M.tm);M.t0=Date.now();const i=M.i;
+  M.tm=setTimeout(()=>{if(ui.gm===M&&M.i===i&&M.ans==null&&ui.view==='g-squadra'){M.ans='';render();M.tm=setTimeout(()=>{if(ui.gm===M&&M.i===i&&ui.view==='g-squadra')gNext();},1800);}},SQ_T);}
+function vGSquadra(){const top=`${back('gioca','Gioca')}<h1>Di che squadra è?</h1>`;if(gNeed())return top+gNeed();
+  if(!ui.gm||ui.gm.k!=='squadra'){const T=gteams(),R=Math.random;
+    ui.gm={k:'squadra',items:gshuf(gpool().slice(0,170),R).slice(0,15).map(p=>({p,opts:gshuf([p.t].concat(gshuf(T.filter(x=>x!==p.t),R).slice(0,3)),R)})),i:0,score:0,ans:null};sqArm();}
+  const M=ui.gm;if(M.done)return top+gEnd(`${M.score}/${M.items.length}`,gJudge(M.score,M.items.length),M.rec);
+  const q=M.items[M.i],el=Math.min(SQ_T,Date.now()-M.t0)/1000;
+  return top+`${gHead(M.i+1,M.items.length,M.score)}<div class="gbar">${M.ans==null?`<i style="animation-duration:${SQ_T/1000}s;animation-delay:-${el.toFixed(2)}s"></i>`:''}</div>
+  <div class="panel" style="text-align:center"><p class="muted" style="margin:0">${ROLE[q.p.r].n}</p><h2 style="margin:4px 0">${esc(q.p.n)}</h2></div>
+  <div class="gopt two">${q.opts.map(tm=>`<button class="gbtn ${M.ans==null?'':tm===q.p.t?'ok':M.ans===tm?'no':''}" data-act="gm" data-a="squadra" data-v="${esc(tm)}" ${M.ans!=null?'disabled':''}>${crest(tm,26)}<span>${esc(tm)}</span></button>`).join('')}</div>
+  ${M.ans!=null?`<div class="note"><strong>${M.ans===q.p.t?'Giusto.':M.ans===''?'Tempo scaduto.':'Sbagliato.'}</strong> ${esc(q.p.n)} gioca nel ${esc(q.p.t)}.</div>`:''}`;}
+
+/* ---- Rigori: cinque a testa e poi a oltranza; chi vince passa a un'altra squadra e allunga la serie. ---- */
+const RZ=['in alto a sinistra','in alto al centro','in alto a destra','in basso a sinistra','in basso al centro','in basso a destra'];
+function rigNew(wins){const T=gteams();return {k:'rig',opp:T.length?gpick(T,Math.random):'gli avversari',me:[],cpu:[],turn:'shoot',last:null,wins:wins||0,over:false};}
+function rigCpu(topP,cols){const r=Math.random(),c=r<cols[0]?0:r<cols[0]+cols[1]?1:2;return (Math.random()<topP?0:3)+c;}
+function rigRes(shot,keep){if(shot<3&&Math.random()<.1)return 'out';if(shot===keep)return 'save';if(shot%3===keep%3&&Math.random()<.3)return 'save';return 'goal';}
+function rigCheck(M){const a=M.me.filter(Boolean).length,b=M.cpu.filter(Boolean).length,na=M.me.length,nb=M.cpu.length;let end=false;
+  if(na<=5&&nb<=5){if(a>b+(5-nb)||b>a+(5-na))end=true;else if(na===5&&nb===5&&a!==b)end=true;}
+  else if(na===nb&&a!==b)end=true;
+  if(end){M.over=true;M.won=a>b;if(M.won)M.wins++;M.rec=gBest('rigori',M.wins);saveDoc('profile');if(M.won)confetti();}}
+function vGRigori(){const top=`${back('gioca','Gioca')}<h1>Rigori</h1>`;
+  if(!ui.gm||ui.gm.k!=='rig')ui.gm=rigNew(0);
+  const M=ui.gm,a=M.me.filter(Boolean).length,b=M.cpu.filter(Boolean).length,L=M.last;
+  const dots=x=>x.map(g=>`<i class="${g?'g':'m'}"></i>`).join('')+'<i></i>'.repeat(Math.max(0,5-x.length));
+  let h=top+`<div class="ghead"><span>Serie vinte di fila: <strong>${M.wins}</strong></span><span>${(GS().best||{}).rigori?`Record ${GS().best.rigori}`:''}</span></div>
+  <div class="panel" style="text-align:center"><div class="rig-s"><span>Tu<br><span class="dots">${dots(M.me)}</span></span><b>${a} – ${b}</b><span>${esc(M.opp)}<br><span class="dots">${dots(M.cpu)}</span></span></div></div>`;
+  if(M.over)return h+`<div class="panel accent"><p><strong>${M.won?`Hai vinto la serie contro ${esc(M.opp)}.`:`Ha vinto ${esc(M.opp)}.`}</strong> ${M.won?`Sei a ${M.wins} ${M.wins===1?'serie vinta':'serie vinte'} di fila: avanti la prossima.`:`La tua corsa si ferma a ${M.wins} ${M.wins===1?'serie vinta':'serie vinte'}.`}</p>${M.rec?'<p><strong>Nuovo record!</strong></p>':''}
+    <div class="row">${M.won?'<button class="btn" data-act="gm" data-a="rig-go">Prossima squadra</button>':'<button class="btn" data-act="gm" data-a="again">Ricomincia</button>'}<a class="btn alt" href="#gioca">Altri giochi</a></div></div>`;
+  const shoot=(L?L.turn:M.turn)==='shoot';
+  h+=`<p style="font-weight:600;margin:12px 0 6px">${L?(shoot?'Il tuo tiro':`Il tiro di ${esc(M.opp)}`):shoot?'Tocca a te tirare: scegli dove.':`Ora pari tu: scegli dove tuffarti.`}</p>
+  <div class="goal">${[0,1,2,3,4,5].map(z=>{const ball=L&&L.res!=='out'&&L.z===z,gl=L&&L.kz===z;return `<button data-act="gm" data-a="rig" data-z="${z}" ${L?'disabled':''} aria-label="${shoot?'Tira':'Tuffati'} ${RZ[z]}">${gl?'🧤':''}${ball?'⚽':''}</button>`;}).join('')}</div>`;
+  if(L){const t=L.turn==='shoot'?(L.res==='goal'?'Gol!':L.res==='save'?'Parato.':'Alto sopra la traversa.'):(L.res==='goal'?'Gol subito.':L.res==='save'?'Parata!':'Fuori: ti è andata bene.');
+    h+=`<div class="note"><strong>${t}</strong> ${L.turn==='shoot'?`Hai tirato ${RZ[L.z]}, il portiere si è tuffato ${RZ[L.kz]}.`:`Tiro ${RZ[L.z]}, tu ti sei tuffato ${RZ[L.kz]}.`}</div>${gNextBtn(false)}`;}
+  else h+=`<p class="small muted">Cinque rigori a testa, poi a oltranza. In alto è più difficile da parare, ma ogni tanto finisce fuori.</p>`;
+  return h;}
+
+/* ---- Azioni comuni dei giochi ---- */
+function gFinish(M){const S=GS();M.done=true;clearTimeout(M.tm);
+  if(M.k==='vf')S.vf={d:M.d,score:M.score};else M.rec=gBest(M.k,M.score);
+  saveDoc('profile');if(M.score>=M.items.length*.8)confetti();}
+function gNext(){const M=ui.gm;if(!M)return;
+  if(M.k==='piu'){piuNext(M);render();return;}
+  if(M.k==='rig'){clearTimeout(M.tm);const was=M.last;M.last=null;if(was)M.turn=was.turn==='shoot'?'save':'shoot';rigCheck(M);render();return;}
+  clearTimeout(M.tm);M.i++;M.ans=null;M.v=null;if(M.i>=M.items.length)gFinish(M);else if(M.k==='squadra')sqArm();render();}
+async function gameAct(t){const a=t.dataset.a,S=GS(),M=ui.gm;
+  switch(a){
+    case 'guess':{const st=gDay();if(st.over)break;const p=LP().find(x=>String(x.id)===t.dataset.id);if(!p||st.tries.includes(p.id))break;
+      const sec=dailyPlayer(st.d);st.tries.push(p.id);ui.gq='';
+      if(p.id===sec.id){st.won=true;st.over=true;}else if(st.tries.length>=6)st.over=true;
+      if(st.over){const s=S.streak||{n:0,last:'',best:0};if(st.won){s.n=(s.last===gday(Date.now()-864e5)?s.n:0)+1;s.best=Math.max(s.best||0,s.n);}else s.n=0;s.last=st.d;S.streak=s;if(st.won)confetti();}
+      saveDoc('profile');render();if(!st.over)toast('Non è lui: guarda il nuovo indizio');break;}
+    case 'share':{const st=gDay(),k=gStreak(),dd=st.d.split('-');
+      const txt=`TACTIQ · Calciatore del giorno ${+dd[2]}/${+dd[1]}\n${st.tries.map((id,i)=>st.won&&i===st.tries.length-1?'🟩':'🟥').join('')}${'⬜'.repeat(6-st.tries.length)} ${st.won?`indovinato al ${st.tries.length}° tentativo`:'non indovinato'}${k?`\nSerie: ${k} ${k===1?'giorno':'giorni'} di fila`:''}`;
+      try{if(navigator.share){await navigator.share({text:txt});break;}}catch(e){if(e&&e.name==='AbortError')break;}
+      try{await navigator.clipboard.writeText(txt);toast('Risultato copiato: incollalo nella chat con gli amici');}catch(e){openSheet(`<h2>Condividi</h2><p class="muted">Copia il testo e incollalo dove vuoi.</p><textarea readonly>${esc(txt)}</textarea>`);}break;}
+    case 'pron':{const g=+t.dataset.g,k=t.dataset.m,s=t.dataset.s,gg=rounds().find(x=>x.n===g),m=gg&&gg.matches.find(x=>pronKey(x)===k);
+      if(!m||isOff(m)||!(kick(m)>Date.now())){toast('Questa partita è già iniziata.');render();break;}
+      S.pron=S.pron||{};const P=S.pron[g]=S.pron[g]||{};if(P[k]===s)delete P[k];else P[k]=s;saveDoc('profile');render();break;}
+    case 'vf':{if(!M||M.k!=='vf'||M.ans!=null)break;const q=M.items[M.i];M.ans=t.dataset.v==='1';if(M.ans===q.ok)M.score++;render();break;}
+    case 'piu':{if(!M||M.k!=='piu'||M.ans!=null||!M.q)break;M.ans=t.dataset.v;if(M.ans===M.q.win)M.score++;else{M.done=true;M.rec=gBest('piu',M.score);saveDoc('profile');}render();break;}
+    case 'costa':{if(!M||M.k!=='costa'||M.ans!=null)break;const p=M.items[M.i],v=Math.round(+(($('#gcs')||{}).value||M.v));M.ans=v;M.pts=Math.max(0,10-Math.abs(v-p.qa));M.score+=M.pts;render();break;}
+    case 'intruso':{if(!M||M.k!=='intruso'||M.ans!=null)break;const q=M.items[M.i];M.ans=String(t.dataset.id);if(M.ans===q.odd)M.score++;render();break;}
+    case 'squadra':{if(!M||M.k!=='squadra'||M.ans!=null)break;const q=M.items[M.i],i=M.i;clearTimeout(M.tm);M.ans=t.dataset.v;if(M.ans===q.p.t)M.score++;render();
+      M.tm=setTimeout(()=>{if(ui.gm===M&&M.i===i&&ui.view==='g-squadra')gNext();},M.ans===q.p.t?900:1800);break;}
+    case 'rig':{if(!M||M.k!=='rig'||M.last||M.over)break;const z=+t.dataset.z;
+      if(M.turn==='shoot'){const kz=rigCpu(.25,[.4,.2]),res=rigRes(z,kz);M.me.push(res==='goal');M.last={turn:'shoot',z,kz,res};}
+      else{const sz=rigCpu(.35,[.42,.14]),res=rigRes(sz,z);M.cpu.push(res==='goal');M.last={turn:'save',z:sz,kz:z,res};}
+      render();{const L=M.last;clearTimeout(M.tm);M.tm=setTimeout(()=>{if(ui.gm===M&&M.last===L&&ui.view==='g-rigori')gNext();},1700);}break;}
+    case 'rig-go':ui.gm=rigNew(M?M.wins:0);render();break;
+    case 'next':gNext();break;
+    case 'again':if(M)clearTimeout(M.tm);ui.gm=null;render();window.scrollTo(0,0);break;
+  }}
+
 /* ===================== Schede a comparsa ===================== */
 let lastFocus=null;
 function openSheet(html){lastFocus=document.activeElement;$('#sheetBody').innerHTML=html;$('#sheetWrap').hidden=false;
@@ -1550,6 +1808,7 @@ document.addEventListener('click',async e=>{
     case 'login':{const email=$('#lEmail').value.trim(),pass=$('#lPass').value;if(!email||!pass){authErr('Scrivi email e password.');break;}
       t.disabled=true;const {data,error}=await SB.auth.signInWithPassword({email,password:pass});
       if(error){t.disabled=false;authErr(itErr(error));break;}ui.rEmail=email;ui.authMsg='';if(!(await afterAuth(data.session)))break;go(!D.profile?'registrazione':!team()?'aggiungi':'dashboard');break;}
+    case 'gm':await gameAct(t);break;
     case 'notice-ok':ui.notice='';setSync();break;
     case 'sync-retry':t.disabled=true;await refreshAll(true);retrySaves();setSync();if(!ui.offline&&!unsaved())toast('Tutto aggiornato');break;
     case 'crash-reload':D.teams=fixTeams(D.teams);lastRefresh=0;await refreshAll(true);afterData();render();break;
@@ -1689,6 +1948,8 @@ document.addEventListener('input',e=>{const t=e.target;
   else if(t.id==='mq'){ui.mq=t.value;renderMRes();}
   else if(t.id==='lq'){ui.lq=t.value;renderLRes();}
   else if(t.id==='iq'){ui.iq=t.value;renderIRes();}
+  else if(t.id==='gq'){ui.gq=t.value;renderGRes();}
+  else if(t.id==='gcs'){if(ui.gm)ui.gm.v=+t.value;const o=$('#gcv');if(o)o.textContent=t.value;}
   else if(t.id==='injPaste'){ui.injText=t.value;}
   else if(t.id==='lmax'){ui.lmax=t.value;renderLRes();}
   else if(t.id==='gk'){ui.gk=t.value;updateMod();}
@@ -1715,10 +1976,12 @@ document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest(
 /* ===================== Navigazione ===================== */
 const VIEWS={login:vLogin,registrazione:vRegistrazione,recupero:vRecupero,dashboard:vDashboard,squadre:vSquadre,aggiungi:vAggiungi,lega:vLega,collega:vCollega,importato:vImportato,squadra:vSquadra,
   tattica:vTattica,chigioca:vChiGioca,analisi:vAnalisi,formazione:vFormazione,confronto:vConfronto,rosa:vRosa,calciatore:vCalciatore,mercato:vMercato,listone:vListone,
-  statistiche:vStatistiche,'stat-individuali':vStatInd,'stat-squadra':vStatSq,modificatore:vModificatore,simulazione:vSimulazione,altro:vAltro,calendario:vCalendario,account:vAccount,indisponibili:vIndisponibili,guida:vGuida,admin:vAdmin,'admin-stats':vAdminStats};
+  statistiche:vStatistiche,'stat-individuali':vStatInd,'stat-squadra':vStatSq,modificatore:vModificatore,simulazione:vSimulazione,altro:vAltro,calendario:vCalendario,account:vAccount,indisponibili:vIndisponibili,guida:vGuida,admin:vAdmin,'admin-stats':vAdminStats,
+  gioca:vGioca,'g-giorno':vGGiorno,'g-vf':vGVf,'g-pron':vGPron,'g-piu':vGPiu,'g-costa':vGCosta,'g-intruso':vGIntruso,'g-squadra':vGSquadra,'g-rigori':vGRigori};
 const TABOF={dashboard:'dashboard',tattica:'tattica',chigioca:'tattica',analisi:'tattica',formazione:'tattica',confronto:'tattica',modificatore:'tattica',simulazione:'tattica',
-  rosa:'rosa',calciatore:'rosa',mercato:'rosa',statistiche:'statistiche','stat-individuali':'statistiche','stat-squadra':'statistiche'};
-const PUBLIC=['login','registrazione','recupero'],NOTEAM=['aggiungi','lega','listone','altro','account','calendario','squadre','indisponibili','admin','admin-stats'];
+  rosa:'rosa',calciatore:'rosa',mercato:'rosa',statistiche:'statistiche','stat-individuali':'statistiche','stat-squadra':'statistiche',
+  gioca:'gioca','g-giorno':'gioca','g-vf':'gioca','g-pron':'gioca','g-piu':'gioca','g-costa':'gioca','g-intruso':'gioca','g-squadra':'gioca','g-rigori':'gioca'};
+const PUBLIC=['login','registrazione','recupero'],NOTEAM=['aggiungi','lega','listone','altro','account','calendario','squadre','indisponibili','admin','admin-stats','gioca','g-giorno','g-vf','g-pron','g-piu','g-costa','g-intruso','g-squadra','g-rigori'];
 function applyTheme(){const th=(D.profile&&D.profile.theme)||'dark';const r=document.documentElement;if(th==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',th);}
 function gate(v){if(!VIEWS[v])v=D.profile&&!ui.loggedOut?'dashboard':'login';if(v==='guida')return v;
   if(UID&&!D.profile)return 'registrazione';
@@ -1735,7 +1998,7 @@ function render(){
   document.querySelectorAll('.tab').forEach(a=>{const on=(TABOF[v]||'altro')===a.dataset.tab;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   let html;try{html=VIEWS[v]();}catch(err){try{console.error(err);}catch(_){}html=crashView(v,err);}
   $('#app').innerHTML=html;setSync();
-  try{if(v==='rosa')renderRList();if(v==='mercato')renderMRes();if(v==='listone')renderLRes();if(v==='simulazione')updateMod();}catch(err){}
+  try{if(v==='g-giorno')renderGRes();if(v==='rosa')renderRList();if(v==='mercato')renderMRes();if(v==='listone')renderLRes();if(v==='simulazione')updateMod();}catch(err){}
   /* Con tutta la stagione in calendario le giornate sono tante: porta in vista quella selezionata. */
   if(v==='calendario'){const c=document.querySelector('.chips .chip[aria-pressed="true"]'),b=c&&c.parentNode;
     if(b&&c.getBoundingClientRect){const rc=c.getBoundingClientRect(),rb2=b.getBoundingClientRect();b.scrollLeft+=rc.left-rb2.left-(rb2.width-rc.width)/2;}}
@@ -1748,7 +2011,10 @@ function route(){
   if(MODE==='loading'||MODE==='error')return;
   const want=location.hash.slice(1)||'';const v=gate(want);
   if(v!==want){history.replaceState(null,'','#'+v);}
-  const changed=v!==ui.view;ui.view=v;if(changed){ui.arm=null;if(v!=='lega'&&v!=='collega'&&v!=='importato')ui.wiz=v==='aggiungi'?null:ui.wiz;}
+  const changed=v!==ui.view;
+  /* Lasciando un gioco a tempo si ferma il suo orologio; lasciando un gioco a round la partita in corso si chiude. */
+  if(changed&&ui.gm&&v.indexOf('g-')!==0){clearTimeout(ui.gm.tm);if(ui.gm.k!=='rig')ui.gm=null;}
+  ui.view=v;if(changed){ui.arm=null;if(v!=='lega'&&v!=='collega'&&v!=='importato')ui.wiz=v==='aggiungi'?null:ui.wiz;}
   if(!$('#sheetWrap').hidden)closeSheet();render();if(changed)window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
