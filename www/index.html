@@ -140,12 +140,22 @@ p{margin:6px 0}
 .pi .sub2{font-size:13px;color:var(--muted)}
 .pi .pts{font:700 18px var(--f-d);text-align:right;white-space:nowrap}
 .pi .pts small{display:block;font:500 11px var(--f-b);color:var(--muted)}
+.injlist{max-height:260px;overflow-y:auto;margin:10px 0;font-size:14px}
+.injlist>div{padding:6px 0;border-bottom:1px solid var(--line)}
+.cg{padding:11px 2px;border-bottom:1px solid var(--line)}
+.cg-h{display:flex;gap:12px;align-items:center}
+.cg-h .name{font-weight:600;line-height:1.2}
+.cg-h .sub2{font-size:13px;color:var(--muted)}
+.cg-b{display:flex;gap:6px;margin-top:9px}
+.cg-b .chip{flex:1 1 0;min-width:0;justify-content:center;padding:9px 2px;font-size:13px}
+.cg-b .chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .st{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:1px;background:var(--accent)}
 .st.dubbio{background:var(--warn)}.st.infortunato,.st.squalificato{background:var(--bad)}
 
 .f{display:block;margin:16px 0 7px;font-size:13px;color:var(--muted);font-weight:600;padding:0}
 fieldset{border:0;margin:0;padding:0;min-width:0}
-input[type=text],input[type=number],input[type=search],input[type=email],input[type=password],select,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font:inherit;font-size:16px}
+input[type=text],input[type=number],input[type=search],input[type=email],input[type=password],input[type=date],input[type=time],select,textarea{width:100%;min-width:0;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font:inherit;font-size:16px}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-height:48px}
 textarea{min-height:140px;font-size:14px}
 @supports (-webkit-touch-callout:none){textarea{font-size:16px}}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
@@ -293,7 +303,7 @@ const CAP={db:null,user:null,sample:null,downloads:null};
 let UID=null, MODE='loading', IS_OWNER=false, SB=null;
 const D={profile:null,listone:null,teams:null,cal:null,stato:null,forma:null};
 const ui={view:'login',pid:null,filter:'all',q:'',lq:'',lrole:'all',lteam:'',lmax:'',mq:'',mrole:'all',cmpA:'',cmpB:'',
-  gk:'',dv:['','','','',''],arm:null,giornata:null,wiz:null,calG:null,statPid:'',ai:{text:'',busy:false,err:''},importReport:null,editLeague:false};
+  gk:'',dv:['','','','',''],arm:null,giornata:null,wiz:null,calG:null,statPid:'',importReport:null,editLeague:false};
 let CAL_STATE='loading';
 
 /* ===================== Archiviazione ===================== */
@@ -331,7 +341,12 @@ function sharedSt(id){const it=D.stato&&D.stato.items;return it&&it[id]||null;}
 function asPl(b){const sh=sharedSt(b.id);return Object.assign({},b,{status:sh?sh.s:'ok',note:sh?sh.note:'',stSrc:sh?'bollettino':''});}
 function pl(entry){const base=entry.custom||lmap().get(entry.pid);if(!base)return null;const sh=sharedSt(entry.pid);const m=entry.status;
   let status='ok',src='';if(['dubbio','infortunato','squalificato'].includes(m)){status=m;src='manuale';}else if(m==='disp'){status='ok';src='manuale';}else if(sh){status=sh.s;src='bollettino';}
-  return Object.assign({},base,{id:entry.pid,price:entry.price,status,pstatus:['disp','dubbio','infortunato','squalificato'].includes(m)?m:'auto',note:sh?sh.note:'',stSrc:src,custom:!!entry.custom});}
+  return Object.assign({},base,{id:entry.pid,price:entry.price,status,pstatus:['disp','dubbio','infortunato','squalificato'].includes(m)?m:'auto',note:sh?sh.note:'',stSrc:src,custom:!!entry.custom,conf:confOf(entry)});}
+/* «Chi gioca»: quello che l'utente si aspetta da un suo calciatore in UNA giornata (dalle probabili formazioni).
+   Vale solo per quella giornata e, finché c'è, sostituisce la stima automatica e il bollettino. */
+const CONF={tit:{l:'Titolare',s:'titolare',play:.95},ball:{l:'Ballottaggio',s:'ballottaggio',play:.55},panc:{l:'Panchina',s:'panchina',play:.2},out:{l:'Fuori',s:'fuori',play:0}};
+function confOf(entry){const g=selectedRound(),c=entry.conf;return c&&g&&c.g===g.n&&CONF[c.v]?c.v:null;}
+function canField(p){return p.conf?p.conf!=='out':(p.status!=='infortunato'&&p.status!=='squalificato');}
 function migrateRosters(){let ch=false;const L=LP().filter(p=>!p.gone);if(!L.length||!D.teams)return false;
   for(const t of D.teams.list||[])for(const e of t.roster){if(e.custom||lmap().get(e.pid))continue;
     let f=L.find(p=>'x'+norm(p.n)+norm(p.t)===e.pid)||L.find(p=>'x'+norm(p.n)===e.pid);
@@ -357,9 +372,12 @@ function roundState(g){const now=Date.now();const ks=g.matches.map(kick).filter(
   if(allDone)return 'done';if(Math.min(...ks)>now)return 'next';
   if(Math.max(...ks)+2.25*3600e3<now)return 'played';return 'live';}
 function currentRound(){const R=rounds();return R.find(g=>{const s=roundState(g);return s==='next'||s==='live';})||null;}
-function playedRounds(){const R=rounds();const c=currentRound();
-  if(c)return Math.max(1,c.n-1);
-  const mx=LP().reduce((m,p)=>Math.max(m,p.st&&p.st.pv||0),0);return Math.max(1,mx);}
+/* Giornate su cui sono calcolate le statistiche. Se il listone è rimasto indietro rispetto al calendario
+   conta quello che dicono le statistiche (le presenze massime), altrimenti la titolarità risulterebbe troppo bassa. */
+function playedRounds(){const c=currentRound();
+  const mx=LP().reduce((m,p)=>Math.max(m,p.st&&p.st.pv||0),0);
+  if(c)return Math.max(1,mx?Math.min(c.n-1,mx):c.n-1);
+  return Math.max(1,mx);}
 function selectedRound(){const R=rounds();const n=ui.giornata;return (n&&R.find(g=>g.n===n))||currentRound()||R[R.length-1]||null;}
 function matchFor(teamName,g){g=g||selectedRound();if(!g)return null;const k=norm(teamName);
   for(const m of g.matches){if(norm(m.h)===k)return {opp:m.a,home:true,m};if(norm(m.a)===k)return {opp:m.h,home:false,m};}return null;}
@@ -383,43 +401,89 @@ function strength(){
   for(const p of LP()){if(!p.st)continue;const k=norm(p.t);att[k]=(att[k]||0)+(p.st.gf||0);if(p.r==='P')def[k]=(def[k]||0)+Math.abs(p.st.gs||0);}
   for(const k in att)att[k]/=G;for(const k in def)def[k]/=G;
   const av=o=>{const v=Object.values(o).filter(x=>x>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:1;};
-  STR={att,def,avgAtt:av(att),avgDef:av(def)};STRv=v;return STR;
+  /* Fantamedia tipica di ogni ruolo, pesata sulle presenze: serve a non fidarsi troppo di chi ha giocato pochissimo. */
+  const sum={},w={};for(const p of LP()){if(p.gone||!p.st||!p.st.pv)continue;const f=p.st.fm||p.st.mv;if(!f)continue;sum[p.r]=(sum[p.r]||0)+f*p.st.pv;w[p.r]=(w[p.r]||0)+p.st.pv;}
+  const base={};for(const r of ORDER)base[r]=w[r]>=30?sum[r]/w[r]:BASEFM[r];
+  STR={att,def,avgAtt:av(att),avgDef:av(def),base,G};STRv=v;return STR;
 }
+const BASEFM={P:5.3,D:6,C:6.2,A:6.5};
+const VMIN={P:4.5,D:5,C:5,A:5},VMAX=8.5;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+/* Quanto l'avversario segna o subisce rispetto alla media: a inizio stagione pesa poco, e mai oltre certi limiti. */
+function rel(x,avg,G){if(x==null||!avg)return 1;return clamp(1+(x/avg-1)*G/(G+3),.55,1.6);}
+/* Stima per un calciatore nella giornata scelta.
+   vote = fantavoto atteso SE gioca (è il numero mostrato: resta nella scala dei voti veri);
+   play = titolarità stimata; sel = play × voto non arrotondato ai limiti, usato solo per scegliere chi schierare. */
 function ex(p){
   const st=p.st;const mt=matchFor(p.t);
-  const out={pts:0,play:0,goal:0,assist:0,yellow:0,cs:null,fm:null,match:mt,nodata:false,bye:false};
+  const out={vote:null,sel:0,play:0,goal:0,assist:0,yellow:0,cs:null,fm:null,match:mt,nodata:false,bye:false,fA:1,fD:1};
   if(!st||!st.pv){out.nodata=true;return out;}
   const G=playedRounds();let play=Math.min(1,st.pv/Math.max(1,G));const rf=recentForm(p);out.rf=rf;
   if(rf)play=.5*play+.5*rf.play;
-  if(p.status==='infortunato'||p.status==='squalificato')play=0;else if(p.status==='dubbio')play*=.5;
+  out.est=play;
+  if(p.conf)play=CONF[p.conf].play;else if(p.status==='infortunato'||p.status==='squalificato')play=0;else if(p.status==='dubbio')play*=.5;
   if(rounds().length&&selectedRound()&&!mt){out.bye=true;play=0;}
-  const S=strength();let fac=1,home=0;
-  if(mt){const ok=norm(mt.opp);home=mt.home?1:-1;
-    if(p.r==='P'){if(S.att[ok]!=null)fac=S.att[ok]/S.avgAtt;}else{if(S.def[ok]!=null)fac=S.def[ok]/S.avgDef;}}
-  const fm0=st.fm||st.mv||6;const fm=rf&&rf.fm!=null&&rf.dpv>=2?.5*fm0+.5*rf.fm:fm0;out.fm=fm0;
-  const adj=p.r==='P'?fm+.8*(1-fac)+.1*home:fm+.5*(fac-1)+.1*home;
-  const k=p.r==='P'?1:fac*(home>0?1.08:home<0?.92:1);
+  const S=strength();let fA=1,fD=1,home=0;
+  if(mt){const ok=norm(mt.opp);home=mt.home?1:-1;fA=rel(S.att[ok],S.avgAtt,S.G);fD=rel(S.def[ok],S.avgDef,S.G);}
+  const fm0=st.fm||st.mv||6,b=S.base[p.r];out.fm=fm0;
+  let fm=(fm0*st.pv+b*4)/(st.pv+4);
+  if(rf&&rf.fm!=null&&rf.dpv>=2)fm+=Math.min(.45,rf.dpv/(rf.dpv+5))*(clamp(rf.fm,fm-2.5,fm+2.5)-fm);
+  const opp=p.r==='P'?.8*(1-fA):p.r==='D'?.3*(1-fA)+.2*(fD-1):p.r==='C'?.4*(fD-1):.6*(fD-1);
+  const raw=fm+opp+.1*home,vote=clamp(raw,VMIN[p.r],VMAX);
+  const k=p.r==='P'?1:fD*(home>0?1.08:home<0?.92:1);
   const g=1-Math.exp(-(st.gf||0)/st.pv*k), a=1-Math.exp(-(st.ass||0)/st.pv*k), y=Math.min(.9,(st.amm||0)/st.pv);
   if(p.r==='P'&&mt){const ok=norm(mt.opp);const gpm=S.att[ok]!=null?S.att[ok]:S.avgAtt;out.cs=Math.exp(-gpm)*play;}
-  Object.assign(out,{pts:play*adj,play,goal:g*play,assist:a*play,yellow:y*play});return out;
+  Object.assign(out,{vote,raw,sel:play*raw,play,goal:g*play,assist:a*play,yellow:y*play,fA,fD});return out;
 }
-const EXC=new Map();function E(p){const key=p.id+'|'+p.status+'|'+((D.forma&&D.forma.snaps||[]).length)+'|'+(ui.giornata||'')+'|'+STRv;if(!EXC.has(key))EXC.set(key,ex(p));return EXC.get(key);}
+const EXC=new Map();function E(p){const key=p.id+'|'+p.status+'|'+(p.conf||'')+'|'+((D.forma&&D.forma.snaps||[]).length)+'|'+(ui.giornata||'')+'|'+STRv;if(!EXC.has(key))EXC.set(key,ex(p));return EXC.get(key);}
 function modules(){return Object.keys(mode()==='classic'?CLASSIC:MANTRA);}
 function moduleDef(key){if(mode()==='classic'){const [d,c,a]=CLASSIC[key];
   return {rows:[1,d,c,a],slots:[['P']].concat(Array(d).fill(['D']),Array(c).fill(['C']),Array(a).fill(['A']))};}return MANTRA[key];}
 function slotEligible(p,slot){return mode()==='classic'?slot.includes(p.r):canPlay(p,slot);}
-function buildLineup(key,ov){
-  const def=moduleDef(key),avail=roster().filter(p=>p.status!=='infortunato'&&p.status!=='squalificato');
+/* pool = da chi scegliere (di norma la rosa); val = criterio di scelta (di norma titolarità × voto atteso). */
+function buildLineup(key,ov,pool,val){
+  val=val||(p=>E(p).sel);
+  const def=moduleDef(key),avail=(pool||roster()).filter(p=>canField(p));
   const used=new Set(),assign=new Array(def.slots.length).fill(null);
   if(ov){for(const i in ov){const p=avail.find(x=>x.id===ov[i]);const k=+i;if(p&&k<def.slots.length&&slotEligible(p,def.slots[k])&&!used.has(p.id)){assign[k]=p;used.add(p.id);}}}
-  const cnt=i=>avail.filter(p=>slotEligible(p,def.slots[i])).length;
-  const order=def.slots.map((s,i)=>i).filter(i=>!assign[i]).sort((a,b)=>cnt(a)-cnt(b));
-  for(const i of order){let best=null,bv=-1;for(const p of avail){if(used.has(p.id)||!slotEligible(p,def.slots[i]))continue;const v=E(p).pts;if(v>bv){bv=v;best=p;}}if(best){assign[i]=best;used.add(best.id);}}
-  const total=assign.reduce((s,p)=>s+(p?E(p).pts:0),0),missing=assign.filter(x=>!x).length;
-  const bench=avail.filter(p=>!used.has(p.id)).sort((a,b)=>E(b).pts-E(a).pts);
-  return {key,def,assign,total,missing,bench};
+  const cn=def.slots.map(s=>avail.filter(p=>slotEligible(p,s)).length);
+  const order=def.slots.map((s,i)=>i).filter(i=>!assign[i]).sort((a,b)=>cn[a]-cn[b]);
+  for(const i of order){let best=null,bv=-1;for(const p of avail){if(used.has(p.id)||!slotEligible(p,def.slots[i]))continue;const v=val(p);if(v>bv){bv=v;best=p;}}if(best){assign[i]=best;used.add(best.id);}}
+  const missing=assign.filter(x=>!x).length,sum=assign.reduce((s,p)=>s+(p?val(p):0),0);
+  const bench=avail.filter(p=>!used.has(p.id)).sort((a,b)=>E(b).sel-E(a).sel);
+  return {key,def,assign,total:lineupTotal(def,assign,bench),sum,missing,bench};
 }
+/* Punteggio atteso della formazione, nella scala dei punteggi veri: ogni titolare porta il suo voto atteso se gioca;
+   se non gioca entra il miglior panchinaro adatto a quel posto (che a sua volta può non giocare). */
+function lineupTotal(def,assign,bench){let tot=0;
+  assign.forEach((p,i)=>{if(!p)return;const e=E(p);let sub=0;
+    if(e.play<1){const b=bench.find(x=>slotEligible(x,def.slots[i])&&E(x).sel>0);if(b)sub=E(b).sel;}
+    tot+=e.sel+(1-e.play)*sub;});
+  return tot;}
 function bestModule(){let best=null;for(const k of modules()){const l=buildLineup(k);if(!best||l.missing<best.missing||(l.missing===best.missing&&l.total>best.total))best=l;}return best;}
+/* I migliori 11 di tutto il listone per la giornata: solo chi ha buone probabilità di giocare,
+   ordinati per voto atteso (un dubbio sulla titolarità costa qualcosa), nel modulo che ne valorizza di più. */
+function topXI(){
+  const pool=LP().filter(p=>!p.gone&&p.st&&p.st.pv).map(asPl).filter(p=>{const e=E(p);return !e.bye&&e.play>=.6;});
+  const val=p=>{const e=E(p);return e.raw-(1-e.play);};
+  let best=null;for(const k of modules()){const l=buildLineup(k,null,pool,val);if(!best||l.missing<best.missing||(l.missing===best.missing&&l.sum>best.sum))best=l;}
+  if(best)best.votes=best.assign.reduce((s,p)=>s+(p?E(p).vote:0),0);
+  return best;}
+/* Perché ci si aspetta una buona partita: rendimento, avversario, forma e titolarità, in due righe. */
+function whyGood(p){
+  const e=E(p),s=p.st||{},S=strength(),mt=e.match,out=[];
+  if(p.r==='P')out.push(`Media voto ${f2(s.mv)}, ${Math.abs(s.gs||0)} gol subiti in ${s.pv} presenze`);
+  else{const b=[];if(s.gf)b.push(`${s.gf} gol`);if(s.ass)b.push(`${s.ass} assist`);out.push(`Fantamedia ${f2(s.fm)} in ${s.pv} presenze${b.length?`, con ${b.join(' e ')}`:''}`);}
+  if(mt){const ok=norm(mt.opp),wh=`${mt.home?'In casa con':'Fuori con'} ${esc(mt.opp)}`;
+    if(p.r==='P'||p.r==='D'){const a=S.att[ok];
+      out.push(a==null?wh:e.fA<.9?`${wh}, che segna poco (${f1(a)} gol a partita)`:e.fA>1.1?`${wh}, attacco pericoloso (${f1(a)} gol a partita), ma i suoi numeri restano tra i migliori del ruolo`:`${wh}, attacco nella media`);
+      if(p.r==='P'&&e.cs!=null&&e.play>0)out.push(`Porta inviolata stimata al ${pct(e.cs/e.play)}`);}
+    else{const d=S.def[ok];
+      out.push(d==null?wh:e.fD>1.1?`${wh}, difesa tra le più battute (${f1(d)} gol subiti a partita)`:e.fD<.9?`${wh}, difesa solida (${f1(d)} gol subiti a partita), ma i suoi numeri restano tra i migliori del ruolo`:`${wh}, difesa nella media`);
+      if(e.play>0&&e.goal/e.play>=.3)out.push(`Probabilità di gol ${pct(e.goal/e.play)}`);}}
+  if(e.rf&&e.rf.fm!=null&&e.rf.dpv>=2&&e.rf.fm>=(s.fm||0)+.3)out.push(`In crescita: fantamedia ${f2(e.rf.fm)} nelle ultime ${e.rf.dG} giornate`);
+  out.push(e.play>=.9?'Titolare fisso':`Titolarità stimata ${pct(e.play)}`);
+  return out.join('. ')+'.';}
 function currentLineup(){const t=team();if(!t)return null;const tc=t.tactic||{module:'auto',overrides:{}};
   if(tc.module==='auto'||!modules().includes(tc.module))return bestModule();return buildLineup(tc.module,tc.overrides);}
 function isDef(p){return mode()==='classic'?p.r==='D':eligible(p).some(r=>MDEF.includes(r));}
@@ -429,7 +493,7 @@ function modCalc(gk,ds,rules){
   const top=[...v].sort((a,b)=>b-a).slice(0,3),avg=(gk+top.reduce((s,x)=>s+x,0))/4;
   let bonus=0;[...rules].sort((a,b)=>a.min-b.min).forEach(r=>{if(avg>=r.min)bonus=r.bonus;});return {avg,bonus};
 }
-function verdict(t,n){const avg=t/(n||11);if(avg>=7)return 'Formazione da vertice: ogni reparto ha numeri sopra la media.';if(avg>=6.4)return 'Formazione solida: buon equilibrio tra rendimento e titolarità.';return 'Rendimento atteso basso: controlla le alternative in panchina o sul mercato.';}
+function verdict(t,n){const avg=t/(n||11);if(avg>=6.6)return 'Formazione da vertice: ogni reparto ha numeri sopra la media.';if(avg>=6.1)return 'Formazione solida: buon equilibrio tra rendimento e titolarità.';return 'Rendimento atteso basso: controlla le alternative in panchina o sul mercato.';}
 
 /* ===================== Figurine ===================== */
 const RC={P:'var(--r-p)',D:'var(--r-d)',C:'var(--r-c)',A:'var(--r-a)'};
@@ -562,8 +626,10 @@ function parsePasted(text){return String(text).split(/\n+/).map(l=>l.trim()).fil
 function back(href,label){return `<a class="back" href="#${href}">‹ ${label}</a>`;}
 function steps(n){return `<div class="steps" aria-label="Passo ${n} di 4">${[1,2,3,4].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div><p class="small muted">Passo ${n} di 4: ${['Account','Squadra','Lega','Importazione'][n-1]}</p>`;}
 function prow(p,opts){opts=opts||{};const e=E(p);const mt=e.match;
-  const sub=opts.sub!=null?opts.sub:`<span class="st ${p.status||'ok'}"></span>${esc(p.t)}${mt?`, ${mt.home?'in casa con':'fuori con'} ${esc(mt.opp)}`:''}`;
-  return `<button class="pi" data-act="${opts.act||'open-player'}" data-id="${esc(p.id)}">${fig(p,42)}<span><span class="name">${esc(p.n)}</span><br><span class="sub2">${sub}</span>${mode()==='mantra'&&opts.tags!==false?`<br>${mtags(p)}`:''}</span><span class="pts">${opts.right!=null?opts.right:(e.nodata?'<small>senza dati</small>':`${f1(e.pts)}<small>attesi</small>`)}</span></button>`;}
+  const sub=opts.sub!=null?opts.sub:`<span class="st ${p.status||'ok'}"></span>${esc(p.t)}${mt?`, ${mt.home?'in casa con':'fuori con'} ${esc(mt.opp)}`:''}${p.conf?` <span class="mtag">${CONF[p.conf].s}</span>`:''}`;
+  return `<button class="pi" data-act="${opts.act||'open-player'}" data-id="${esc(p.id)}">${fig(p,42)}<span><span class="name">${esc(p.n)}</span><br><span class="sub2">${sub}</span>${mode()==='mantra'&&opts.tags!==false?`<br>${mtags(p)}`:''}</span><span class="pts">${opts.right!=null?opts.right:exRight(e)}</span></button>`;}
+/* Colonna di destra delle righe calciatore: il voto atteso, con la titolarità quando è bassa. */
+function exRight(e){return e.nodata?'<small>senza dati</small>':e.play<=0?'–<small>non gioca</small>':`${f1(e.vote)}<small>${e.play<.6?`gioca al ${pct(e.play)}`:'voto atteso'}</small>`;}
 function canUpload(){return MODE!=='db'||IS_OWNER;}
 function listoneNeeded(){return canUpload()?`<div class="note">Il listone non è ancora caricato. Senza listone TACTIQ non ha dati su calciatori, quotazioni e statistiche. <a href="#listone">Caricalo ora</a>.</div>`:`<div class="note">Il listone condiviso non è ancora disponibile: lo pubblica l’amministratore di TACTIQ.</div>`;}
 function seg(name,items,val,act){return `<div class="seg">${items.map(([k,l])=>`<label><input type="radio" name="${name}" value="${esc(k)}" ${act?`data-act="${act}"`:''} ${String(val)===String(k)?'checked':''}><span>${l}</span></label>`).join('')}</div>`;}
@@ -675,15 +741,18 @@ function vDashboard(){
   const t=team(),g=currentRound()||selectedRound(),c=counts(),R=roster();
   let h=`${updBanner()}<h1>${esc(t.name)}</h1><p class="muted">Ciao ${esc(D.profile.nick)}. ${esc(t.league.name||'')}${t.league.name?', ':''}modalità ${t.league.mode==='classic'?'Classic':'Mantra'}.</p>`;
   if(!LP().length)h+=listoneNeeded();
+  h+=dataNotes();
   if(g){const st=roundState(g);const first=g.matches.slice().sort((a,b)=>kick(a)-kick(b))[0];
     const playing=R.filter(p=>matchFor(p.t,g)).length;
     h+=`<h2>Giornata ${g.n}</h2><div class="panel"><p><strong>${st==='live'?'In corso':st==='next'?'Prossima giornata':'Ultima giornata disponibile'}</strong>. Si parte ${esc(fmtDate(first))} con ${esc(first.h)}‑${esc(first.a)}.</p>
     <p class="muted">${playing} dei tuoi ${R.length} calciatori hanno una partita in questa giornata.</p><div class="row"><a class="btn alt" href="#calendario">Calendario</a><a class="btn alt" href="#analisi">Analisi della giornata</a></div></div>`;}
   else if(CAL_STATE==='none')h+=`<div class="note">Calendario non disponibile in questa visualizzazione.</div>`;
-  const avail=R.filter(p=>p.status!=='infortunato'&&p.status!=='squalificato').length;
+  const avail=R.filter(p=>canField(p)).length;
   if(avail>=11&&LP().length){const L=currentLineup();const saved=g&&(t.lineups||[]).find(x=>x.g===g.n);
     h+=`<h2>Formazione consigliata</h2><div class="panel accent"><div class="score"><b>${f1(L.total)}</b><span class="muted">punti attesi con il ${L.key}</span></div><p>${verdict(L.total,11-L.missing)}</p>
-    <p class="small ${saved?'':'muted'}">${saved?`Formazione salvata per la giornata ${saved.g}.`:'Formazione non ancora confermata per questa giornata.'}</p><div class="row"><a class="btn" href="#formazione">Apri formazione</a></div></div>`;}
+    <p class="small ${saved?'':'muted'}">${saved?`Formazione salvata per la giornata ${saved.g}.`:'Formazione non ancora confermata per questa giornata.'}</p>
+    ${(c=>c.done?`<p class="small muted">Hai segnato chi gioca per ${c.done} calciatori su ${c.n}.</p>`:`<p class="small muted">Non hai ancora segnato chi gioca: per ora il consiglio usa solo le statistiche.</p>`)(confCount())}
+    <div class="row"><a class="btn" href="#formazione">Apri formazione</a><a class="btn alt" href="#chigioca">Chi gioca</a></div></div>`;}
   else h+=`<div class="panel"><p>Servono almeno 11 calciatori disponibili per il consiglio di formazione: ne hai ${avail}.</p><div class="row"><a class="btn" href="#mercato">Vai al mercato</a><a class="btn alt" href="#collega">Importa la rosa</a></div></div>`;
   h+=`<h2>La tua rosa</h2><div class="panel">${ORDER.map(k=>`<div class="rbar">${rb(k)}<div class="track"><div class="fill ${k}" style="width:${t.league.mode==='classic'?Math.min(100,c[k]/LIMITS[k]*100):Math.min(100,c[k]/rosaMax()*100)}%"></div></div><span class="n">${c[k]}${t.league.mode==='classic'?'/'+LIMITS[k]:''}</span></div>`).join('')}
   <p class="muted small">${R.length} di ${rosaMax()} calciatori, ${credits()} crediti disponibili.</p></div>`;
@@ -696,30 +765,62 @@ function vTattica(){
   const t=team(),g=selectedRound();const L=roster().length>=11&&LP().length?currentLineup():null;
   return `<h1>Centro Tattico AI</h1><p class="muted">${g?`Giornata ${g.n}, ${t.league.mode==='classic'?'Classic':'Mantra'}.`:''} Stime calcolate su statistiche del listone, calendario e disponibilità che indichi tu.</p>
   ${LP().length?'':listoneNeeded()}
+  ${dataNotes()}
   <div class="menu panel">
+  <a href="#chigioca"><span><span class="t">Chi gioca</span><br><span class="d">${(c=>`Conferma in un minuto titolari, ballottaggi e assenti: ${c.done} di ${c.n} segnati`)(confCount())}</span></span><span class="chev">›</span></a>
   <a href="#formazione"><span><span class="t">Formazione consigliata</span><br><span class="d">${L?`${L.key}, ${f1(L.total)} punti attesi`:'Servono almeno 11 calciatori'}</span></span><span class="chev">›</span></a>
-  <a href="#analisi"><span><span class="t">Analisi della giornata</span><br><span class="d">Avversari, titolarità, andamento, bonus e malus indicativi</span></span><span class="chev">›</span></a>
+  <a href="#analisi"><span><span class="t">Analisi della giornata</span><br><span class="d">I migliori 11 di tutto il listone per la giornata, con i motivi</span></span><span class="chev">›</span></a>
   <a href="#confronto"><span><span class="t">Confronto calciatori</span><br><span class="d">Due calciatori a confronto su numeri e prossima partita</span></span><span class="chev">›</span></a>
   <a href="#modificatore"><span><span class="t">Centro Modificatore</span><br><span class="d">${t.league.mod.on?'Proiezione del modificatore di difesa':'Non previsto nella tua lega'}</span></span><span class="chev">›</span></a>
   <a href="#simulazione"><span><span class="t">Simulazione Modificatore</span><br><span class="d">Inserisci i voti e calcola il bonus</span></span><span class="chev">›</span></a></div>`;}
+/* Avvisi quando i dati condivisi sono rimasti indietro: senza, i consigli sembrano aggiornati ma non lo sono. */
+function dataNotes(){
+  if(!LP().length)return '';const R=rounds(),out=[],adm=MODE==='db'&&IS_OWNER;
+  const c=currentRound(),last=R.length?R[R.length-1]:null;
+  const mx=LP().reduce((m,p)=>Math.max(m,p.st&&p.st.pv||0),0);
+  if(last&&!c)out.push(`Il calendario arriva solo alla giornata ${last.n}, già giocata: per le prossime TACTIQ non conosce date e avversari. ${adm?'Vanno aggiunte le nuove giornate.':'Deve aggiornarlo l’amministratore.'}`);
+  const played=c?c.n-1:(last?last.n:0);
+  if(mx&&played>mx){const prev=R.find(g=>g.n===played),ks=prev?prev.matches.map(kick).filter(x=>!isNaN(x)):[];
+    /* Subito dopo una giornata è normale che manchi l'ultimo aggiornamento: l'avviso parte dopo due giorni e mezzo. */
+    const fresh=played-mx===1&&ks.length&&Date.now()-Math.max(...ks)<60*3600e3;
+    if(!fresh)out.push(`Le statistiche sono ferme alla giornata ${mx}, ma se ne sono giocate ${played}: i consigli usano numeri vecchi. ${adm?'<a href="#listone">Carica il file aggiornato delle statistiche</a>.':'Deve aggiornarle l’amministratore.'}`);}
+  return out.map(x=>`<div class="note">${x}</div>`).join('');}
+function confCount(){const R=roster();return {done:R.filter(p=>p.conf).length,n:R.length};}
+function vChiGioca(){
+  const g=selectedRound(),R=roster().slice().sort((a,b)=>(b.qa||0)-(a.qa||0));
+  let h=`${back('tattica','Centro Tattico')}<h1>Chi gioca</h1>`;
+  if(!R.length)return h+`<div class="panel"><p>La rosa è vuota: importala o acquista i calciatori dal mercato.</p></div>`;
+  if(!g)return h+`<div class="note">Calendario non disponibile: non so a quale giornata riferire le tue scelte.</div>`;
+  const done=R.filter(p=>p.conf).length;
+  h+=`<p class="muted">Giornata ${g.n}. Guarda le probabili formazioni e segna cosa ti aspetti da ogni tuo calciatore: TACTIQ userà le tue scelte al posto della sua stima. Valgono solo per questa giornata.</p>
+  <div class="panel"><p><strong>${done} di ${R.length} segnati.</strong> Chi non segni resta sulla stima automatica. Tocca di nuovo una scelta per toglierla.</p>
+  <div class="row"><a class="btn" href="#formazione">Vedi la formazione</a><button class="btn alt" data-act="conf-clear" ${done?'':'disabled'}>Azzera le scelte</button></div></div>`;
+  for(const r of ORDER){const grp=R.filter(p=>p.r===r);if(!grp.length)continue;
+    h+=`<div class="group-h">${rb(r)} ${ROLE[r].pl}</div>`+grp.map(p=>{const e=E(p),mt=e.match;
+      const info=e.bye?'Nessuna partita in questa giornata':mt?`${mt.home?'In casa con':'Fuori con'} ${esc(mt.opp)}`:esc(p.t);
+      const auto=p.status==='infortunato'||p.status==='squalificato'?`<span class="st ${p.status}"></span>${STATUS[p.status]}${p.note?`: ${esc(p.note)}`:''}`:e.nodata?'senza statistiche':`stima TACTIQ ${pct(e.est)}${p.status==='dubbio'?', in dubbio':''}`;
+      return `<div class="cg"><div class="cg-h">${fig(p,34)}<span><span class="name">${esc(p.n)}</span><br><span class="sub2">${info} · ${auto}</span></span></div>
+      <div class="cg-b" role="group" aria-label="${esc(p.n)}">${Object.entries(CONF).map(([k,c])=>`<button class="chip" data-act="conf" data-id="${esc(p.id)}" data-v="${k}" aria-pressed="${p.conf===k}">${c.l}</button>`).join('')}</div></div>`;}).join('');}
+  return h;}
 function roundSelect(id){const R=rounds();if(!R.length)return '';const g=selectedRound();
   return `<label class="f" for="${id}">Giornata</label><select id="${id}">${R.map(r=>`<option value="${r.n}" ${g&&g.n===r.n?'selected':''}>Giornata ${r.n}${r===currentRound()?' (prossima)':''}</option>`).join('')}</select>`;}
 function vFormazione(){
-  const t=team();const avail=roster().filter(p=>p.status!=='infortunato'&&p.status!=='squalificato').length;
+  const t=team();const avail=roster().filter(p=>canField(p)).length;
   let h=`${back('tattica','Centro Tattico')}<h1>Formazione consigliata</h1>`;
   if(!LP().length)return h+listoneNeeded();
   if(avail<11)return h+`<div class="panel"><p>Servono almeno 11 calciatori disponibili: ne hai ${avail}.</p><div class="row"><a class="btn" href="#mercato">Vai al mercato</a></div></div>`;
   const L=currentLineup(),tc=t.tactic||{module:'auto',overrides:{}},auto=tc.module==='auto',g=selectedRound();
   const saved=g&&(t.lineups||[]).find(x=>x.g===g.n);
   h+=`<div class="two"><div><label class="f" for="modSel">Modulo</label><select id="modSel"><option value="auto" ${auto?'selected':''}>Migliore (${L.key})</option>${modules().map(k=>`<option value="${k}" ${!auto&&tc.module===k?'selected':''}>${k}</option>`).join('')}</select></div><div>${roundSelect('gSel')}</div></div>`;
+  h+=dataNotes()+(c=>`<a class="btn alt block" href="#chigioca" style="margin-top:10px">Chi gioca: ${c.done} di ${c.n} segnati</a>`)(confCount());
   h+=`<div class="pitch"><div class="half"></div><div class="box"></div>`;
   let idx=0;const rows=L.def.rows.map(n=>{const r=[];for(let k=0;k<n;k++)r.push(idx++);return r;}).reverse();
   for(const r of rows){h+=`<div class="prow">`+r.map(i=>{const p=L.assign[i];const locked=p&&tc.overrides&&tc.overrides[i]===p.id;
     if(!p)return `<button class="slot" data-act="slot" data-i="${i}" aria-label="Posto vuoto">${fig(null,36)}<span class="nm">Vuoto</span><span class="rl">${L.def.slots[i].join('/')}</span></button>`;
-    return `<button class="slot${locked?' locked':''}" data-act="slot" data-i="${i}" aria-label="${esc(p.n)}, ${f1(E(p).pts)} punti attesi. Tocca per cambiare">${fig(p,38)}<span class="nm">${esc(surname(p.n))}</span><span class="pt">${f1(E(p).pts)}</span></button>`;}).join('')+`</div>`;}
+    return `<button class="slot${locked?' locked':''}" data-act="slot" data-i="${i}" aria-label="${esc(p.n)}, voto atteso ${f1(E(p).vote)}. Tocca per cambiare">${fig(p,38)}<span class="nm">${esc(surname(p.n))}</span><span class="pt">${f1(E(p).vote)}</span></button>`;}).join('')+`</div>`;}
   h+=`</div><div class="score"><b>${f1(L.total)}</b><span class="muted">punti attesi</span></div><p>${verdict(L.total,11-L.missing)}</p>`;
   if(L.missing)h+=`<p class="err">Mancano ${L.missing} ${L.missing===1?'posto':'posti'}: servono calciatori con i ruoli richiesti, oppure scegli un altro modulo.</p>`;
-  h+=`<p class="small muted">Tocca un calciatore sul campo per sceglierne un altro.${mode()==='mantra'?' Moduli Mantra con posizioni semplificate: verifica le regole della tua lega.':''}</p>`;
+  h+=`<p class="small muted">Sotto ogni calciatore c’è il suo voto atteso se gioca. Il totale tiene conto anche di chi rischia di non giocare e di chi entrerebbe dalla panchina. Tocca un calciatore sul campo per sceglierne un altro.${mode()==='mantra'?' Moduli Mantra con posizioni semplificate: verifica le regole della tua lega.':''}</p>`;
   if(tc.overrides&&Object.keys(tc.overrides).length)h+=`<button class="btn alt block" data-act="reset-ov" style="margin-top:8px">Torna alla scelta automatica</button>`;
   h+=`<button class="btn block" data-act="confirm-lineup" style="margin-top:10px">${saved?'Aggiorna formazione salvata':'Conferma formazione'}</button>`;
   if(saved)h+=`<p class="small muted" style="text-align:center">Salvata il ${new Date(saved.at).toLocaleString('it-IT',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}, modulo ${esc(saved.module)}.</p>`;
@@ -728,20 +829,22 @@ function vFormazione(){
   if(L.bench.length)h+=`<h2>Panchina in ordine di priorità</h2>`+L.bench.slice(0,12).map(p=>prow(p)).join('');
   return h;}
 function vAnalisi(){
-  const g=selectedRound(),R=roster().slice().sort((a,b)=>E(b).pts-E(a).pts);
+  const g=selectedRound();
   let h=`${back('tattica','Centro Tattico')}<h1>Analisi della giornata</h1>`;
   if(!LP().length)return h+listoneNeeded();
+  h+=`<p class="muted">Gli 11 calciatori di tutto il listone da cui TACTIQ si aspetta di più${g?` nella giornata ${g.n}`:''}, nel modulo che ne schiera i migliori.</p>`;
   if(!g)h+=`<div class="note">Calendario non disponibile: le stime non tengono conto dell’avversario.</div>`;
-  h+=`<div class="two"><div>${roundSelect('gSel2')}</div><div></div></div>`;
-  const S=strength();
-  const diff=p=>{const mt=E(p).match;if(!mt)return '';const ok=norm(mt.opp);const v=p.r==='P'?(S.att[ok]!=null?S.att[ok]/S.avgAtt:1):(S.def[ok]!=null?S.def[ok]/S.avgDef:1);
-    const good=p.r==='P'?v<.9:v>1.1,bad=p.r==='P'?v>1.1:v<.9;return good?'avversario favorevole':bad?'avversario ostico':'avversario nella media';};
-  if(CAP.sample)h+=`<div class="panel"><h3>Commento AI</h3><p class="small muted">L’assistente legge i numeri qui sotto e scrive sintesi, rischi e cambi. Non conosce notizie dell’ultima ora: verifica sempre infortuni e probabili formazioni.</p>
-  <div id="aiBox" class="ai" aria-live="polite">${esc(ui.ai.text)}${ui.ai.err?`<p class="err">${esc(ui.ai.err)}</p>`:''}</div>
-  <button class="btn block" data-act="ai" ${ui.ai.busy||roster().length<11?'disabled':''} style="margin-top:10px">${ui.ai.busy?'Sto scrivendo…':'Chiedi il commento'}</button></div>`;
-  h+=`<h2>I tuoi calciatori</h2>`+R.map(p=>{const e=E(p);const mt=e.match;
-    const sub=e.nodata?'Nessuna statistica nel listone':e.bye?'Nessuna partita in questa giornata':!mt?`Partita non disponibile, titolarità ${pct(e.play)}${p.r==='P'?'':`, gol ${pct(e.goal)}, assist ${pct(e.assist)}`}`:`${mt.home?'In casa con':'Fuori con'} ${esc(mt.opp)}, ${esc(fmtDate(mt.m))}<br>Titolarità ${pct(e.play)}, ${diff(p)}${p.r==='P'?`, porta inviolata ${pct(e.cs)}`:`, gol ${pct(e.goal)}, assist ${pct(e.assist)}`}, giallo ${pct(e.yellow)}${e.rf&&e.rf.fm!=null?`<br>Ultime ${e.rf.dG} giornate: ${e.rf.dpv} presenze, fantamedia ${f2(e.rf.fm)}`:''}${p.status!=='ok'?`<br><span class="st ${p.status}"></span>${STATUS[p.status]}${p.note?`: ${esc(p.note)}`:''}`:''}`;
-    return prow(p,{sub,tags:false});}).join('');
+  h+=`<div class="two"><div>${roundSelect('gSel2')}</div><div></div></div>`+dataNotes();
+  const L=topXI();
+  if(!L||L.missing)return h+`<div class="note">Non ci sono ancora abbastanza statistiche per scegliere i migliori 11 di questa giornata.</div>`;
+  const mine=new Set(team().roster.map(e=>e.pid));
+  h+=`<div class="pitch"><div class="half"></div><div class="box"></div>`;
+  let idx=0;const rows=L.def.rows.map(n=>{const r=[];for(let k=0;k<n;k++)r.push(idx++);return r;}).reverse();
+  for(const r of rows)h+=`<div class="prow">`+r.map(i=>{const p=L.assign[i];
+    return `<button class="slot" data-act="open-player" data-id="${esc(p.id)}" aria-label="${esc(p.n)}, voto atteso ${f1(E(p).vote)}. Tocca per la scheda">${fig(p,38)}<span class="nm">${esc(surname(p.n))}</span><span class="pt">${f1(E(p).vote)}</span></button>`;}).join('')+`</div>`;
+  h+=`</div><div class="score"><b>${f1(L.votes)}</b><span class="muted">punti attesi con il ${L.key}</span></div>
+  <p class="small muted">Somma dei voti attesi degli 11. Sono scelti tra chi ha buone probabilità di giocare e non è infortunato o squalificato${mode()==='mantra'?', rispettando i ruoli Mantra di ogni posizione':''}.</p>
+  <h2>Perché questi 11</h2>`+L.assign.map(p=>prow(p,{tags:false,right:`${f1(E(p).vote)}<small>voto atteso</small>`,sub:`${esc(p.t)}${mine.has(p.id)?' <span class="mtag">nella tua rosa</span>':''}<br>${whyGood(p)}`})).join('');
   return h;}
 function vConfronto(){
   let h=`${back('tattica','Centro Tattico')}<h1>Confronto calciatori</h1>`;
@@ -756,9 +859,9 @@ function vConfronto(){
   const s=p=>p.st||{};const i=x=>x==null?'–':String(x);
   h+=`<div class="two"><div><label class="f" for="cmpA">Calciatore 1</label><select id="cmpA">${opt(ui.cmpA)}</select></div><div><label class="f" for="cmpB">Calciatore 2</label><select id="cmpB">${opt(ui.cmpB)}</select></div></div>
   <div class="panel" style="margin-top:16px"><div class="cmp"><div class="l">${fig(A,52)}</div><div class="lab"></div><div class="r">${fig(B,52)}</div></div>
-  ${line('Punti attesi',ea.pts,eb.pts,f1)}${line('Titolarità',ea.play,eb.play,pct)}${line('Fantamedia',s(A).fm,s(B).fm,f2)}${line('Media voto',s(A).mv,s(B).mv,f2)}${line('Presenze',s(A).pv,s(B).pv,i)}${line('Gol',s(A).gf,s(B).gf,i)}${line('Assist',s(A).ass,s(B).ass,i)}${line('Ammonizioni',s(A).amm,s(B).amm,i,true)}${line('Quotazione',A.qa,B.qa,i)}
+  ${line('Voto atteso',ea.vote,eb.vote,f1)}${line('Titolarità',ea.play,eb.play,pct)}${line('Fantamedia',s(A).fm,s(B).fm,f2)}${line('Media voto',s(A).mv,s(B).mv,f2)}${line('Presenze',s(A).pv,s(B).pv,i)}${line('Gol',s(A).gf,s(B).gf,i)}${line('Assist',s(A).ass,s(B).ass,i)}${line('Ammonizioni',s(A).amm,s(B).amm,i,true)}${line('Quotazione',A.qa,B.qa,i)}
   <p class="small muted">${esc(A.n)}: ${ea.match?`${ea.match.home?'in casa con':'fuori con'} ${esc(ea.match.opp)}`:'partita non trovata'}. ${esc(B.n)}: ${eb.match?`${eb.match.home?'in casa con':'fuori con'} ${esc(eb.match.opp)}`:'partita non trovata'}.</p>
-  ${ea.nodata||eb.nodata?'<p class="note">Per almeno uno dei due mancano le statistiche nel listone.</p>':`<p style="margin-top:10px"><strong>TACTIQ schiererebbe ${esc((ea.pts>=eb.pts?A:B).n)}</strong>: circa ${f1(Math.abs(ea.pts-eb.pts))} punti attesi in più.</p>`}</div>`;
+  ${ea.nodata||eb.nodata?'<p class="note">Per almeno uno dei due mancano le statistiche nel listone.</p>':(()=>{const aw=ea.sel>=eb.sel,W=aw?A:B,w=aw?ea:eb,l=aw?eb:ea;return `<p style="margin-top:10px"><strong>TACTIQ schiererebbe ${esc(W.n)}</strong>: voto atteso ${f1(w.vote)} con titolarità ${pct(w.play)}, contro ${f1(l.vote)} con titolarità ${pct(l.play)}.</p>`;})()}</div>`;
   return h;}
 function vModificatore(){
   const t=team();let h=`${back('tattica','Centro Tattico')}<h1>Centro Modificatore</h1>`;
@@ -798,14 +901,14 @@ function renderRList(){const el=$('#rlist');if(!el)return;const q=norm(ui.q);
   const list=roster().filter(p=>(ui.filter==='all'||p.r===ui.filter)&&(!q||norm(p.n).includes(q)||norm(p.t).includes(q)));
   if(!roster().length){el.innerHTML=`<div class="panel" style="margin-top:14px"><p>La rosa è vuota. Importala oppure acquista i calciatori dal mercato.</p></div>`;return;}
   if(!list.length){el.innerHTML=`<p class="muted" style="margin-top:14px">Nessun calciatore corrisponde alla ricerca.</p>`;return;}
-  let h='';for(const r of ORDER){const g=list.filter(p=>p.r===r).sort((a,b)=>E(b).pts-E(a).pts);if(!g.length)continue;h+=`<div class="group-h">${rb(r)} ${ROLE[r].pl}</div>`+g.map(p=>prow(p)).join('');}el.innerHTML=h;}
+  let h='';for(const r of ORDER){const g=list.filter(p=>p.r===r).sort((a,b)=>E(b).sel-E(a).sel);if(!g.length)continue;h+=`<div class="group-h">${rb(r)} ${ROLE[r].pl}</div>`+g.map(p=>prow(p)).join('');}el.innerHTML=h;}
 function findAny(id){const r=roster().find(p=>p.id===id);if(r)return {p:r,owned:true};const b=lmap().get(id);return b?{p:asPl(b),owned:false}:null;}
 function vCalciatore(){
   const f=findAny(ui.pid);if(!f)return `${back('rosa','Rosa')}<p>Calciatore non trovato.</p>`;const p=f.p,e=E(p),s=p.st||{};
   const bar=(l,v,max,txt,cls)=>`<div class="stat"><span>${l}</span><div class="track"><div class="fill ${cls||p.r}" style="width:${Math.min(100,(v||0)/max*100)}%"></div></div><b>${txt}</b></div>`;
   return `${back(f.owned?'rosa':'listone',f.owned?'Rosa completa':'Listone')}
   <div style="display:flex;gap:16px;align-items:center;margin-top:14px">${fig(p,96)}<div><h1 style="margin:0">${esc(p.n)}</h1><p class="muted">${ROLE[p.r].n}, ${esc(p.t)}</p><p>${mtags(p)}</p>${p.gone?'<p class="badge no">Non più nel listone di Serie A</p>':''}</div></div>
-  <div class="kpis" style="margin-top:14px"><div class="kpi"><b>${p.qa!=null?p.qa:'–'}</b><span>quotazione</span></div><div class="kpi"><b>${f.owned?p.price:'–'}</b><span>prezzo pagato</span></div><div class="kpi"><b>${e.nodata?'–':f1(e.pts)}</b><span>punti attesi</span></div></div>
+  <div class="kpis" style="margin-top:14px"><div class="kpi"><b>${p.qa!=null?p.qa:'–'}</b><span>quotazione</span></div><div class="kpi"><b>${f.owned?p.price:'–'}</b><span>prezzo pagato</span></div><div class="kpi"><b>${e.nodata?'–':f1(e.vote)}</b><span>voto atteso</span></div></div>
   <div class="panel"><p><span class="st ${p.status}"></span><strong>${STATUS[p.status]}</strong>${p.stSrc==='bollettino'?' secondo il bollettino TACTIQ':p.stSrc==='manuale'?' (impostato da te)':''}${p.note?`: ${esc(p.note)}`:''}</p>
   ${f.owned?`<fieldset><legend class="f">Disponibilità per la tua squadra</legend>${seg('pStatus',PSTATUS,p.pstatus,'set-status')}</fieldset><p class="small muted">Automatico usa il bollettino infortunati di TACTIQ. Scegli un altro valore solo se sai qualcosa di più recente.</p>`:''}</div>
   <h2>Prossima partita</h2><div class="panel">${e.match?`<p>${crest(p.t)} ${e.match.home?'In casa contro':'In trasferta contro'} ${crest(e.match.opp)} <strong>${esc(e.match.opp)}</strong></p><p class="muted">${esc(fmtDate(e.match.m))}, ${matchStatus(e.match.m).toLowerCase()}</p>`:'<p class="muted">Nessuna partita trovata nella giornata selezionata.</p>'}
@@ -824,8 +927,8 @@ function vMercato(){
   <label class="f" for="mq" style="margin-top:4px">Nome o squadra</label><input id="mq" type="search" value="${esc(ui.mq)}" autocomplete="off"><div id="mres"></div>`;
   const owned=new Set(t.roster.map(e=>e.pid));const tips=[];
   for(const r of ORDER){if(t.league.mode==='classic'&&c[r]>=LIMITS[r])continue;
-    const pool=LP().filter(p=>!p.gone&&p.r===r&&!owned.has(p.id)&&p.st&&(p.qa||1)<=credits()).map(p=>asPl(p)).sort((a,b)=>E(b).pts-E(a).pts).slice(0,2);tips.push(...pool);}
-  if(tips.length)h+=`<h2>Consigli di mercato</h2><p class="small muted">I calciatori con più punti attesi nei ruoli dove hai posto, entro i crediti che ti restano (in base alla quotazione).</p>`+tips.map(p=>prow(p,{right:`${p.qa||'–'}<small>quotazione</small>`})).join('');
+    const pool=LP().filter(p=>!p.gone&&p.r===r&&!owned.has(p.id)&&p.st&&(p.qa||1)<=credits()).map(p=>asPl(p)).sort((a,b)=>E(b).sel-E(a).sel).slice(0,2);tips.push(...pool);}
+  if(tips.length)h+=`<h2>Consigli di mercato</h2><p class="small muted">I calciatori con il rendimento atteso più alto nei ruoli dove hai posto, entro i crediti che ti restano (in base alla quotazione).</p>`+tips.map(p=>prow(p,{right:`${p.qa||'–'}<small>quotazione</small>`})).join('');
   const log=(t.market||[]).slice(-10).reverse();
   if(log.length)h+=`<h2>Movimenti recenti</h2><div class="panel">${log.map(m=>`<p>${m.type==='acquisto'?'Acquisto':'Svincolo'}: <strong>${esc(m.name)}</strong>, ${m.price} crediti <span class="muted small">${new Date(m.at).toLocaleDateString('it-IT')}</span></p>`).join('')}</div>`;
   return h;}
@@ -844,14 +947,14 @@ function vListone(){
   <label class="f" for="lq" style="margin-top:4px">Nome</label><input id="lq" type="search" value="${esc(ui.lq)}" autocomplete="off">
   <div class="two"><div><label class="f" for="lteam">Squadra</label><select id="lteam"><option value="">Tutte</option>${teamsL.map(t=>`<option ${ui.lteam===t?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
   <div><label class="f" for="lmax">Quotazione massima</label><input id="lmax" type="number" min="1" value="${esc(ui.lmax)}"></div></div>
-  <label class="f" for="lsort">Ordina per</label><select id="lsort">${[['qa','Quotazione'],['fm','Fantamedia'],['pts','Punti attesi'],['n','Nome']].map(([k,l])=>`<option value="${k}" ${(ui.lsort||'qa')===k?'selected':''}>${l}</option>`).join('')}</select>
+  <label class="f" for="lsort">Ordina per</label><select id="lsort">${[['qa','Quotazione'],['fm','Fantamedia'],['pts','Rendimento atteso'],['n','Nome']].map(([k,l])=>`<option value="${k}" ${(ui.lsort||'qa')===k?'selected':''}>${l}</option>`).join('')}</select>
   <div id="lres"></div>`:''}`;}
 function renderLRes(){const el=$('#lres');if(!el)return;const q=norm(ui.lq),mx=num(ui.lmax),so=ui.lsort||'qa';
   let list=LP().filter(p=>!p.gone&&(ui.lrole==='all'||p.r===ui.lrole)&&(!ui.lteam||p.t===ui.lteam)&&(!q||norm(p.n).includes(q))&&(isNaN(mx)||(p.qa||0)<=mx)).map(b=>asPl(b));
-  const key={qa:p=>-(p.qa||0),fm:p=>-((p.st&&p.st.fm)||0),pts:p=>-E(p).pts,n:p=>p.n};
+  const key={qa:p=>-(p.qa||0),fm:p=>-((p.st&&p.st.fm)||0),pts:p=>-E(p).sel,n:p=>p.n};
   list.sort((a,b)=>{const x=key[so](a),y=key[so](b);return typeof x==='string'?x.localeCompare(y):x-y;});
   const tot=list.length;list=list.slice(0,60);
-  el.innerHTML=`<p class="small muted" style="margin-top:10px">${tot} calciatori${tot>60?', mostrati i primi 60':''}.</p>`+list.map(p=>prow(p,{right:so==='fm'?`${f2(p.st&&p.st.fm)}<small>fantamedia</small>`:so==='pts'?`${f1(E(p).pts)}<small>attesi</small>`:`${p.qa!=null?p.qa:'–'}<small>quotazione</small>`})).join('');}
+  el.innerHTML=`<p class="small muted" style="margin-top:10px">${tot} calciatori${tot>60?', mostrati i primi 60':''}.</p>`+list.map(p=>prow(p,{right:so==='fm'?`${f2(p.st&&p.st.fm)}<small>fantamedia</small>`:so==='pts'?exRight(E(p)):`${p.qa!=null?p.qa:'–'}<small>quotazione</small>`})).join('');}
 
 /* ===================== Statistiche ===================== */
 function vStatistiche(){
@@ -903,7 +1006,7 @@ function vCalendario(){
   h+=`<div class="chips">${R.map(r=>`<button class="chip" data-act="cal-g" data-n="${r.n}" aria-pressed="${r.n===g.n}">G${r.n}${r===cur?' prossima':''}</button>`).join('')}</div>
   <div class="panel">${g.matches.slice().sort((a,b)=>kick(a)-kick(b)).map((m,i)=>{const kind=matchKind(m,g);const res=m.hs!=null&&m.as!=null?`${m.hs}‑${m.as}`:'–';
     return `<div class="match"><div class="when">${esc(fmtDate(m))}${kind?`<br><strong>${esc(kind)}</strong>`:''}</div><div class="tm">${crest(m.h)}<span>${esc(m.h)}</span></div><div class="res">${res}</div><div class="tm away">${crest(m.a)}<span>${esc(m.a)}</span></div></div>
-    <p class="small muted" style="margin:2px 0 6px 70px">${matchStatus(m)}${IS_OWNER&&MODE==='db'?` · <button class="btn alt sm" data-act="set-result" data-g="${g.n}" data-h="${esc(m.h)}" style="min-height:28px;padding:2px 8px">Inserisci risultato</button>`:''}</p>`;}).join('')}</div>
+    <p class="small muted" style="margin:2px 0 6px 70px">${matchStatus(m)}${IS_OWNER&&MODE==='db'?` · <button class="btn alt sm" data-act="set-result" data-g="${g.n}" data-h="${esc(m.h)}" style="min-height:28px;padding:2px 8px">Modifica data o risultato</button>`:''}</p>`;}).join('')}</div>
   <p class="small muted">${esc(D.cal.source||'')}${D.cal.updated?` Aggiornato al ${esc(D.cal.updated)}.`:''} Gli orari sono quelli comunicati dalla Lega Serie A e possono cambiare.</p>`;
   return h;}
 
@@ -919,7 +1022,7 @@ function vAdmin(){
   <div class="menu panel">
   ${item('listone','Listone e statistiche',`${LP().filter(p=>!p.gone).length} calciatori. Quotazioni: ${d(L&&L.src&&L.src.q)}. Statistiche: ${d(L&&L.src&&L.src.s)}. Fotografie per l’andamento: ${snaps}.`,cur&&snaps&&D.forma.snaps[snaps-1].G<cur.n-1?'Carica le statistiche dell’ultima giornata giocata.':'')}
   ${item('indisponibili','Infortunati e indisponibili',`${inj} calciatori segnalati. Aggiornato al ${esc(D.stato&&D.stato.updated||'mai')}.`,cur?`Controllalo prima della giornata ${cur.n}.`:'')}
-  ${item('calendario','Calendario e risultati',R.length?`Giornate dalla ${R[0].n} alla ${lastG}.`:'Calendario non disponibile.',missing?`${missing} ${missing===1?'partita finita senza':'partite finite senza'} risultato.`:(cur&&lastG-cur.n<2?'Il calendario sta per finire: aggiungi le prossime giornate.':''))}</div>
+  ${item('calendario','Calendario e risultati',R.length?`Giornate dalla ${R[0].n} alla ${lastG}.`:'Calendario non disponibile.',missing?`${missing} ${missing===1?'partita finita senza':'partite finite senza'} risultato.`:(cur&&lastG<38&&lastG-cur.n<2?'Il calendario sta per finire: aggiungi le prossime giornate.':''))}</div>
   <h2>Aggiornamenti dell’app</h2><div class="panel"><p>Listone, statistiche, infortuni e risultati che modifichi qui arrivano subito a tutti, senza aggiornare l’app.</p>
   <p class="small muted">Le nuove funzioni e le correzioni arrivano invece come nuova versione: chi apre TACTIQ vede l’avviso “Nuova versione disponibile” e la installa con un tocco. Versione attuale: ${esc(window.TACTIQ_VERSION||'sviluppo')}.</p></div>`;}
 
@@ -945,26 +1048,37 @@ function vGuida(){
   <h4>Inserimento manuale</h4><p>Apri <strong>Gestione mercato</strong>, cerca un calciatore per nome e tocca <strong>Acquista</strong>, indicando il prezzo che hai pagato.</p>
   <div class="tip">Alla fine TACTIQ ti mostra un riepilogo: chi ha aggiunto, chi non ha trovato e perché. Se un nome non viene trovato, prova a scriverlo come appare sul listone, per esempio “Martinez L.”.</div>`)}
   ${sec('La barra in basso',`<ul><li><strong>Dashboard</strong>: il riassunto. Prossima giornata, formazione consigliata, stato della rosa e calciatori da tenere d’occhio.</li>
-  <li><strong>Centro Tattico</strong>: dove TACTIQ ragiona per te. Formazione, analisi della giornata, confronti e modificatore.</li>
+  <li><strong>Centro Tattico</strong>: dove TACTIQ ragiona per te. Chi gioca, formazione, analisi della giornata, confronti e modificatore.</li>
   <li><strong>Gestione Rosa</strong>: i tuoi calciatori, il mercato e le schede dei singoli giocatori.</li>
   <li><strong>Statistiche</strong>: i numeri della tua squadra e dei tuoi calciatori, e il calendario.</li>
   <li><strong>Altro</strong>: le tue squadre, il calendario, il listone, gli infortunati, questa guida e il tuo account.</li></ul>`)}
   ${sec('La formazione consigliata',`<p>In <strong>Centro Tattico → Formazione consigliata</strong> TACTIQ prova tutti i moduli e ti propone quello con più punti attesi.</p>
-  <ul><li>Ogni calciatore sul campo mostra i suoi <strong>punti attesi</strong>: una stima di quanto può portarti in quella giornata.</li>
+  <ul><li>Ogni calciatore sul campo mostra il suo <strong>voto atteso</strong>: il fantavoto che TACTIQ si aspetta se scende in campo, nella stessa scala dei voti veri.</li>
+  <li>Il totale sono i <strong>punti attesi</strong> della formazione: tiene conto anche di chi rischia di non giocare e di chi entrerebbe dalla panchina, per restare vicino ai punteggi reali di una giornata.</li>
   <li>Se vuoi un modulo preciso, sceglilo dal menu <strong>Modulo</strong>.</li>
   <li>Se vuoi cambiare un calciatore, toccalo sul campo e scegli chi mettere al suo posto.</li>
   <li>Sotto il campo trovi la <strong>panchina in ordine di priorità</strong> e i <strong>cambi consigliati</strong> per chi rischia di non giocare.</li></ul>
   <p>Quando sei convinto, tocca <strong>Conferma formazione</strong>: la formazione viene salvata per quella giornata. Puoi modificarla e confermarla di nuovo quante volte vuoi.</p>`)}
-  ${sec('Come TACTIQ calcola i punti attesi',`<p>Per ogni calciatore TACTIQ guarda:</p><ul>
-  <li><strong>La fantamedia</strong> della stagione e quella delle ultime giornate.</li>
-  <li><strong>La titolarità</strong>: quante partite ha giocato rispetto a quelle disputate dalla sua squadra.</li>
-  <li><strong>L’avversario</strong>: quanti gol segna e quanti ne subisce. Per un attaccante è meglio una difesa debole; per un portiere è meglio un attacco poco pericoloso.</li>
-  <li><strong>Casa o trasferta</strong>: in casa si rende un po’ meglio.</li>
-  <li><strong>Infortuni e squalifiche</strong>: chi è infortunato o squalificato non viene schierato, chi è in dubbio conta la metà.</li></ul>
+  ${sec('Chi gioca: conferma titolari e ballottaggi',`<p>È il passaggio che migliora di più i consigli. TACTIQ conosce le statistiche, ma non sa chi ha perso il posto la settimana scorsa o chi rientra da un infortunio: quello lo sai tu, guardando le probabili formazioni.</p>
+  <p>In <strong>Centro Tattico → Chi gioca</strong> trovi i tuoi calciatori con quattro scelte a testa:</p><ul>
+  <li><strong>Titolare</strong>: lo dai per sicuro in campo.</li>
+  <li><strong>Ballottaggio</strong>: può giocare lui o un compagno, più o meno alla pari.</li>
+  <li><strong>Panchina</strong>: dovrebbe partire fuori e al massimo entrare a partita in corso.</li>
+  <li><strong>Fuori</strong>: non gioca. TACTIQ non lo schiera.</li></ul>
+  <p>Basta un tocco a testa, e non serve segnarli tutti: chi lasci vuoto resta sulla stima automatica. Le scelte valgono <strong>solo per quella giornata</strong> e solo per la tua squadra; alla giornata dopo si riparte da zero.</p>
+  <div class="tip">Fallo il giorno prima della giornata, quando le probabili formazioni sono più affidabili, e poi apri la Formazione consigliata.</div>`)}
+  ${sec('Come TACTIQ calcola voti e punti attesi',`<p>Per ogni calciatore TACTIQ stima due cose distinte: il <strong>voto atteso</strong> se gioca e la <strong>titolarità</strong>, cioè quanto è probabile che giochi. Per il voto guarda:</p><ul>
+  <li><strong>La fantamedia</strong> della stagione e quella delle ultime giornate. Chi ha poche presenze viene avvicinato alla media del suo ruolo: una sola partita con gol non basta per un voto altissimo.</li>
+  <li><strong>L’avversario</strong>: quanti gol segna e quanti ne subisce. Per un attaccante è meglio una difesa debole; per un portiere e un difensore è meglio un attacco poco pericoloso.</li>
+  <li><strong>Casa o trasferta</strong>: in casa si rende un po’ meglio.</li></ul>
+  <p>Il voto atteso resta sempre nella scala dei voti veri. Per scegliere chi schierare TACTIQ lo combina con:</p><ul>
+  <li><strong>La titolarità</strong>: quante partite ha giocato rispetto a quelle disputate dalla sua squadra, con più peso alle ultime giornate.</li>
+  <li><strong>Infortuni e squalifiche</strong>: chi è infortunato o squalificato non viene schierato, chi è in dubbio conta la metà.</li>
+  <li><strong>Le tue scelte in “Chi gioca”</strong>: se per quella giornata hai segnato un calciatore come titolare, ballottaggio, panchina o fuori, TACTIQ usa la tua indicazione al posto della sua stima.</li></ul>
   <p>Le percentuali di gol, assist, ammonizione e porta inviolata sono <strong>stime indicative</strong>, non certezze. Il calcio resta imprevedibile.</p>`)}
-  ${sec('Analisi della giornata',`<p>In <strong>Centro Tattico → Analisi della giornata</strong> vedi, per ogni tuo calciatore, avversario, data e ora, titolarità, andamento recente e probabilità di bonus e malus.</p>
-  <div class="tip">TACTIQ non conosce le probabili formazioni delle redazioni: prima di schierare dai sempre un’occhiata ai ballottaggi.</div>`)}
-  ${sec('Confronto tra calciatori',`<p>Hai un dubbio tra due giocatori? In <strong>Centro Tattico → Confronto calciatori</strong> scegli i due nomi: TACTIQ li mette uno accanto all’altro, con punti attesi, titolarità, fantamedia, gol, assist e prossima partita, e ti dice chi schiererebbe.</p><p>Puoi confrontare anche calciatori che non hai in rosa, utile per il mercato.</p>`)}
+  ${sec('Analisi della giornata',`<p>In <strong>Centro Tattico → Analisi della giornata</strong> trovi i <strong>migliori 11 della giornata scelti da tutto il listone</strong>, non solo dalla tua rosa, schierati nel modulo che ne mette in campo i più forti. Sotto il campo, per ognuno, c’è scritto in breve perché TACTIQ si aspetta una buona partita: rendimento, avversario, forma recente e titolarità. Chi è già nella tua rosa è segnalato.</p>
+  <div class="tip">TACTIQ non conosce le probabili formazioni delle redazioni: prima di schierare guardale e segna i tuoi calciatori in “Chi gioca”.</div>`)}
+  ${sec('Confronto tra calciatori',`<p>Hai un dubbio tra due giocatori? In <strong>Centro Tattico → Confronto calciatori</strong> scegli i due nomi: TACTIQ li mette uno accanto all’altro, con voto atteso, titolarità, fantamedia, gol, assist e prossima partita, e ti dice chi schiererebbe.</p><p>Puoi confrontare anche calciatori che non hai in rosa, utile per il mercato.</p>`)}
   ${sec('Il modificatore di difesa',`<p>In molte leghe la difesa dà un bonus se gioca bene. Si fa la media tra il voto del portiere e i 3 migliori voti dei difensori, con almeno 4 difensori schierati.</p>
   <ul><li><strong>Centro Modificatore</strong>: TACTIQ stima il bonus che può dare la difesa della formazione consigliata.</li>
   <li><strong>Simulazione Modificatore</strong>: scrivi i voti veri dopo la partita e vedi subito il bonus.</li></ul>
@@ -987,26 +1101,31 @@ function vGuida(){
   ${sec('Piccolo dizionario',`<ul><li><strong>Fantamedia</strong>: la media dei punti fantacalcio, cioè il voto più bonus e meno malus.</li>
   <li><strong>Media voto</strong>: la media dei voti in pagella, senza bonus e malus.</li>
   <li><strong>Titolarità</strong>: la probabilità che il calciatore scenda in campo.</li>
-  <li><strong>Punti attesi</strong>: la stima di TACTIQ per la prossima partita.</li>
+  <li><strong>Voto atteso</strong>: il fantavoto che TACTIQ si aspetta da un calciatore nella prossima partita, se gioca.</li>
+  <li><strong>Punti attesi</strong>: il punteggio che TACTIQ si aspetta da una formazione intera nella giornata.</li>
   <li><strong>Quotazione</strong>: il valore del calciatore nel listone di Fantacalcio.it.</li>
   <li><strong>Listone</strong>: l’elenco ufficiale di tutti i calciatori di Serie A, con ruoli e quotazioni.</li>
   <li><strong>Anticipo e posticipo</strong>: partite giocate prima o dopo il giorno principale della giornata.</li>
   <li><strong>Modificatore</strong>: il bonus che una difesa ben votata aggiunge al punteggio.</li></ul>`)}
   ${sec('Cosa TACTIQ non può fare',`<ul><li>Non si collega da solo a Fantacalcio.it e non inserisce la formazione al posto tuo: Fantacalcio.it non offre un collegamento autorizzato per altre app.</li>
-  <li>Non conosce le probabili formazioni delle redazioni e le notizie dell’ultimo minuto.</li>
+  <li>Non conosce le probabili formazioni delle redazioni e le notizie dell’ultimo minuto: per questo c’è “Chi gioca”, dove le indichi tu in un minuto.</li>
+  <li>Non si aggiorna da solo: statistiche e calendario li carica l’amministratore. Se sono rimasti indietro, TACTIQ te lo scrive in un riquadro in cima alla Dashboard e al Centro Tattico.</li>
   <li>Non garantisce il risultato: dà consigli basati sui numeri, la scelta finale è sempre tua.</li></ul>`)}
   ${sec('I tuoi dati',`<p>Rosa, leghe e formazioni sono salvate in uno spazio privato collegato al tuo account: gli altri utenti non le vedono.</p>
   <p>In <strong>Altro → Account e dati</strong> puoi cambiare il nome allenatore, esportare un backup, importarlo o eliminare tutto definitivamente.</p>`)}
   ${sec('Domande frequenti',`<h4>TACTIQ mi consiglia un calciatore che so essere infortunato.</h4><p>Apri la sua scheda e imposta “Infortunato”: verrà escluso subito dalla tua formazione.</p>
   <h4>Un calciatore della mia rosa non si trova.</h4><p>Controlla come è scritto sul listone in <strong>Altro → Listone e ricerca</strong> e reinseriscilo con quel nome. Se manca proprio, usa “Calciatore non in listone”.</p>
-  <h4>Perché un calciatore ha 0 punti attesi?</h4><p>Perché è indisponibile, la sua squadra non gioca in quella giornata oppure non ha ancora statistiche.</p>
+  <h4>Perché un calciatore risulta “non gioca” o “senza dati”?</h4><p>“Non gioca” quando è infortunato, squalificato o la sua squadra non ha una partita in quella giornata. “Senza dati” quando non ha ancora statistiche nel listone.</p>
+  <h4>Perché accanto a un calciatore c’è scritto “gioca al 40%”?</h4><p>Il numero è il suo voto atteso se scende in campo, ma TACTIQ stima che abbia poche probabilità di giocare: per questo lo tiene dietro a chi è più sicuro del posto.</p>
+  <h4>Cosa vuol dire “Le statistiche sono ferme alla giornata…”?</h4><p>Che l’amministratore non ha ancora caricato i numeri delle ultime giornate. I consigli funzionano lo stesso, ma si basano su dati vecchi: in questo caso conta ancora di più segnare i tuoi calciatori in “Chi gioca”.</p>
   <h4>Posso usare TACTIQ per più leghe?</h4><p>Sì: aggiungi un’altra squadra da <strong>Altro → Le mie squadre</strong> e scegli quale rendere attiva.</p>
   <h4>Ho sbagliato a configurare la lega.</h4><p>Vai in <strong>Altro → Le mie squadre → Dettaglio squadra → Modifica impostazioni lega</strong>.</p>`)}
   ${own?sec('Per l’amministratore',`<p>Queste operazioni le vedi solo tu e valgono per tutti gli utenti.</p><ol>
   <li><strong>Dopo ogni giornata</strong> scarica da Fantacalcio.it il file Excel delle Statistiche e caricalo in <strong>Altro → Listone e ricerca</strong>. Così TACTIQ aggiorna le medie e calcola l’andamento recente.</li>
   <li><strong>Quando cambiano le quotazioni</strong>, carica anche il file delle Quotazioni.</li>
-  <li><strong>Prima di ogni giornata</strong> aggiorna il bollettino in <strong>Altro → Infortunati e indisponibili</strong>.</li>
-  <li><strong>Per i risultati</strong> apri il Calendario e tocca “Inserisci risultato”.</li></ol>`):''}
+  <li><strong>Prima di ogni giornata</strong> aggiorna il bollettino in <strong>Altro → Infortunati e indisponibili</strong>. Puoi caricare un file Excel o incollare un elenco, un calciatore per riga: nome e, se vuoi, squadra, stato e nota. TACTIQ ti mostra chi ha riconosciuto prima di salvare; con “Sostituisci il bollettino” restano solo i nomi dell’elenco.</li>
+  <li><strong>Se la Lega sposta una partita</strong> apri il Calendario, vai alla giornata e tocca “Modifica data o risultato”: puoi cambiare giorno e ora, segnare l’orario come da confermare e, se vuoi, scrivere il risultato.</li></ol>
+  <p>Se dimentichi le statistiche, dopo due giorni e mezzo dalla fine della giornata tutti gli utenti vedono l’avviso che i dati sono vecchi.</p>`):''}
   </div>`;}
 
 /* ===================== Bollettino indisponibili ===================== */
@@ -1014,12 +1133,90 @@ function vIndisponibili(){
   const it=(D.stato&&D.stato.items)||{};const ids=Object.keys(it);const own=MODE==='db'&&IS_OWNER;
   let h=`${back('altro','Altro')}<h1>Infortunati e indisponibili</h1><p class="muted">${D.stato&&D.stato.updated?`Aggiornato al ${esc(D.stato.updated)}. `:''}${esc(D.stato&&D.stato.source||'')}</p>
   <p class="small muted">TACTIQ esclude dalla formazione gli infortunati e gli squalificati e pesa di meno chi è in dubbio. Per la tua squadra puoi sempre correggere dalla scheda del calciatore.</p>`;
-  if(own)h+=`<div class="panel"><h3>Aggiungi o modifica</h3><label class="f" for="iq" style="margin-top:0">Cerca un calciatore</label><input id="iq" type="search" autocomplete="off"><div id="ires"></div></div>`;
+  if(own)h+=(LP().length?injPanel():'')+`<div class="panel"><h3>Aggiungi o modifica uno alla volta</h3><label class="f" for="iq" style="margin-top:0">Cerca un calciatore</label><input id="iq" type="search" autocomplete="off"><div id="ires"></div></div>`;
   if(!ids.length)return h+'<div class="panel"><p>Nessun indisponibile segnalato.</p></div>';
   const rows=ids.map(id=>{const b=lmap().get(id);return b?Object.assign(asPl(b)):null;}).filter(Boolean);
   const teamsL=[...new Set(rows.map(p=>p.t))].sort();
   for(const tn of teamsL){h+=`<div class="group-h">${crest(tn,24)} ${esc(tn)}</div>`+rows.filter(p=>p.t===tn).map(p=>prow(p,{act:own?'edit-inj':'open-player',sub:`<span class="st ${p.status}"></span>${STATUS[p.status]}${p.note?`: ${esc(p.note)}`:''}`,right:'',tags:false})).join('');}
   return h;}
+/* ---- Caricamento in blocco del bollettino: da file Excel/CSV o da elenco incollato ---- */
+function injState(txt){const k=norm(txt);if(!k)return null;
+  if(/squalif|espuls|giudicesportivo/.test(k))return 'squalificato';
+  if(/dubbio|valutare|ballott|incert|forse|acciacc|affatic|nonalmeglio/.test(k))return 'dubbio';
+  if(/infort|indisp|lesion|operat|frattur|stiram|distors|fuori|out$|ko$|stop|assente|malat|influenz|nonconvocat/.test(k))return 'infortunato';
+  if(/^(ok|si|disponibile|recuperato|arruolabile|rientrato|guarito)$/.test(k))return 'ok';
+  return null;}
+const injTok=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z]+/).filter(Boolean);
+function teamKey(txt){const k=norm(txt);if(!k)return '';if(TEAMS[k])return k;const all=[...new Set(LP().filter(p=>!p.gone).map(p=>norm(p.t)))];
+  return all.find(t=>t===k)||(k.length>=4?all.find(t=>t.startsWith(k))||'':'');}
+/* Nel listone i nomi sono "Martinez L.", "Pessina Mas.", "De Gea": le parole con il punto sono abbreviazioni del nome di battesimo. */
+function injParts(n){const full=[],abbr=[];for(const w of String(n).split(/\s+/)){if(/\.$/.test(w)){const a=norm(w);if(a)abbr.push(a);}else full.push(...injTok(w));}return {full,abbr};}
+/* Trova un calciatore anche se il nome è scritto per esteso ("Lautaro Martinez") e nel listone è "Martinez L.". */
+function findForInj(name,tk){
+  const L=LP().filter(p=>!p.gone&&(!tk||norm(p.t)===tk));const k=norm(name);if(!k)return {};
+  let c=L.filter(p=>norm(p.n)===k);
+  if(!c.length){const it=injTok(name);const hit=[];
+    for(const p of L){const {full,abbr}=injParts(p.n);if(!full.length||!full.every(x=>it.includes(x)))continue;
+      const rest=it.filter(x=>!full.includes(x));if(abbr.length&&rest.length&&!abbr.every(a=>rest.some(x=>x.startsWith(a)||a.startsWith(x))))continue;
+      hit.push({p,strong:abbr.length>0&&rest.length>0});}
+    c=(hit.some(h=>h.strong)?hit.filter(h=>h.strong):hit).map(h=>h.p);
+    if(!c.length&&k.length>=4)c=L.filter(p=>norm(p.n).startsWith(k)||(norm(p.n).length>=4&&k.startsWith(norm(p.n))));}
+  if(c.length===1)return {p:c[0]};
+  if(c.length>1)return {why:`più calciatori possibili (${c.slice(0,4).map(p=>`${p.n}, ${p.t}`).join(' / ')}): aggiungi la squadra`};
+  return {why:tk?'non trovato in quella squadra':'non trovato nel listone'};}
+/* Una riga qualsiasi (celle di un foglio o pezzi di una riga incollata): il primo testo è il nome, il resto si riconosce da solo. */
+function injFromCells(cells,ctx){
+  const cs=cells.map(c=>String(c==null?'':c).replace(/\s+/g,' ').trim()).filter(c=>c&&!/^\d+([.,]\d+)?$/.test(c));if(!cs.length)return null;
+  if(cs.length===1){const only=cs[0].replace(/[:：]\s*$/,'');const nk=norm(only);
+    /* Una riga con il solo nome di una squadra fa da titolo: vale per i calciatori delle righe sotto. */
+    if(teamKey(only)===nk&&!LP().some(p=>!p.gone&&norm(p.n)===nk)){ctx.team=nk;return null;}}
+  let name=cs[0],team='',s=null;const notes=[];
+  const par=name.match(/^(.*?)\s*\((.+)\)\s*$/);if(par){name=par[1];const st=injState(par[2]);if(st)s=st;notes.push(par[2]);}
+  for(const x of cs.slice(1)){const tk=teamKey(x);if(tk&&!team){team=tk;continue;}const st=injState(x);if(st&&!s){s=st;if(norm(x).length>14)notes.push(x);continue;}notes.push(x);}
+  if(COLS.n.includes(norm(name)))return null;
+  return {name,team:team||ctx.team||'',s:s||'infortunato',note:notes.join(', ').slice(0,80)};}
+function injPrepare(list,src){const rows=[],miss=[],seen=new Set();
+  for(const r of list){let f=findForInj(r.name,r.team);
+    /* Squadra scritta male o calciatore che ha cambiato maglia: se nel listone ce n'è uno solo con quel nome, è lui. */
+    if(!f.p&&r.team&&!/più calciatori/.test(f.why||'')){const g=findForInj(r.name,'');f=g.p?g:{why:'non trovato nel listone: scrivilo come appare in Listone e ricerca'};}
+    else if(!f.p&&!/più calciatori/.test(f.why||''))f={why:'non trovato nel listone: scrivilo come appare in Listone e ricerca'};
+    if(!f.p){miss.push({name:r.name,why:f.why});continue;}if(seen.has(f.p.id))continue;seen.add(f.p.id);
+    rows.push({id:f.p.id,n:f.p.n,t:f.p.t,s:r.s,note:r.note});}
+  return {rows,miss,src};}
+function parseInjText(text){const ctx={team:''};return String(text).replace(/\r/g,'').split('\n').map(l=>l.replace(/^[\s•·*\-–—]+/,'').trim()).filter(Boolean)
+  .map(l=>injFromCells(l.replace(/\(([^)]*)\)/g,(m,x)=>'; '+x.replace(/\s*[;,|]\s*/g,' · ')+'; ').split(/\s*[;,\t|]\s*|\s+[–—-]\s+/),ctx)).filter(Boolean);}
+async function parseInjFile(file){
+  const tables=await fileTables(file);const list=[];
+  for(const t of tables){const hi=findHeader(t,[['nome','calciatore','giocatore']]);const ctx={team:''};
+    if(hi>=0){const h=t[hi].map(c=>norm(c)),ix=colIndex(t[hi]);
+      const col=keys=>h.findIndex(x=>keys.some(k=>x===k||x.startsWith(k)));
+      const is=col(['stato','status','disponibilita','tipo','motivo']),inn=col(['nota','note','rientro','dettagli','infortunio','motivazione','tempi']);
+      for(const r of t.slice(hi+1)){const name=String(r[ix.n]||'').trim();if(!name)continue;
+        const sv=is>=0?String(r[is]||''):'',nv=inn>=0&&inn!==is?String(r[inn]||'').trim():'';
+        list.push({name,team:ix.t!=null?teamKey(r[ix.t]):'',s:injState(sv)||injState(nv)||'infortunato',note:(nv||(injState(sv)&&norm(sv).length<=14?'':sv.trim())).slice(0,80)});}
+    }else for(const r of t){const x=injFromCells(r,ctx);if(x)list.push(x);}
+    if(list.length)break;}
+  if(!list.length){const pv=previewOf(tables);throw new Error('Nel file non trovo nomi di calciatori.'+(pv.length?' Prime righe lette: «'+pv.join(' / ')+'».':' Il file sembra vuoto.')+' Metti un calciatore per riga, con il nome nella prima colonna.');}
+  return list;}
+async function injApply(mode){const imp=ui.injImp;if(!imp)return;
+  const st=clone(D.stato||{items:{}});st.items=mode==='replace'?{}:(st.items||{});
+  for(const r of imp.rows){if(r.s==='ok')delete st.items[r.id];else st.items[r.id]={s:r.s,note:r.note||''};}
+  st.updated=new Date().toLocaleDateString('it-IT');st.source=st.source||'Bollettino curato dall’amministratore di TACTIQ.';
+  try{await CAP.db.doc('listone/stato').set(st);D.stato=st;EXC.clear();ui.injImp=null;ui.injText='';ui.injErr='';toast(`Bollettino aggiornato: ${Object.keys(st.items).length} indisponibili`);render();}
+  catch(e){toast('Salvataggio non riuscito: controlla la connessione e riprova.');}}
+function injPanel(){
+  const imp=ui.injImp;
+  if(imp){const cur=Object.keys(D.stato&&D.stato.items||{}),ids=new Set(imp.rows.map(r=>r.id)),drop=cur.filter(id=>!ids.has(id)).length,bad=imp.rows.filter(r=>r.s!=='ok').length;
+    return `<div class="panel accent"><h3>Controlla prima di salvare</h3><p><strong>${imp.rows.length===1?'1 calciatore riconosciuto':`${imp.rows.length} calciatori riconosciuti`}</strong> da ${esc(imp.src)}${imp.miss.length?`, ${imp.miss.length===1?'1 non riconosciuto':`${imp.miss.length} non riconosciuti`}`:''}.</p>
+    ${imp.miss.length?`<div class="note"><strong>Non riconosciuti</strong> (non verranno salvati):<br>${imp.miss.map(m=>`${esc(m.name)}: ${esc(m.why)}`).join('<br>')}</div>`:''}
+    <div class="injlist">${imp.rows.map(r=>`<div><span class="st ${r.s}"></span><strong>${esc(r.n)}</strong> <span class="muted">${esc(r.t)}</span> · ${r.s==='ok'?'torna disponibile':STATUS[r.s].toLowerCase()}${r.note?` <span class="muted">(${esc(r.note)})</span>`:''}</div>`).join('')}</div>
+    ${imp.rows.length?`<div class="row"><button class="btn" data-act="inj-apply" data-mode="add">Aggiungi al bollettino</button><button class="btn alt" data-act="inj-apply" data-mode="replace">Sostituisci il bollettino</button></div>
+    <p class="small muted">“Aggiungi” lascia gli altri ${cur.length} già segnalati e aggiorna questi. “Sostituisci” tiene solo questi ${bad}${drop?` e toglie ${drop} ${drop===1?'calciatore':'calciatori'} che oggi ${drop===1?'è':'sono'} nel bollettino`:''}.</p>`:'<p class="err">Nessun calciatore riconosciuto: controlla i nomi.</p>'}
+    <button class="btn alt block" data-act="inj-cancel" style="margin-top:8px">Annulla</button></div>`;}
+  return `<div class="panel"><h3>Carica un elenco</h3><p class="small muted" style="margin-top:0">Un calciatore per riga. Basta il nome; se vuoi aggiungi squadra, stato (infortunato, squalificato, in dubbio) e una nota. Senza stato vale “infortunato”.</p>
+  <label class="file"><strong>Scegli un file Excel o CSV</strong><span class="small muted" style="display:block">Colonne: Nome, Squadra, Stato, Nota</span><input type="file" accept=".xlsx,.xls,.csv,.txt" data-file="indisp"></label>
+  <label class="f" for="injPaste">Oppure incolla qui l’elenco</label><textarea id="injPaste" style="min-height:110px" placeholder="Lautaro Martinez; Inter; infortunato; rientro a fine gennaio&#10;Dimarco; Inter; squalificato&#10;Pulisic; Milan; in dubbio">${esc(ui.injText||'')}</textarea>
+  <p class="err" aria-live="polite">${esc(ui.injErr||'')}</p><button class="btn block" data-act="inj-paste">Leggi l’elenco</button></div>`;}
 function renderIRes(){const el=$('#ires');if(!el)return;const q=norm(ui.iq||'');if(q.length<2){el.innerHTML='';return;}
   el.innerHTML=LP().filter(p=>!p.gone&&norm(p.n).includes(q)).slice(0,12).map(b=>prow(asPl(b),{act:'edit-inj',right:'',tags:false})).join('')||'<p class="muted">Nessun calciatore trovato.</p>';}
 function openInj(id){const b=lmap().get(id);if(!b)return;const cur=sharedSt(id);
@@ -1058,7 +1255,7 @@ function openSheet(html){lastFocus=document.activeElement;$('#sheetBody').innerH
 function closeSheet(){$('#sheetWrap').hidden=true;$('#sheetBody').innerHTML='';if(lastFocus&&lastFocus.focus&&document.contains(lastFocus))lastFocus.focus();}
 function openSlot(i){
   const L=currentLineup(),slot=L.def.slots[i],cur=L.assign[i];
-  const c=roster().filter(p=>p.status!=='infortunato'&&p.status!=='squalificato'&&slotEligible(p,slot)).sort((a,b)=>E(b).pts-E(a).pts);
+  const c=roster().filter(p=>canField(p)&&slotEligible(p,slot)).sort((a,b)=>E(b).sel-E(a).sel);
   openSheet(`<h2>Scegli: ${slot.join(' o ')}</h2>${c.length?c.map(p=>prow(p,{act:'pick',sub:`${cur&&cur.id===p.id?'<span class="mtag">in campo</span> ':''}<span class="st ${p.status}"></span>${STATUS[p.status]}, ${esc(p.t)}`}).replace(/data-act="pick"/g,`data-act="pick" data-i="${i}"`)).join(''):'<p>Nessun calciatore disponibile per questa posizione.</p>'}`);}
 function pick(i,id){const t=team();const L=currentLineup();t.tactic=t.tactic||{module:'auto',overrides:{}};
   if(t.tactic.module==='auto')t.tactic.module=L.key;const ov={};
@@ -1076,30 +1273,19 @@ function openCustom(){
   <fieldset><legend class="f">Ruoli Mantra</legend><div class="seg">${MROLES.map(r=>`<label><input type="checkbox" name="cM" value="${r}"><span>${r}</span></label>`).join('')}</div></fieldset>
   <label class="f" for="cPrice">Prezzo pagato</label><input id="cPrice" type="number" min="0" value="0"><p class="err" id="cErr" aria-live="polite"></p>
   <button class="btn block" data-act="save-custom">Aggiungi alla rosa</button>`);}
-function openResult(g,h){const m=rounds().find(x=>x.n===g).matches.find(x=>x.h===h);
-  openSheet(`<h2>${esc(m.h)}‑${esc(m.a)}</h2><p class="muted">Giornata ${g}, ${esc(fmtDate(m))}</p><div class="two"><div><label class="f" for="hs">${esc(m.h)}</label><input id="hs" type="number" min="0" value="${m.hs!=null?m.hs:''}"></div><div><label class="f" for="as">${esc(m.a)}</label><input id="as" type="number" min="0" value="${m.as!=null?m.as:''}"></div></div>
-  <p class="small muted">Lascia vuoto per cancellare il risultato.</p><button class="btn block" data-act="save-result" data-g="${g}" data-h="${esc(h)}" style="margin-top:12px">Salva risultato</button>`);}
-
-/* ===================== Analisi AI ===================== */
-async function runAI(){
-  if(ui.ai.busy)return;const C=window.claude;const sample=CAP.sample||(C&&C.use?await C.use('sample'):null);CAP.sample=sample;
-  const box=()=>$('#aiBox');
-  if(!sample){ui.ai.err='Il commento AI non è attivo in questa versione.';render();return;}
-  const g=selectedRound(),L=currentLineup(),G=playedRounds();
-  const line=p=>{const e=E(p),s=p.st||{};return `- ${p.n} (${mode()==='mantra'?eligible(p).join('/'):p.r}, ${p.t})${e.match?`, ${e.match.home?'in casa con':'fuori con'} ${e.match.opp}`:', nessuna partita'}; disponibilità: ${STATUS[p.status]}${p.note?` (${p.note})`:''};${e.rf&&e.rf.fm!=null?` ultime ${e.rf.dG} giornate: ${e.rf.dpv} presenze, fantamedia ${f2(e.rf.fm)};`:''} presenze ${s.pv??'n.d.'}/${G}; fantamedia ${s.fm??'n.d.'}; media voto ${s.mv??'n.d.'}; gol ${s.gf??0}; assist ${s.ass??0}; ammonizioni ${s.amm??0}; titolarità stimata ${pct(e.play)}; punti attesi ${f1(e.pts)}`;};
-  const prompt=`Sei l’assistente tattico di TACTIQ, un’app per il fantacalcio (modalità ${mode()==='classic'?'Classic':'Mantra'}). Analizza la ${g?`giornata ${g.n}`:'prossima giornata'} della Serie A 2026/27 per questa squadra usando SOLO i dati qui sotto, che vengono dai file statistici dell’utente e dal calendario ufficiale. Non inventare notizie su infortuni, squalifiche, ballottaggi o formazioni ufficiali: quando contano, invita a verificarle. Le probabilità sono stime indicative. Rispondi in italiano, in testo semplice senza markdown né elenchi puntati, massimo 220 parole, in quattro brevi paragrafi che iniziano con: Sintesi, Punti di forza, Rischi, Cambi consigliati (in quest’ultimo indica chi togliere tra i titolari e chi mettere tra i panchinari elencati, oppure scrivi che non servono cambi).
-
-Modulo scelto: ${L.key}. Punti attesi totali: ${f1(L.total)}.
-Titolari:
-${L.assign.filter(Boolean).map(line).join('\n')}
-Panchina (in ordine):
-${L.bench.slice(0,8).map(line).join('\n')}`;
-  ui.ai={busy:true,text:'',err:''};render();if(box())box().textContent='Sto pensando…';
-  try{const r=await sample(prompt,{modelTier:'default',onText:({text})=>{ui.ai.text=text;const b=box();if(b)b.textContent=text;}});ui.ai.text=r.text;}
-  catch(e){const code=e&&e.code;ui.ai.text=(e&&e.text)||'';
-    ui.ai.err=code==='not_granted'?'Commento AI non autorizzato.':code==='rate_limited'?'Troppe richieste ravvicinate: riprova tra un minuto.':'L’analisi non è riuscita. Riprova più tardi.';}
-  ui.ai.busy=false;render();
-}
+/* Data e ora delle partite sono sempre nell'ora italiana: +02:00 con l'ora legale (ultima domenica di marzo - ultima di ottobre), +01:00 altrimenti. */
+function romeOffset(date,time){const [y,mo,d]=date.split('-').map(Number);const hh=+String(time||'12:00').split(':')[0];
+  const lastSun=m=>{const x=new Date(Date.UTC(y,m+1,0));return x.getUTCDate()-x.getUTCDay();};
+  const v=mo*10000+d*100+hh,a=3*10000+lastSun(2)*100+2,b=10*10000+lastSun(9)*100+3;return v>=a&&v<b?'+02:00':'+01:00';}
+function romeParts(iso){const k=new Date(iso);if(isNaN(k))return {date:'',time:''};
+  try{const o={};for(const x of new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(k))o[x.type]=x.value;
+    return {date:`${o.year}-${o.month}-${o.day}`,time:`${o.hour}:${o.minute}`};}catch(_){return {date:String(iso).slice(0,10),time:String(iso).slice(11,16)};}}
+function openResult(g,h){const m=rounds().find(x=>x.n===g).matches.find(x=>x.h===h);const rp=romeParts(m.d);
+  openSheet(`<h2>${esc(m.h)}‑${esc(m.a)}</h2><p class="muted">Giornata ${g}, ${esc(fmtDate(m))}</p>
+  <div class="two"><div><label class="f" for="mDate">Data</label><input id="mDate" type="date" value="${rp.date}"></div><div><label class="f" for="mTime">Ora italiana</label><input id="mTime" type="time" value="${rp.time}"></div></div>
+  <div class="seg" style="margin-top:8px"><label><input type="checkbox" id="mTbc" ${m.tbc?'checked':''}><span>Orario da confermare</span></label></div>
+  <h3 style="margin:16px 0 0">Risultato</h3><div class="two"><div><label class="f" for="hs">${esc(m.h)}</label><input id="hs" type="number" min="0" value="${m.hs!=null?m.hs:''}"></div><div><label class="f" for="as">${esc(m.a)}</label><input id="as" type="number" min="0" value="${m.as!=null?m.as:''}"></div></div>
+  <p class="small muted">Lascia vuoto per cancellare il risultato.</p><p class="err" id="mErr" aria-live="polite"></p><button class="btn block" data-act="save-result" data-g="${g}" data-h="${esc(h)}" style="margin-top:12px">Salva</button>`);}
 
 /* ===================== Azioni ===================== */
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>{t.hidden=true;},2600);}
@@ -1129,7 +1315,8 @@ async function handleFile(input){
   try{
     if(kind==='listone'){toast('Lettura del file…');const r=await importListone(file);ui.importError='';toast(`Listone aggiornato: ${r.n} calciatori${r.isQ?', quotazioni':''}${r.isS?', statistiche':''}.`);render();}
     else if(kind==='rosa'){const rep=await importRosterFile(file);ui.importReport=rep;go('importato');}
-  }catch(e){const m=e&&e.message?e.message:'Il file non è leggibile.';if(kind==='listone'){ui.importError=m;toast('Importazione non riuscita: leggi il dettaglio sotto il pulsante.');render();}else toast(m);}
+    else if(kind==='indisp'){ui.injErr='';ui.injImp=injPrepare(await parseInjFile(file),`“${file.name}”`);render();window.scrollTo(0,0);}
+  }catch(e){const m=e&&e.message?e.message:'Il file non è leggibile.';if(kind==='indisp'){ui.injErr=m;ui.injImp=null;render();}else if(kind==='listone'){ui.importError=m;toast('Importazione non riuscita: leggi il dettaglio sotto il pulsante.');render();}else toast(m);}
   input.value='';
 }
 document.addEventListener('click',async e=>{
@@ -1187,15 +1374,22 @@ document.addEventListener('click',async e=>{
       if(price>credits()){$('#cErr').textContent=`Crediti insufficienti: ne hai ${credits()}.`;break;}
       const p=Object.assign({id:'c'+uid(),custom},custom);const err=addToRoster(p,price);if(err){$('#cErr').textContent=err;break;}
       tm.market=(tm.market||[]).concat({type:'acquisto',name:n,price,at:Date.now()}).slice(-80);await saveDoc('teams');closeSheet();toast(`${n} aggiunto alla rosa`);render();break;}
+    case 'conf':{const en=tm.roster.find(x=>x.pid===id),g=selectedRound();if(!en||!g)break;const v=t.dataset.v;
+      if(en.conf&&en.conf.g===g.n&&en.conf.v===v)delete en.conf;else en.conf={g:g.n,v};EXC.clear();saveDoc('teams');render();break;}
+    case 'conf-clear':tm.roster.forEach(en=>{delete en.conf;});EXC.clear();saveDoc('teams');toast('Scelte azzerate');render();break;
     case 'slot':openSlot(+t.dataset.i);break;
     case 'pick':pick(+t.dataset.i,id);break;
     case 'reset-ov':tm.tactic={module:'auto',overrides:{}};await saveDoc('teams');render();break;
     case 'confirm-lineup':confirmLineup();break;
-    case 'ai':runAI();break;
     case 'sim-fill':{const L=currentLineup();if(!L){toast('Servono almeno 11 calciatori.');break;}
       const gk=L.assign.find(p=>p&&(mode()==='classic'?p.r==='P':eligible(p).includes('Por')));const ds=L.assign.filter(p=>p&&p!==gk&&isDef(p)).slice(0,5);
       const mv=p=>p&&p.st&&p.st.mv?String(Math.round(p.st.mv*100)/100).replace('.',','):'';ui.gk=mv(gk);ui.dv=[0,1,2,3,4].map(i=>mv(ds[i]));render();break;}
     case 'sim-clear':ui.gk='';ui.dv=['','','','',''];render();break;
+    case 'inj-paste':{const txt=($('#injPaste')||{}).value||'';ui.injText=txt;const list=parseInjText(txt);
+      if(!list.length){ui.injErr='Incolla almeno un calciatore, uno per riga.';render();break;}
+      ui.injErr='';ui.injImp=injPrepare(list,'elenco incollato');render();window.scrollTo(0,0);break;}
+    case 'inj-apply':await injApply(t.dataset.mode);break;
+    case 'inj-cancel':ui.injImp=null;render();break;
     case 'edit-inj':openInj(id);break;
     case 'save-inj':saveInj(id);break;
     case 'cal-g':ui.calG=+t.dataset.n;render();break;
@@ -1203,7 +1397,12 @@ document.addEventListener('click',async e=>{
     case 'save-result':{const g=+t.dataset.g,h=t.dataset.h;const hs=parseInt($('#hs').value,10),as=parseInt($('#as').value,10);
       const cal=clone(D.cal);const m=cal.giornate.find(x=>x.n===g).matches.find(x=>x.h===h);
       if(isNaN(hs)||isNaN(as)){delete m.hs;delete m.as;}else{m.hs=hs;m.as=as;}
-      try{await CAP.db.doc('calendario/serie-a-2026-27').set(cal);D.cal=cal;EXC.clear();closeSheet();toast('Risultato salvato');render();}catch(err){toast('Non hai i permessi per modificare il calendario.');}break;}
+      const dt=$('#mDate').value,ti=$('#mTime').value;
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(dt)||!/^\d{2}:\d{2}/.test(ti)){$('#mErr').textContent='Indica data e ora della partita.';break;}
+      const iso=`${dt}T${ti.slice(0,5)}:00${romeOffset(dt,ti)}`;if(kick({d:iso})!==kick(m))m.d=iso;
+      if($('#mTbc').checked)m.tbc=true;else delete m.tbc;
+      cal.updated=new Date().toLocaleDateString('it-IT');
+      try{await CAP.db.doc('calendario/serie-a-2026-27').set(cal);D.cal=cal;EXC.clear();closeSheet();toast('Partita aggiornata');render();}catch(err){toast('Non hai i permessi per modificare il calendario.');}break;}
     case 'export':{const data=JSON.stringify({app:'TACTIQ',v:2,profile:D.profile,teams:D.teams,listone:D.listone});
       const dl=CAP.downloads||(window.claude&&window.claude.use?await window.claude.use('downloads'):null);CAP.downloads=dl;
       if(dl){try{await dl.save({filename:'tactiq-backup.json',data});toast('Backup pronto');}catch(err){toast('Download annullato.');}}
@@ -1226,6 +1425,7 @@ document.addEventListener('input',e=>{const t=e.target;
   else if(t.id==='mq'){ui.mq=t.value;renderMRes();}
   else if(t.id==='lq'){ui.lq=t.value;renderLRes();}
   else if(t.id==='iq'){ui.iq=t.value;renderIRes();}
+  else if(t.id==='injPaste'){ui.injText=t.value;}
   else if(t.id==='lmax'){ui.lmax=t.value;renderLRes();}
   else if(t.id==='gk'){ui.gk=t.value;updateMod();}
   else if(t.dataset.dv!=null){ui.dv[+t.dataset.dv]=t.value;updateMod();}
@@ -1248,9 +1448,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheetWrap').hi
 
 /* ===================== Navigazione ===================== */
 const VIEWS={login:vLogin,registrazione:vRegistrazione,recupero:vRecupero,dashboard:vDashboard,squadre:vSquadre,aggiungi:vAggiungi,lega:vLega,collega:vCollega,importato:vImportato,squadra:vSquadra,
-  tattica:vTattica,analisi:vAnalisi,formazione:vFormazione,confronto:vConfronto,rosa:vRosa,calciatore:vCalciatore,mercato:vMercato,listone:vListone,
+  tattica:vTattica,chigioca:vChiGioca,analisi:vAnalisi,formazione:vFormazione,confronto:vConfronto,rosa:vRosa,calciatore:vCalciatore,mercato:vMercato,listone:vListone,
   statistiche:vStatistiche,'stat-individuali':vStatInd,'stat-squadra':vStatSq,modificatore:vModificatore,simulazione:vSimulazione,altro:vAltro,calendario:vCalendario,account:vAccount,indisponibili:vIndisponibili,guida:vGuida,admin:vAdmin};
-const TABOF={dashboard:'dashboard',tattica:'tattica',analisi:'tattica',formazione:'tattica',confronto:'tattica',modificatore:'tattica',simulazione:'tattica',
+const TABOF={dashboard:'dashboard',tattica:'tattica',chigioca:'tattica',analisi:'tattica',formazione:'tattica',confronto:'tattica',modificatore:'tattica',simulazione:'tattica',
   rosa:'rosa',calciatore:'rosa',mercato:'rosa',statistiche:'statistiche','stat-individuali':'statistiche','stat-squadra':'statistiche'};
 const PUBLIC=['login','registrazione','recupero'],NOTEAM=['aggiungi','lega','listone','altro','account','calendario','squadre','indisponibili','admin'];
 function applyTheme(){const th=(D.profile&&D.profile.theme)||'dark';const r=document.documentElement;if(th==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',th);}
@@ -1269,6 +1469,9 @@ function render(){
   document.querySelectorAll('.tab').forEach(a=>{const on=(TABOF[v]||'altro')===a.dataset.tab;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   $('#app').innerHTML=VIEWS[v]();
   if(v==='rosa')renderRList();if(v==='mercato')renderMRes();if(v==='listone')renderLRes();if(v==='simulazione')updateMod();
+  /* Con tutta la stagione in calendario le giornate sono tante: porta in vista quella selezionata. */
+  if(v==='calendario'){const c=document.querySelector('.chips .chip[aria-pressed="true"]'),b=c&&c.parentNode;
+    if(b&&c.getBoundingClientRect){const rc=c.getBoundingClientRect(),rb2=b.getBoundingClientRect();b.scrollLeft+=rc.left-rb2.left-(rb2.width-rc.width)/2;}}
 }
 function route(){
   if(MODE==='loading'||MODE==='error')return;
