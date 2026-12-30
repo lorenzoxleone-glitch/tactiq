@@ -140,6 +140,14 @@ p{margin:6px 0}
 .pi .sub2{font-size:13px;color:var(--muted)}
 .pi .pts{font:700 18px var(--f-d);text-align:right;white-space:nowrap}
 .pi .pts small{display:block;font:500 11px var(--f-b);color:var(--muted)}
+.todo{list-style:none;margin:10px 0 2px;padding:0;display:grid;gap:6px;font-size:14px}
+.todo li{display:flex;gap:9px;align-items:center;color:var(--muted)}
+.todo li::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line)}
+.todo li.ok{color:var(--text)}
+.todo li.ok::before{border-color:var(--accent);background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23001a0b' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center/12px no-repeat}
+.syncbar{max-width:560px;margin:0 auto;padding:8px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;line-height:1.35;border-top:1px solid var(--line);background:var(--surface)}
+.syncbar.warn{border-top-color:var(--warn)}
+.syncbar button{flex:none;min-height:34px;padding:4px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--text);font:600 13px var(--f-b);cursor:pointer}
 .pw{position:relative}
 .pw input{padding-right:104px}
 .pwb{position:absolute;right:5px;top:5px;bottom:5px;min-width:88px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);font:600 13px var(--f-b);cursor:pointer}
@@ -244,6 +252,7 @@ textarea{min-height:140px;font-size:14px}
     <a class="brand" href="#dashboard" aria-label="TACTIQ, Dashboard"><span class="logo"><span class="mark"></span>TACTIQ</span><span class="motto">THINK. BUILD. DOMINATE.</span></a>
     <a class="pill" id="teamPill" href="#squadre" hidden></a>
   </div>
+  <div class="syncbar" id="syncBar" role="status" aria-live="polite" hidden></div>
 </header>
 <main id="app"><div class="loading"><p>Caricamento di TACTIQ…</p></div></main>
 <nav class="tabbar" id="tabbar" aria-label="Navigazione principale" hidden>
@@ -316,26 +325,133 @@ let CAL_STATE='loading';
 /* ===================== Archiviazione ===================== */
 function withTimeout(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:'timeout'}),ms))]);}
 function ref(k){return CAP.db.doc('data/users/'+UID+'/'+k);}
+const upath=k=>'data/users/'+UID+'/'+k;
+const LS={get(k){try{const r=localStorage.getItem(k);return r?JSON.parse(r):null;}catch(e){return null;}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}},
+  del(k){try{localStorage.removeItem(k);}catch(e){}}};
+/* VER = versione sul server di ogni documento personale (la data del suo ultimo salvataggio).
+   Si salva solo se sul server c'è ancora la versione che questo dispositivo ha letto: così telefono e computer
+   aperti insieme non si cancellano le modifiche a vicenda. */
+const VER={},SAVE={},SVER={};
+const USERDOCS=['profile','teams'];
+const SHARED=['listone/meta','listone/stato','listone/forma','listone/marcatori','calendario/serie-a-2026-27','calendario/classifica'];
+const isOnline=()=>typeof navigator==='undefined'||navigator.onLine!==false;
 async function loadDoc(k){
-  if(MODE==='db'){const s=await withTimeout(ref(k).get(),10000);return s.exists?clone(s.data()):null;}
-  try{const r=localStorage.getItem('tactiq2-'+k);return r?JSON.parse(r):null;}catch(e){return null;}
-}
-const wq={};
-function saveDoc(k){
-  const data=D[k];
   if(MODE==='db'){
-    const body=clone(data||{});
-    wq[k]=(wq[k]||Promise.resolve()).then(()=>ref(k).set(body)).catch(e=>{
-      toast(e&&e.code==='quota_exceeded'?'Spazio dati esaurito: elimina qualcosa e riprova.':'Salvataggio non riuscito. Riprova tra poco.');});
-    return wq[k];
+    if(SB){const {data,error}=await withTimeout(SB.from('docs').select('data,updated_at').eq('path',upath(k)).maybeSingle(),10000);
+      if(error)throw {code:'db',message:error.message};VER[k]=data?data.updated_at:null;return data?clone(data.data):null;}
+    const x=await withTimeout(ref(k).get(),10000);return x.exists?clone(x.data()):null;}
+  return LS.get('tactiq2-'+k);
+}
+async function writeDoc(k,body){
+  if(!SB){await ref(k).set(body);return;}
+  const now=new Date().toISOString(),path=upath(k);
+  if(VER[k]){const {data,error}=await withTimeout(SB.from('docs').update({data:body,updated_at:now}).eq('path',path).eq('updated_at',VER[k]).select('updated_at'),15000);
+    if(error)throw {code:'db',message:error.message};
+    if(data&&data.length){VER[k]=data[0].updated_at;return;}
+    throw {code:'conflict'};}
+  const {data,error}=await withTimeout(SB.from('docs').insert({path,data:body,updated_at:now}).select('updated_at'),15000);
+  if(error){if(String(error.code)==='23505')throw {code:'conflict'};throw {code:'db',message:error.message};}
+  VER[k]=data&&data[0]?data[0].updated_at:now;
+}
+const pendKey=k=>'tactiq-pend-'+UID+'-'+k;
+function saveDoc(k){
+  if(MODE!=='db'){if(!LS.set('tactiq2-'+k,D[k]))toast('Salvataggio non riuscito: memoria del browser piena.');return Promise.resolve();}
+  const st=SAVE[k]||(SAVE[k]={dirty:false,fail:false,p:null});st.dirty=true;
+  if(SB&&UID)LS.set(pendKey(k),{body:D[k]||{},base:VER[k]||null,at:Date.now()});
+  if(!st.p)st.p=flush(k).then(()=>{st.p=null;},()=>{st.p=null;});
+  return st.p;
+}
+/* Scrive sempre lo stato più recente; se non riesce lo tiene da parte (anche a app chiusa) e riprova da solo. */
+async function flush(k){const st=SAVE[k];
+  while(st.dirty){
+    if(ui.offline){st.fail=true;setSync();scheduleRetry();return;}
+    st.dirty=false;const body=clone(D[k]||{});
+    try{await writeDoc(k,body);
+      if(SB&&UID){if(st.dirty)LS.set(pendKey(k),{body:D[k]||{},base:VER[k]||null,at:Date.now()});else LS.del(pendKey(k));}}
+    catch(e){
+      if(e&&e.code==='conflict'){
+        let sess=true;if(SB){try{const r=await SB.auth.getSession();sess=!!(r.data&&r.data.session);}catch(_){sess=true;}}
+        if(!sess){st.dirty=true;st.fail=true;sessionLost();return;}
+        st.dirty=false;st.fail=false;LS.del(pendKey(k));
+        try{applyDoc(k,await loadDoc(k));ui.notice='Questi dati erano stati cambiati da un altro dispositivo: ho caricato la versione più recente. Controlla e ripeti l’ultima modifica.';afterData();}
+        catch(_){st.dirty=true;st.fail=true;scheduleRetry();}
+        setSync();return;}
+      st.dirty=true;st.fail=true;setSync();scheduleRetry();
+      if(!flush.told||Date.now()-flush.told>30000){flush.told=Date.now();toast(e&&e.code==='quota_exceeded'?'Spazio dati esaurito: elimina qualcosa e riprova.':isOnline()?'Salvataggio non riuscito: riprovo da solo.':'Sei senza connessione: salvo appena torna.');}
+      return;}
   }
-  try{localStorage.setItem('tactiq2-'+k,JSON.stringify(data));}catch(e){toast('Salvataggio non riuscito: memoria del browser piena.');}
-  return Promise.resolve();
+  if(st.fail){st.fail=false;toast('Modifiche salvate');}
+  cacheUser();setSync();
+}
+let retryT=null;
+function scheduleRetry(){clearTimeout(retryT);retryT=setTimeout(()=>{if(ui.offline)refreshAll(true);else retrySaves();},20000);}
+function retrySaves(){for(const k in SAVE){const st=SAVE[k];if(st.dirty&&!st.p)st.p=flush(k).then(()=>{st.p=null;},()=>{st.p=null;});}}
+const unsaved=()=>Object.keys(SAVE).some(k=>SAVE[k].dirty||SAVE[k].fail);
+/* Modifiche rimaste da parte (app chiusa senza connessione): valgono solo se sul server nulla è cambiato nel frattempo. */
+function applyPending(){if(!SB||!UID)return;
+  for(const k of USERDOCS){const p=LS.get(pendKey(k));if(!p)continue;
+    if((p.base||null)===(VER[k]||null)){applyDoc(k,p.body);const st=SAVE[k]||(SAVE[k]={dirty:false,fail:false,p:null});st.dirty=true;st.fail=true;}
+    else{LS.del(pendKey(k));ui.notice='Alcune modifiche fatte senza connessione non sono state salvate, perché nel frattempo i dati erano cambiati da un altro dispositivo.';}}}
+function applyDoc(k,d){if(k==='teams')D.teams=fixTeams(d);else if(k==='profile')D.profile=d&&typeof d==='object'&&d.nick?d:null;else D[k]=d;}
+function afterData(){LMAP=null;MARC=null;EXC.clear();STR=null;softRender();}
+function softRender(){const a=document.activeElement,typing=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT');
+  if(typing||!$('#sheetWrap').hidden){setSync();return;}if(MODE!=='loading')route();}
+/* Rimette in ordine le squadre lette dal server, da un backup o dalla copia locale: un dato mancante non deve bloccare l'app. */
+function fixTeams(T){const out={list:[],active:null};if(!T||typeof T!=='object'||!Array.isArray(T.list))return out;
+  for(const t of T.list){if(!t||typeof t!=='object')continue;const lg=t.league&&typeof t.league==='object'?t.league:{};
+    if(t.id==null||t.id==='')t.id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    t.name=String(t.name||'La mia squadra').slice(0,60);
+    t.league=Object.assign({name:'',platform:'',budget:500,participants:10,size:25,por:3},lg,{mode:lg.mode==='mantra'?'mantra':'classic'});
+    if(!(+t.league.budget>0))t.league.budget=500;if(!(+t.league.size>=11))t.league.size=25;if(!(+t.league.por>0))t.league.por=3;
+    if(!t.league.mod||typeof t.league.mod!=='object'||!Array.isArray(t.league.mod.rules)||!t.league.mod.rules.length)t.league.mod={on:!!(t.league.mod&&t.league.mod.on),rules:[{min:6,bonus:1},{min:6.5,bonus:3},{min:7,bonus:6}]};
+    t.roster=(Array.isArray(t.roster)?t.roster:[]).filter(e=>e&&typeof e==='object'&&e.pid!=null&&e.pid!=='');t.roster.forEach(e=>{e.price=+e.price||0;});
+    t.lineups=(Array.isArray(t.lineups)?t.lineups:[]).filter(l=>l&&typeof l==='object'&&isFinite(+l.g));t.lineups.forEach(l=>{if(!Array.isArray(l.ids))l.ids=[];if(!Array.isArray(l.bench))l.bench=[];if(!isFinite(+l.predicted))l.predicted=0;});
+    t.market=(Array.isArray(t.market)?t.market:[]).filter(x=>x&&typeof x==='object');
+    if(!t.tactic||typeof t.tactic!=='object')t.tactic={module:'auto',overrides:{}};if(!t.tactic.overrides||typeof t.tactic.overrides!=='object')t.tactic.overrides={};
+    out.list.push(t);}
+  out.active=out.list.some(t=>t.id===T.active)?T.active:(out.list[0]?out.list[0].id:null);return out;}
+/* Copia locale degli ultimi dati letti: serve ad aprire TACTIQ anche senza connessione. */
+function cacheUser(){if(!SB||!UID||ui.offline)return;LS.set('tactiq-last',{uid:UID,at:Date.now()});
+  LS.set('tactiq-cache-'+UID,{at:Date.now(),profile:D.profile,teams:D.teams,ver:{profile:VER.profile||null,teams:VER.teams||null}});}
+function cacheAll(){if(!SB||!UID||ui.offline)return;cacheUser();
+  if(D.listone&&D.cal)LS.set('tactiq-shared',{at:Date.now(),listone:D.listone,stato:D.stato,forma:D.forma,marcatori:D.marcatori,cal:D.cal,classifica:D.classifica});}
+function useCache(uid){const c=LS.get('tactiq-cache-'+uid),sh=LS.get('tactiq-shared');if(!c||!c.profile)return false;
+  UID=uid;MODE='db';IS_OWNER=false;D.profile=c.profile;D.teams=fixTeams(c.teams);VER.profile=c.ver&&c.ver.profile||null;VER.teams=c.ver&&c.ver.teams||null;
+  if(sh){D.listone=sh.listone;D.stato=sh.stato;D.forma=sh.forma;D.marcatori=sh.marcatori;D.cal=sh.cal;D.classifica=sh.classifica;}
+  CAL_STATE=D.cal?'ok':'none';ui.offline=true;ui.offAt=sh&&sh.at||c.at;ui.loggedOut=false;applyPending();LMAP=null;MARC=null;EXC.clear();STR=null;scheduleRetry();return true;}
+function whenTxt(ms){const k=new Date(ms);if(isNaN(k))return '';const t=k.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+  return new Date().toDateString()===k.toDateString()?`di oggi alle ${t}`:`del ${k.getDate()}/${k.getMonth()+1} alle ${t}`;}
+/* Striscia sotto il titolo: dice quando qualcosa non è salvato o si lavora senza connessione. Se è tutto a posto non si vede. */
+function setSync(){const b=$('#syncBar');if(!b)return;let h='',warn=false;
+  if(ui.notice)h=`<span>${esc(ui.notice)}</span><button data-act="notice-ok">Ho capito</button>`;
+  else if(ui.offline){warn=true;h=`<span>Senza connessione: vedi i dati ${whenTxt(ui.offAt)}.${unsaved()?' Le modifiche restano su questo dispositivo e le salvo appena torna.':''}</span><button data-act="sync-retry">Riprova</button>`;}
+  else if(Object.keys(SAVE).some(k=>SAVE[k].fail)){warn=true;h=`<span>${isOnline()?'Le ultime modifiche non sono ancora salvate: riprovo da solo.':'Sei senza connessione: le modifiche restano su questo dispositivo e le salvo appena torna.'}</span><button data-act="sync-retry">Riprova</button>`;}
+  b.className='syncbar'+(warn?' warn':'');b.innerHTML=h;b.hidden=!h;}
+/* Ricarica quello che è cambiato sul server: listone, bollettino, calendario e i propri dati modificati da un altro dispositivo.
+   Parte quando l'app torna in primo piano, quando torna la connessione e ogni qualche minuto. */
+let lastRefresh=0,refreshing=false;
+async function sharedVersions(){const {data,error}=await withTimeout(SB.from('docs').select('path,updated_at').in('path',USERDOCS.map(upath).concat(SHARED)),10000);
+  if(error)throw {code:'db',message:error.message};const m={};(data||[]).forEach(r=>{m[r.path]=r.updated_at;});return m;}
+async function refreshAll(force){
+  if(!SB||!UID||MODE!=='db'||refreshing)return;if(!force&&Date.now()-lastRefresh<60000)return;
+  refreshing=true;
+  try{
+    if(ui.offline){const r=await SB.auth.getSession();const se=r.data&&r.data.session;if(!se||se.user.id!==UID)return;
+      ui.offline=false;if(await afterAuth(se)){toast('Connessione tornata: dati aggiornati');route();}return;}
+    const m=await sharedVersions();lastRefresh=Date.now();let ch=false;
+    for(const k of USERDOCS){const st=SAVE[k];if(st&&(st.dirty||st.p))continue;const v=m[upath(k)]||null;
+      if(v!==(VER[k]||null)){applyDoc(k,await loadDoc(k));ch=true;}}
+    if(SHARED.some(p=>(m[p]||null)!==(SVER[p]||null))){await loadShared();await loadCalData();SHARED.forEach(p=>{SVER[p]=m[p]||null;});if(migrateRosters())saveDoc('teams');ch=true;}
+    if(ch){cacheAll();afterData();}
+    retrySaves();
+  }catch(e){}finally{refreshing=false;setSync();}
 }
 async function deleteAll(){
   for(const k of ['profile','listone','teams']){D[k]=null;
-    if(MODE==='db'){try{await ref(k).delete();}catch(e){}}else{try{localStorage.removeItem('tactiq2-'+k);}catch(e){}}}
+    if(MODE==='db'){try{await ref(k).delete();}catch(e){}}else{LS.del('tactiq2-'+k);}}
 }
+function forgetLocal(uid){if(!uid)return;LS.del('tactiq-cache-'+uid);LS.del('tactiq-last');for(const k of USERDOCS)LS.del('tactiq-pend-'+uid+'-'+k);for(const k in SAVE)delete SAVE[k];for(const k in VER)delete VER[k];}
 
 /* ===================== Squadre e listone ===================== */
 function teams(){return (D.teams&&D.teams.list)||[];}
@@ -374,8 +490,15 @@ function rosaMax(t){t=t||team();return t?(t.league.size||25):25;}
 /* ===================== Calendario ===================== */
 function rounds(){return (D.cal&&D.cal.giornate)||[];}
 function kick(m){return new Date(m.d).getTime();}
-function roundState(g){const now=Date.now();const ks=g.matches.map(kick).filter(x=>!isNaN(x));
-  if(!ks.length)return 'tbd';const allDone=g.matches.every(m=>m.hs!=null&&m.as!=null);
+/* Partita rinviata, annullata o sospesa e non ancora giocata. */
+function isOff(m){return !!m&&(m.note==='Rinviata'||m.note==='Annullata'||m.note==='Sospesa')&&!(m.hs!=null&&m.as!=null);}
+/* Le partite che fanno davvero parte del turno: niente rinvii e niente recuperi giocati più di 4 giorni dopo le altre.
+   Senza questo una sola partita spostata di settimane terrebbe l'app ferma su quella giornata. */
+function coreMatches(g){const ok=g.matches.filter(m=>!isOff(m)&&!isNaN(kick(m)));if(ok.length<2)return ok.length?ok:g.matches.filter(m=>!isNaN(kick(m)));
+  const ks=ok.map(kick).sort((a,b)=>a-b),med=ks[Math.floor((ks.length-1)/2)];const c=ok.filter(m=>Math.abs(kick(m)-med)<=4*864e5);return c.length?c:ok;}
+function isLate(m,g){return !isOff(m)&&!isNaN(kick(m))&&!coreMatches(g).includes(m);}
+function roundState(g){const now=Date.now();const cm=coreMatches(g),ks=cm.map(kick).filter(x=>!isNaN(x));
+  if(!ks.length)return 'tbd';const allDone=cm.every(m=>m.hs!=null&&m.as!=null);
   if(allDone)return 'done';if(Math.min(...ks)>now)return 'next';
   if(Math.max(...ks)+2.25*3600e3<now)return 'played';return 'live';}
 function currentRound(){const R=rounds();return R.find(g=>{const s=roundState(g);return s==='next'||s==='live';})||null;}
@@ -411,7 +534,10 @@ function strength(){
   /* Fantamedia tipica di ogni ruolo, pesata sulle presenze: serve a non fidarsi troppo di chi ha giocato pochissimo. */
   const sum={},w={};for(const p of LP()){if(p.gone||!p.st||!p.st.pv)continue;const f=p.st.fm||p.st.mv;if(!f)continue;sum[p.r]=(sum[p.r]||0)+f*p.st.pv;w[p.r]=(w[p.r]||0)+p.st.pv;}
   const base={};for(const r of ORDER)base[r]=w[r]>=30?sum[r]/w[r]:BASEFM[r];
-  STR={att,def,avgAtt:av(att),avgDef:av(def),base,G};STRv=v;return STR;
+  /* Quotazioni ordinate per ruolo: servono a stimare chi non ha ancora presenze. */
+  const qs={};for(const p of LP()){if(p.gone||!(p.qa>0))continue;(qs[p.r]=qs[p.r]||[]).push(p.qa);}for(const r in qs)qs[r].sort((a,b)=>a-b);
+  const anyPv=LP().some(p=>p.st&&p.st.pv>0);
+  STR={att,def,avgAtt:av(att),avgDef:av(def),base,G,qs,G0:anyPv?G:0};STRv=v;return STR;
 }
 const BASEFM={P:5.3,D:6,C:6.2,A:6.5};
 const VMIN={P:4.5,D:5,C:5,A:5},VMAX=8.5;
@@ -424,12 +550,24 @@ function rel(x,avg,G){if(x==null||!avg)return 1;return clamp(1+(x/avg-1)*G/(G+3)
 function ex(p){
   const st=p.st;const mt=matchFor(p.t);
   const out={vote:null,sel:0,play:0,goal:0,assist:0,yellow:0,cs:null,fm:null,match:mt,nodata:false,bye:false,fA:1,fD:1};
-  if(!st||!st.pv){out.nodata=true;return out;}
+  if(!st||!st.pv){
+    /* Nessuna presenza. A inizio stagione vale la quotazione: chi costa di più nel suo ruolo gioca di più e rende di più.
+       Più la stagione avanza, meno ci si fida: chi dopo molte giornate non ha mai giocato difficilmente giocherà. */
+    const S0=strength(),q=S0.qs[p.r];if(!(p.qa>0)||!q||q.length<10){out.nodata=true;return out;}
+    let lo=0;while(lo<q.length&&q[lo]<p.qa)lo++;let hi=lo;while(hi<q.length&&q[hi]<=p.qa)hi++;const pc=(lo+hi)/2/q.length;
+    const w=Math.min(1,5/(S0.G0+4));let play0=clamp(.1+.85*pc,0,.9)*w;out.prior=true;out.est=play0;
+    if(p.conf)play0=CONF[p.conf].play;else if(p.status==='infortunato'||p.status==='squalificato')play0=0;else if(p.status==='dubbio')play0*=.5;
+    if(rounds().length&&selectedRound()&&!mt){out.bye=true;play0=0;}
+    if(mt&&(isOff(mt.m)||isLate(mt.m,selectedRound()))){out.bye=true;out.off=isOff(mt.m)?mt.m.note.toLowerCase():'recupero';play0=0;}
+    const raw0=S0.base[p.r]-.4+1.5*pc*pc+(mt?(mt.home?.1:-.1):0),v0=clamp(raw0,VMIN[p.r],VMAX);
+    if(p.r==='P'&&mt)out.cs=Math.exp(-S0.avgAtt)*play0;
+    Object.assign(out,{vote:v0,raw:raw0,sel:play0*raw0,play:play0,fm:null});return out;}
   const G=playedRounds();let play=Math.min(1,st.pv/Math.max(1,G));const rf=recentForm(p);out.rf=rf;
   if(rf)play=.5*play+.5*rf.play;
   out.est=play;
   if(p.conf)play=CONF[p.conf].play;else if(p.status==='infortunato'||p.status==='squalificato')play=0;else if(p.status==='dubbio')play*=.5;
   if(rounds().length&&selectedRound()&&!mt){out.bye=true;play=0;}
+  if(mt&&(isOff(mt.m)||isLate(mt.m,selectedRound()))){out.bye=true;out.off=isOff(mt.m)?mt.m.note.toLowerCase():'recupero';play=0;}
   const S=strength();let fA=1,fD=1,home=0;
   if(mt){const ok=norm(mt.opp);home=mt.home?1:-1;fA=rel(S.att[ok],S.avgAtt,S.G);fD=rel(S.def[ok],S.avgDef,S.G);}
   const fm0=st.fm||st.mv||6,b=S.base[p.r];out.fm=fm0;
@@ -471,7 +609,7 @@ function bestModule(){let best=null;for(const k of modules()){const l=buildLineu
 /* I migliori 11 di tutto il listone per la giornata: solo chi ha buone probabilità di giocare,
    ordinati per voto atteso (un dubbio sulla titolarità costa qualcosa), nel modulo che ne valorizza di più. */
 function topXI(){
-  const pool=LP().filter(p=>!p.gone&&p.st&&p.st.pv).map(asPl).filter(p=>{const e=E(p);return !e.bye&&e.play>=.6;});
+  const pool=LP().filter(p=>!p.gone&&(p.st&&p.st.pv||p.qa>0)).map(asPl).filter(p=>{const e=E(p);return !e.bye&&e.play>=.6;});
   const val=p=>{const e=E(p);return e.raw-(1-e.play);};
   let best=null;for(const k of modules()){const l=buildLineup(k,null,pool,val);if(!best||l.missing<best.missing||(l.missing===best.missing&&l.sum>best.sum))best=l;}
   if(best)best.votes=best.assign.reduce((s,p)=>s+(p?h2(E(p).vote):0),0);
@@ -479,7 +617,8 @@ function topXI(){
 /* Perché ci si aspetta una buona partita: rendimento, avversario, forma e titolarità, in due righe. */
 function whyGood(p){
   const e=E(p),s=p.st||{},S=strength(),mt=e.match,out=[];
-  if(p.r==='P')out.push(`Media voto ${f2(s.mv)}, ${Math.abs(s.gs||0)} gol subiti in ${s.pv} presenze`);
+  if(e.prior)out.push(`Nessuna presenza finora: stima dalla quotazione (${p.qa} crediti), tra le più alte del ruolo`);
+  else if(p.r==='P')out.push(`Media voto ${f2(s.mv)}, ${Math.abs(s.gs||0)} gol subiti in ${s.pv} presenze`);
   else{const b=[];if(s.gf)b.push(`${s.gf} gol`);if(s.ass)b.push(`${s.ass} assist`);out.push(`Fantamedia ${f2(s.fm)} in ${s.pv} presenze${b.length?`, con ${b.join(' e ')}`:''}`);}
   if(mt){const ok=norm(mt.opp),wh=`${mt.home?'In casa con':'Fuori con'} ${esc(mt.opp)}`;
     if(p.r==='P'||p.r==='D'){const a=S.att[ok];
@@ -650,7 +789,9 @@ function prow(p,opts){opts=opts||{};const e=E(p);const mt=e.match;
   const sub=opts.sub!=null?opts.sub:`<span class="st ${p.status||'ok'}"></span>${esc(p.t)}${mt?`, ${mt.home?'in casa con':'fuori con'} ${esc(mt.opp)}`:''}${p.conf?` <span class="mtag">${CONF[p.conf].s}</span>`:''}`;
   return `<button class="pi" data-act="${opts.act||'open-player'}" data-id="${esc(p.id)}">${fig(p,42)}<span><span class="name">${esc(p.n)}</span><br><span class="sub2">${sub}</span>${mode()==='mantra'&&opts.tags!==false?`<br>${mtags(p)}`:''}</span><span class="pts">${opts.right!=null?opts.right:exRight(e)}</span></button>`;}
 /* Colonna di destra delle righe calciatore: il voto atteso, con la titolarità quando è bassa. */
-function exRight(e){return e.nodata?'<small>senza dati</small>':e.play<=0?'–<small>non gioca</small>':`${fh(e.vote)}<small>${e.play<.6?`gioca al ${pct(e.play)}`:'voto atteso'}</small>`;}
+function exRight(e){return e.nodata?'<small>senza dati</small>':e.off?`–<small>${e.off==='recupero'?'si recupera dopo':'partita '+e.off}</small>`:e.play<=0?'–<small>non gioca</small>':`${fh(e.vote)}<small>${e.play<.6?`gioca al ${pct(e.play)}`:e.prior?'stima da quotazione':'voto atteso'}</small>`;}
+/* Perché un calciatore non ha partita nella giornata, in parole. */
+function byeText(e){return e.off==='recupero'?'La sua partita si recupera più avanti: in questa giornata non gioca':e.off?`Partita ${e.off}: in questa giornata non gioca`:'Nessuna partita in questa giornata';}
 function canUpload(){return MODE!=='db'||IS_OWNER;}
 function listoneNeeded(){return canUpload()?`<div class="note">Il listone non è ancora caricato. Senza listone TACTIQ non ha dati su calciatori, quotazioni e statistiche. <a href="#listone">Caricalo ora</a>.</div>`:`<div class="note">Il listone condiviso non è ancora disponibile: lo pubblica l’amministratore di TACTIQ.</div>`;}
 function seg(name,items,val,act){return `<div class="seg">${items.map(([k,l])=>`<label><input type="radio" name="${name}" value="${esc(k)}" ${act?`data-act="${act}"`:''} ${String(val)===String(k)?'checked':''}><span>${l}</span></label>`).join('')}</div>`;}
@@ -668,7 +809,7 @@ function listoneUpload(){if(!canUpload())return `<p class="small muted">Il listo
 function pw(id,ac){return `<div class="pw"><input id="${id}" type="password" autocomplete="${ac}" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="pwb" data-act="pw-toggle" data-for="${id}" aria-pressed="false" aria-label="Mostra la password">Mostra</button></div>`;}
 function vLogin(){
   if(!SB)return `<h1>Configurazione mancante</h1><div class="panel"><p>Questa copia di TACTIQ non è ancora collegata al suo database. Va compilato il file <strong>config.js</strong> con i dati del progetto Supabase, come spiega la guida di installazione.</p></div>`;
-  return `<h1>Accedi</h1><p class="muted">La tua squadra, le tue scelte, i tuoi dati.</p>${iosHint()}
+  return `<h1>Accedi</h1><p class="muted">La tua squadra, le tue scelte, i tuoi dati.</p>${ui.authMsg?`<div class="note">${esc(ui.authMsg)}</div>`:''}${iosHint()}
   <div class="panel"><label class="f" for="lEmail" style="margin-top:0">Email</label><input id="lEmail" type="email" autocomplete="email" inputmode="email" value="${esc(ui.rEmail||'')}">
   <label class="f" for="lPass">Password</label>${pw('lPass','current-password')}
   <p class="err" id="authErr" aria-live="polite"></p><button class="btn block" data-act="login">Accedi</button></div>
@@ -682,6 +823,7 @@ function vRegistrazione(){
   return `${back('login','Accedi')}<h1>Crea il tuo account</h1>${steps(1)}
   <div class="panel"><label class="f" for="rEmail" style="margin-top:0">Email</label><input id="rEmail" type="email" autocomplete="email" inputmode="email">
   <label class="f" for="rPass">Password (almeno 6 caratteri)</label>${pw('rPass','new-password')}
+  <label class="f" for="rInv">Codice d’invito</label><input id="rInv" type="text" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Solo se te l’hanno dato">
   ${nickTerms}<p class="err" id="authErr" aria-live="polite"></p><button class="btn block" data-act="register">Crea account e continua</button></div>`;}
 function vRecupero(){
   return `${back('login','Accedi')}<h1>Password dimenticata</h1>
@@ -771,21 +913,24 @@ function vDashboard(){
   if(!LP().length)h+=listoneNeeded();
   h+=dataNotes();
   if(g){const st=roundState(g);const first=g.matches.slice().sort((a,b)=>kick(a)-kick(b))[0];
-    const playing=R.filter(p=>matchFor(p.t,g)).length;
+    const playing=R.filter(p=>{const m=matchFor(p.t,g);return m&&!isOff(m.m)&&!isLate(m.m,g);}).length;
     h+=`<h2>Giornata ${g.n}</h2><div class="panel"><p><strong>${st==='live'?'In corso':st==='next'?'Prossima giornata':'Ultima giornata disponibile'}</strong>. Si parte ${esc(fmtDate(first))} con ${esc(first.h)}‑${esc(first.a)}.</p>
     <p class="muted">${playing} dei tuoi ${R.length} calciatori hanno una partita in questa giornata.</p><div class="row"><a class="btn alt" href="#calendario">Calendario</a><a class="btn alt" href="#analisi">Analisi della giornata</a></div></div>`;}
   else if(CAL_STATE==='none')h+=`<div class="note">Calendario non disponibile in questa visualizzazione.</div>`;
   const avail=R.filter(p=>canField(p)).length;
   if(avail>=11&&LP().length){const L=currentLineup();const saved=g&&(t.lineups||[]).find(x=>x.g===g.n);
     h+=`<h2>Formazione consigliata</h2><div class="panel accent"><div class="score"><b>${fh(L.total)}</b><span class="muted">punti attesi con il ${L.key}</span></div><p>${verdict(L.total,11-L.missing)}</p>
-    <p class="small ${saved?'':'muted'}">${saved?`Formazione salvata per la giornata ${saved.g}.`:'Formazione non ancora confermata per questa giornata.'}</p>
-    ${(c=>c.done?`<p class="small muted">Hai segnato chi gioca per ${c.done} calciatori su ${c.n}.</p>`:`<p class="small muted">Non hai ancora segnato chi gioca: per ora il consiglio usa solo le statistiche.</p>`)(confCount())}
-    <div class="row"><a class="btn" href="#formazione">Apri formazione</a><a class="btn alt" href="#chigioca">Chi gioca</a></div></div>`;}
+    ${(c=>`<ul class="todo" aria-label="Cosa fare prima della giornata"><li class="${c.done?'ok':''}">${c.done?`Chi gioca: segnati ${c.done} calciatori su ${c.n}`:'Segna chi gioca: per ora il consiglio usa solo le statistiche'}</li><li class="${saved?'ok':''}">${saved?`Formazione confermata per la giornata ${saved.g}`:'Conferma la formazione quando sei pronto'}</li></ul>`)(confCount())}
+    <div class="row">${confCount().done?'<a class="btn" href="#formazione">Apri formazione</a><a class="btn alt" href="#chigioca">Chi gioca</a>':'<a class="btn" href="#chigioca">Chi gioca</a><a class="btn alt" href="#formazione">Apri formazione</a>'}</div></div>`;}
   else h+=`<div class="panel"><p>Servono almeno 11 calciatori disponibili per il consiglio di formazione: ne hai ${avail}.</p><div class="row"><a class="btn" href="#mercato">Vai al mercato</a><a class="btn alt" href="#collega">Importa la rosa</a></div></div>`;
   h+=`<h2>La tua rosa</h2><div class="panel">${ORDER.map(k=>`<div class="rbar">${rb(k)}<div class="track"><div class="fill ${k}" style="width:${t.league.mode==='classic'?Math.min(100,c[k]/LIMITS[k]*100):Math.min(100,c[k]/rosaMax()*100)}%"></div></div><span class="n">${c[k]}${t.league.mode==='classic'?'/'+LIMITS[k]:''}</span></div>`).join('')}
   <p class="muted small">${R.length} di ${rosaMax()} calciatori, ${credits()} crediti disponibili.</p></div>`;
-  const out=R.filter(p=>p.status==='infortunato'||p.status==='squalificato'||p.status==='dubbio');const bye=g?R.filter(p=>!matchFor(p.t,g)):[];
-  if(out.length||bye.length){h+=`<h2>Da tenere d’occhio</h2>`+out.map(p=>prow(p,{sub:`<span class="st ${p.status}"></span>${STATUS[p.status]}${p.note?`: ${esc(p.note)}`:''}`})).join('')+bye.map(p=>prow(p,{sub:'Nessuna partita in questa giornata (rinvio o squadra non trovata)'})).join('');}
+  /* Com'è andata: il confronto tra la stima e il punteggio reale dell'ultima giornata finita con una formazione salvata. */
+  {const fin=rounds().filter(x=>['done','played'].includes(roundState(x))).reduce((m,x)=>Math.max(m,x.n),0);const ld=fin?(t.lineups||[]).find(l=>l.g===fin):null;
+    if(ld&&ld.actual==null)h+=`<h2>Com’è andata la giornata ${ld.g}?</h2><div class="panel"><p>TACTIQ si aspettava <strong>${fh(ld.predicted)}</strong> punti dalla formazione che avevi confermato. Scrivi il punteggio reale della tua squadra: così vedi quanto ci ha preso.</p><label class="f" for="realPts">Punteggio reale</label><input id="realPts" type="number" step="0.5" min="0" inputmode="decimal" data-actual="${ld.g}" placeholder="Per esempio 72,5"></div>`;
+    else if(ld){const df=ld.actual-ld.predicted;h+=`<h2>Com’è andata la giornata ${ld.g}</h2><div class="panel"><p>Stima <strong>${fh(ld.predicted)}</strong>, reale <strong>${fh(ld.actual)}</strong>: ${Math.abs(df)<.25?'centrata in pieno':`${fh(Math.abs(df))} ${Math.abs(df)===1?'punto':'punti'} ${df>0?'in più':'in meno'} del previsto`}.</p><div class="row"><a class="btn alt" href="#stat-squadra">Tutte le giornate</a></div></div>`;}}
+  const out=R.filter(p=>!E(p).bye&&(p.status==='infortunato'||p.status==='squalificato'||p.status==='dubbio'));const bye=g?R.filter(p=>E(p).bye):[];
+  if(out.length||bye.length){h+=`<h2>Da tenere d’occhio</h2>`+out.map(p=>prow(p,{sub:`<span class="st ${p.status}"></span>${STATUS[p.status]}${p.note?`: ${esc(p.note)}`:''}${p.conf?`<br>Tu hai segnato: ${CONF[p.conf].s}`:''}`})).join('')+bye.map(p=>prow(p,{sub:E(p).off?byeText(E(p)):'Nessuna partita in questa giornata'})).join('');}
   return h;}
 
 /* ===================== Centro Tattico ===================== */
@@ -806,6 +951,7 @@ function dataNotes(){
   if(!LP().length)return '';const R=rounds(),out=[],adm=MODE==='db'&&IS_OWNER;
   const c=currentRound(),last=R.length?R[R.length-1]:null;
   const mx=LP().reduce((m,p)=>Math.max(m,p.st&&p.st.pv||0),0);
+  if(!mx&&LP().some(p=>p.qa>0))out.push(`Nessun calciatore ha ancora presenze: per ora voti e titolarità sono stimati dalle quotazioni. Diventano più precisi dopo le prime giornate${adm?', quando carichi il file delle statistiche':''}.`);
   if(last&&!c)out.push(`Il calendario arriva solo alla giornata ${last.n}, già giocata: per le prossime TACTIQ non conosce date e avversari. ${adm?'Vanno aggiunte le nuove giornate.':'Deve aggiornarlo l’amministratore.'}`);
   const played=c?c.n-1:(last?last.n:0);
   if(mx&&played>mx){const prev=R.find(g=>g.n===played),ks=prev?prev.matches.map(kick).filter(x=>!isNaN(x)):[];
@@ -825,8 +971,8 @@ function vChiGioca(){
   <div class="row"><a class="btn" href="#formazione">Vedi la formazione</a><button class="btn alt" data-act="conf-clear" ${done?'':'disabled'}>Azzera le scelte</button></div></div>`;
   for(const r of ORDER){const grp=R.filter(p=>p.r===r);if(!grp.length)continue;
     h+=`<div class="group-h">${rb(r)} ${ROLE[r].pl}</div>`+grp.map(p=>{const e=E(p),mt=e.match;
-      const info=e.bye?'Nessuna partita in questa giornata':mt?`${mt.home?'In casa con':'Fuori con'} ${esc(mt.opp)}`:esc(p.t);
-      const auto=p.status==='infortunato'||p.status==='squalificato'?`<span class="st ${p.status}"></span>${STATUS[p.status]}${p.note?`: ${esc(p.note)}`:''}`:e.nodata?'senza statistiche':`stima TACTIQ ${pct(e.est)}${p.status==='dubbio'?', in dubbio':''}`;
+      const info=e.bye?byeText(e):mt?`${mt.home?'In casa con':'Fuori con'} ${esc(mt.opp)}`:esc(p.t);
+      const auto=p.status==='infortunato'||p.status==='squalificato'?`<span class="st ${p.status}"></span>${STATUS[p.status]}${p.note?`: ${esc(p.note)}`:''}`:e.nodata?'senza statistiche':`stima TACTIQ ${pct(e.est)}${e.prior?' (dalla quotazione)':''}${p.status==='dubbio'?', in dubbio':''}`;
       return `<div class="cg"><div class="cg-h">${fig(p,34)}<span><span class="name">${esc(p.n)}</span><br><span class="sub2">${info} · ${auto}</span></span></div>
       <div class="cg-b" role="group" aria-label="${esc(p.n)}">${Object.entries(CONF).map(([k,c])=>`<button class="chip" data-act="conf" data-id="${esc(p.id)}" data-v="${k}" aria-pressed="${p.conf===k}">${c.l}</button>`).join('')}</div></div>`;}).join('');}
   return h;}
@@ -940,8 +1086,8 @@ function vCalciatore(){
   <div class="panel"><p><span class="st ${p.status}"></span><strong>${STATUS[p.status]}</strong>${p.stSrc==='bollettino'?' secondo il bollettino TACTIQ':p.stSrc==='manuale'?' (impostato da te)':''}${p.note?`: ${esc(p.note)}`:''}</p>
   ${f.owned?`<fieldset><legend class="f">Disponibilità per la tua squadra</legend>${seg('pStatus',PSTATUS,p.pstatus,'set-status')}</fieldset><p class="small muted">Automatico usa il bollettino infortunati di TACTIQ. Scegli un altro valore solo se sai qualcosa di più recente.</p>`:''}</div>
   ${(()=>{const x=liveSc(p);return x?`<div class="panel accent"><p><strong>Aggiornamento automatico</strong>: ${x.g} gol e ${x.a} assist in campionato${x.r?`, di cui ${x.r} su rigore`:''}.${liveLine(p)?` ${liveLine(p)}.`:''}</p><p class="small muted">${esc(D.marcatori.source||'')} Aggiornato al ${esc(D.marcatori.updated||'')}.</p></div>`:'';})()}
-  <h2>Prossima partita</h2><div class="panel">${e.match?`<p>${crest(p.t)} ${e.match.home?'In casa contro':'In trasferta contro'} ${crest(e.match.opp)} <strong>${esc(e.match.opp)}</strong></p><p class="muted">${esc(fmtDate(e.match.m))}, ${matchStatus(e.match.m).toLowerCase()}</p>`:'<p class="muted">Nessuna partita trovata nella giornata selezionata.</p>'}
-  ${e.nodata?'<p class="note">Nessuna statistica nel listone: carica il file delle statistiche per le stime.</p>':`${e.rf?`<p><strong>Andamento recente</strong>: ${e.rf.dpv} presenze nelle ultime ${e.rf.dG} giornate${e.rf.fm!=null?`, fantamedia ${f2(e.rf.fm)} (stagione ${f2(e.fm)})`:''}.</p>`:'<p class="small muted">Andamento recente disponibile dopo il prossimo aggiornamento delle statistiche.</p>'}${bar('Titolarità stimata',e.play,1,pct(e.play),'X')}${p.r==='P'?bar('Porta inviolata',e.cs,.6,pct(e.cs)):bar('Gol',e.goal,.6,pct(e.goal))+bar('Assist',e.assist,.4,pct(e.assist))}${bar('Ammonizione',e.yellow,.4,pct(e.yellow))}<p class="small muted">Probabilità indicative calcolate su presenze, gol, assist e cartellini stagionali e sulla forza dell’avversario.</p>`}</div>
+  <h2>Prossima partita</h2><div class="panel">${e.match?`<p>${crest(p.t)} ${e.match.home?'In casa contro':'In trasferta contro'} ${crest(e.match.opp)} <strong>${esc(e.match.opp)}</strong></p><p class="muted">${esc(fmtDate(e.match.m))}, ${matchStatus(e.match.m).toLowerCase()}</p>${e.off?`<p class="note">${byeText(e)}. Se la tua lega assegna un voto d’ufficio per le partite rinviate, tienine conto tu.</p>`:''}`:'<p class="muted">Nessuna partita trovata nella giornata selezionata.</p>'}
+  ${e.nodata?'<p class="note">Nessuna statistica nel listone: carica il file delle statistiche per le stime.</p>':e.prior?`<p class="note">Non ha ancora presenze in campionato: voto e titolarità sono stimati dalla quotazione (${p.qa} crediti) rispetto agli altri del suo ruolo. Diventano più precisi dopo le prime partite.</p>${bar('Titolarità stimata',e.play,1,pct(e.play),'X')}`:`${e.rf?`<p><strong>Andamento recente</strong>: ${e.rf.dpv} presenze nelle ultime ${e.rf.dG} giornate${e.rf.fm!=null?`, fantamedia ${f2(e.rf.fm)} (stagione ${f2(e.fm)})`:''}.</p>`:'<p class="small muted">Andamento recente disponibile dopo il prossimo aggiornamento delle statistiche.</p>'}${bar('Titolarità stimata',e.play,1,pct(e.play),'X')}${p.r==='P'?bar('Porta inviolata',e.cs,.6,pct(e.cs)):bar('Gol',e.goal,.6,pct(e.goal))+bar('Assist',e.assist,.4,pct(e.assist))}${bar('Ammonizione',e.yellow,.4,pct(e.yellow))}<p class="small muted">Probabilità indicative calcolate su presenze, gol, assist e cartellini stagionali e sulla forza dell’avversario.</p>`}</div>
   <h2>Statistiche stagionali</h2><div class="panel scroll">${p.st?`<table class="tbl"><tbody>${[['Presenze',s.pv],['Media voto',f2(s.mv)],['Fantamedia',f2(s.fm)],['Gol fatti',s.gf],p.r==='P'?['Gol subiti',s.gs]:null,p.r==='P'?['Rigori parati',s.rp]:null,['Rigori calciati',s.rc],['Assist',s.ass],['Ammonizioni',s.amm],['Espulsioni',s.esp],['Autogol',s.au]].filter(Boolean).map(([k,v])=>`<tr><td>${k}</td><td>${v==null?'–':v}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">Statistiche non disponibili.</p>'}</div>
   <div class="row"><button class="btn alt" data-act="compare" data-id="${esc(p.id)}">Confronta</button>${f.owned?`<button class="btn danger" data-act="release" data-id="${esc(p.id)}">${ui.arm==='rel-'+p.id?`Tocca ancora: svincola e recupera ${p.price} crediti`:'Svincola'}</button>`:`<button class="btn" data-act="buy" data-id="${esc(p.id)}">Acquista</button>`}</div>`;}
 function vMercato(){
@@ -1058,6 +1204,14 @@ function vAdmin(){
   <h2>Aggiornamento automatico</h2><div class="panel"><p class="small muted">Ogni ora TACTIQ scarica da solo risultati, calendario con anticipi, rinvii e recuperi, classifica, gol e assist (fonte football-data.org).</p>
   <table class="tbl"><tbody><tr><td>Risultati e calendario</td><td>${esc(D.cal&&D.cal.auto?D.cal.updated:'non ancora attivo')}</td></tr><tr><td>Classifica</td><td>${esc(D.classifica&&D.classifica.updated||'non ancora attivo')}</td></tr><tr><td>Gol e assist</td><td>${esc(D.marcatori&&D.marcatori.updated||'non ancora attivo')}</td></tr></tbody></table>
   <button class="btn alt block" data-act="sync-now" style="margin-top:10px" ${ui.syncing?'disabled':''}>${ui.syncing?'Aggiornamento in corso…':'Aggiorna adesso'}</button></div>
+  <h2>Chi può registrarsi</h2><div class="panel">${(()=>{const I=ui.invite;
+    if(I===undefined){ui.invite=null;SB.rpc('tactiq_get_invite').then(({data,error})=>{ui.invite=error?{err:1}:{code:data||''};if(ui.view==='admin')softRender();});}
+    if(!I)return '<p class="small muted" style="margin-top:0">Controllo…</p>';
+    if(I.err)return '<p class="small muted" style="margin-top:0">Per scegliere un codice d’invito esegui prima su Supabase il file 06-account-e-sicurezza.sql. Fino ad allora può registrarsi chiunque conosca l’indirizzo di TACTIQ.</p>';
+    return `<p style="margin-top:0">${I.code?`Si registra solo chi conosce il codice <strong>${esc(I.code)}</strong>.`:'<strong>Registrazione libera</strong>: può creare un account chiunque conosca l’indirizzo di TACTIQ.'}</p>
+    <label class="f" for="invCode">Codice d’invito (almeno 4 caratteri; vuoto = registrazione libera)</label><input id="invCode" type="text" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(I.code)}">
+    <p class="small muted">Dallo ai tuoi amici insieme all’indirizzo dell’app: lo scrivono una volta sola, quando creano l’account. Chi è già registrato non ne ha bisogno.</p>
+    <p class="err" id="invErr" aria-live="polite"></p><button class="btn alt block" data-act="inv-save">Salva</button>`;})()}</div>
   <h2>Password dimenticata da un utente</h2><div class="panel"><p class="small muted" style="margin-top:0">Scrivi l’email del suo account e una password provvisoria, poi comunicagliela: la cambierà da Altro → Account e dati. Le password attuali non le può vedere nessuno, nemmeno tu.</p>
   <label class="f" for="apEmail">Email dell’utente</label><input id="apEmail" type="email" autocomplete="off" inputmode="email" autocapitalize="off">
   <label class="f" for="apPass">Password provvisoria (almeno 8 caratteri)</label>${pw('apPass','off')}
@@ -1096,7 +1250,7 @@ function vGuida(){
   <p>Tu gli dici chi hai in rosa e come funziona la tua lega. Lui guarda le statistiche dei calciatori, il calendario e gli infortuni, e ti consiglia la formazione migliore per ogni giornata.</p>
   <p>Funziona sia in modalità <strong>Classic</strong> sia in modalità <strong>Mantra</strong>.</p>
   <div class="tip">La formazione scelta con TACTIQ va poi inserita anche nell’app della tua lega, per esempio Leghe Fantacalcio: è lì che conta per il punteggio.</div>`,true)}
-  ${sec('I primi passi',`<ol><li><strong>Crea l’account.</strong> Scrivi email, password e un nome allenatore. Con “Mostra” vedi la password mentre la scrivi. TACTIQ non ti chiederà mai la password di altri siti, come quella di Fantacalcio.it.</li>
+  ${sec('I primi passi',`<ol><li><strong>Crea l’account.</strong> Scrivi email, password e un nome allenatore; se chi ti ha invitato ti ha dato un codice d’invito, scrivi anche quello. Con “Mostra” vedi la password mentre la scrivi. TACTIQ non ti chiederà mai la password di altri siti, come quella di Fantacalcio.it.</li>
   <li><strong>Aggiungi la squadra.</strong> Scegli “Collega una squadra esistente” se hai già fatto l’asta, oppure “Crea una nuova squadra” se devi ancora farla.</li>
   <li><strong>Configura la lega.</strong> Indica il nome della squadra, la modalità (Classic o Mantra), i crediti e se nella tua lega c’è il modificatore di difesa. Se non sei sicuro, lascia i valori già scritti: potrai cambiarli quando vuoi.</li>
   <li><strong>Inserisci la rosa.</strong> Hai tre modi, spiegati nella sezione qui sotto.</li>
@@ -1177,6 +1331,9 @@ function vGuida(){
   <h4>Perché un calciatore risulta “non gioca” o “senza dati”?</h4><p>“Non gioca” quando è infortunato, squalificato o la sua squadra non ha una partita in quella giornata. “Senza dati” quando non ha ancora statistiche nel listone.</p>
   <h4>Perché accanto a un calciatore c’è scritto “gioca al 40%”?</h4><p>Il numero è il suo voto atteso se scende in campo, ma TACTIQ stima che abbia poche probabilità di giocare: per questo lo tiene dietro a chi è più sicuro del posto.</p>
   <h4>Cosa vuol dire “Le statistiche sono ferme alla giornata…”?</h4><p>Che l’amministratore non ha ancora caricato i numeri delle ultime giornate. I consigli funzionano lo stesso, ma si basano su dati vecchi: in questo caso conta ancora di più segnare i tuoi calciatori in “Chi gioca”.</p>
+  <h4>Uso TACTIQ su telefono e computer: i dati sono gli stessi?</h4><p>Sì. Ogni modifica viene salvata sul tuo account e l’altro dispositivo la riceve quando torni sull’app. Se cambi la stessa cosa su due dispositivi nello stesso momento, TACTIQ tiene la più recente salvata e ti avvisa, senza cancellare il resto.</p>
+  <h4>Funziona senza internet?</h4><p>Puoi aprire TACTIQ e vedere gli ultimi dati scaricati: una striscia in alto ti dice a quando risalgono. Le modifiche fatte senza connessione restano sul dispositivo e vengono salvate da sole appena torna.</p>
+  <h4>Una partita è stata rinviata: cosa fa TACTIQ?</h4><p>Considera i calciatori di quelle squadre come assenti per la giornata e non li consiglia. Se la tua lega assegna un voto d’ufficio per le partite rinviate, tienine conto tu.</p>
   <h4>Ho dimenticato la password.</h4><p>Scrivi all’amministratore di TACTIQ: ti imposta una password provvisoria. Accedi con quella e poi cambiala in <strong>Altro → Account e dati → Cambia password</strong>. I tuoi dati non si perdono.</p>
   <h4>Non vedo cosa scrivo nella password.</h4><p>Tocca <strong>Mostra</strong> accanto al campo: la password diventa leggibile mentre la scrivi. Tocca <strong>Nascondi</strong> per coprirla di nuovo.</p>
   <h4>Posso usare TACTIQ per più leghe?</h4><p>Sì: aggiungi un’altra squadra da <strong>Altro → Le mie squadre</strong> e scegli quale rendere attiva.</p>
@@ -1186,6 +1343,7 @@ function vGuida(){
   <li><strong>Quando cambiano le quotazioni</strong>, carica anche il file delle Quotazioni.</li>
   <li><strong>Prima di ogni giornata</strong> aggiorna il bollettino in <strong>Altro → Infortunati e indisponibili</strong>. Puoi caricare un file Excel o incollare un elenco, un calciatore per riga: nome e, se vuoi, squadra, stato e nota. TACTIQ ti mostra chi ha riconosciuto prima di salvare; con “Sostituisci il bollettino” restano solo i nomi dell’elenco.</li>
   <li><strong>Risultati, calendario, classifica, gol e assist</strong> si aggiornano da soli ogni ora. Se serve, nell’Area amministratore tocca “Aggiorna adesso”. Puoi sempre correggere un risultato dal Calendario con “Modifica data o risultato”.</li>
+  <li><strong>Per decidere chi può registrarsi</strong> scegli un codice d’invito in <strong>Altro → Area amministratore → Chi può registrarsi</strong> e dallo solo ai tuoi amici.</li>
   <li><strong>Se un utente dimentica la password</strong> vai in <strong>Altro → Area amministratore → Password dimenticata da un utente</strong>, scrivi la sua email e una password provvisoria e comunicagliela.</li>
   <li><strong>Se la Lega sposta una partita</strong> apri il Calendario, vai alla giornata e tocca “Modifica data o risultato”: puoi cambiare giorno e ora, segnare l’orario come da confermare e, se vuoi, scrivere il risultato.</li></ol>
   <p>Se dimentichi le statistiche, dopo due giorni e mezzo dalla fine della giornata tutti gli utenti vedono l’avviso che i dati sono vecchi.</p>`):''}
@@ -1311,7 +1469,8 @@ function vAccount(){
   <p class="err" id="npErr" aria-live="polite"></p><button class="btn alt block" data-act="change-pass">Cambia password</button></div>`:''}
   <p class="small muted" style="margin-top:-4px">Versione app: ${esc(window.TACTIQ_VERSION||'sviluppo')}</p><h2>Backup</h2><div class="panel"><p class="small muted">Il backup contiene profilo, squadre, formazioni e listone.</p><div class="row"><button class="btn alt" data-act="export">Esporta backup</button><button class="btn alt" data-act="import-backup">Importa backup</button></div></div>
   <div class="row"><button class="btn alt" data-act="logout">Esci</button></div>
-  <div class="row"><button class="btn danger" data-act="wipe">${ui.arm==='wipe'?'Tocca ancora: elimina tutto definitivamente':'Elimina account e dati'}</button></div>`;}
+  <div class="row"><button class="btn danger" data-act="wipe">${ui.arm==='wipe'?'Tocca ancora: elimina tutto definitivamente':'Elimina account e dati'}</button></div>
+  <p class="small muted">Elimina per sempre rosa, leghe, formazioni e l’account stesso. Non si può annullare: se vuoi tenerne una copia, prima fai “Esporta backup”.</p>`;}
 
 /* ===================== Schede a comparsa ===================== */
 let lastFocus=null;
@@ -1353,7 +1512,7 @@ function openResult(g,h){const m=rounds().find(x=>x.n===g).matches.find(x=>x.h==
   <p class="small muted">Lascia vuoto per cancellare il risultato.</p><p class="err" id="mErr" aria-live="polite"></p><button class="btn block" data-act="save-result" data-g="${g}" data-h="${esc(h)}" style="margin-top:12px">Salva</button>`);}
 
 /* ===================== Azioni ===================== */
-function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>{t.hidden=true;},2600);}
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>{t.hidden=true;},Math.min(8000,2200+String(m||'').length*45));}
 function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const cols=['var(--accent)','var(--r-p)','var(--r-c)','var(--r-a)','#fff'];
   for(let i=0;i<36;i++){const d=document.createElement('div');d.className='cf';d.style.left=Math.random()*100+'vw';d.style.background=cols[i%cols.length];d.style.animationDelay=(Math.random()*.4)+'s';d.style.animationDuration=(1.1+Math.random()*.8)+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),2600);}}
 function go(v){if(location.hash==='#'+v)route();else location.hash=v;}
@@ -1390,19 +1549,25 @@ document.addEventListener('click',async e=>{
     case 'close-sheet':closeSheet();break;
     case 'login':{const email=$('#lEmail').value.trim(),pass=$('#lPass').value;if(!email||!pass){authErr('Scrivi email e password.');break;}
       t.disabled=true;const {data,error}=await SB.auth.signInWithPassword({email,password:pass});
-      if(error){t.disabled=false;authErr(itErr(error));break;}ui.rEmail=email;if(!(await afterAuth(data.session)))break;go(!D.profile?'registrazione':!team()?'aggiungi':'dashboard');break;}
+      if(error){t.disabled=false;authErr(itErr(error));break;}ui.rEmail=email;ui.authMsg='';if(!(await afterAuth(data.session)))break;go(!D.profile?'registrazione':!team()?'aggiungi':'dashboard');break;}
+    case 'notice-ok':ui.notice='';setSync();break;
+    case 'sync-retry':t.disabled=true;await refreshAll(true);retrySaves();setSync();if(!ui.offline&&!unsaved())toast('Tutto aggiornato');break;
+    case 'crash-reload':D.teams=fixTeams(D.teams);lastRefresh=0;await refreshAll(true);afterData();render();break;
     case 'pw-toggle':{const i=$('#'+t.dataset.for);if(!i)break;const show=i.type==='password';i.type=show?'text':'password';
       t.textContent=show?'Nascondi':'Mostra';t.setAttribute('aria-pressed',String(show));t.setAttribute('aria-label',show?'Nascondi la password':'Mostra la password');break;}
     case 'change-pass':{const np=$('#npPass').value,er=$('#npErr');if(np.length<6){er.textContent='La password deve avere almeno 6 caratteri.';break;}
       t.disabled=true;const u=await SB.auth.updateUser({password:np});t.disabled=false;if(u.error){er.textContent=itErr(u.error);break;}
       $('#npPass').value='';er.textContent='';toast('Password cambiata');break;}
+    case 'inv-save':{const c=$('#invCode').value.trim(),er=$('#invErr');t.disabled=true;const {data,error}=await SB.rpc('tactiq_set_invite',{p_code:c});t.disabled=false;
+      if(error||data!=='ok'){er.textContent=data==='codice_non_valido'?'Il codice deve avere tra 4 e 40 caratteri, oppure essere vuoto.':data==='non_admin'?'Solo l’amministratore può farlo.':'Salvataggio non riuscito: riprova.';break;}
+      ui.invite={code:c};render();toast(c?'Codice d’invito salvato':'Registrazione libera');break;}
     case 'ap-gen':{const abc='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=new Uint32Array(10);crypto.getRandomValues(r);
       const i=$('#apPass');i.value=Array.from(r,x=>abc[x%abc.length]).join('');i.type='text';const b=document.querySelector('[data-for="apPass"]');if(b){b.textContent='Nascondi';b.setAttribute('aria-pressed','true');}break;}
     case 'ap-set':{const em=$('#apEmail').value.trim(),np=$('#apPass').value,er=$('#apErr'),okEl=$('#apOk');okEl.textContent='';
       if(!/^\S+@\S+\.\S+$/.test(em)){er.textContent='Scrivi l’email dell’account.';break;}
       if(np.length<8){er.textContent='La password provvisoria deve avere almeno 8 caratteri.';break;}
       t.disabled=true;const {data,error}=await SB.rpc('tactiq_admin_set_password',{p_email:em,p_password:np});t.disabled=false;
-      if(error){const m=String(error.message||'');er.textContent=/could not find|does not exist|PGRST202/i.test(m+' '+(error.code||''))?'Funzione non ancora installata: esegui su Supabase il file 06-reimposta-password.sql.':'Operazione non riuscita: '+m;break;}
+      if(error){const m=String(error.message||'');er.textContent=/could not find|does not exist|PGRST202/i.test(m+' '+(error.code||''))?'Funzione non ancora installata: esegui su Supabase il file 06-account-e-sicurezza.sql.':'Operazione non riuscita: '+m;break;}
       if(data!=='ok'){er.textContent=data==='utente_non_trovato'?'Nessun account con questa email: controlla come è scritta.':data==='non_admin'?'Solo l’amministratore può farlo.':'La password deve avere tra 8 e 72 caratteri.';break;}
       er.textContent='';okEl.textContent=`Fatto: password provvisoria impostata per ${em}. Comunicagliela e digli di cambiarla da Altro → Account e dati.`;toast('Password provvisoria impostata');break;}
     case 'rec-send':{const email=$('#rcEmail').value.trim();if(!email){authErr('Scrivi la tua email.');break;}
@@ -1414,7 +1579,7 @@ document.addEventListener('click',async e=>{
     case 'register':{const nick=$('#nick').value.trim();if(!nick){authErr('Scrivi il tuo nome allenatore.');break;}
       if(!$('#terms').checked){authErr('Conferma di aver letto come TACTIQ usa i dati.');break;}
       if(!UID){const email=$('#rEmail').value.trim(),pass=$('#rPass').value;if(!email||pass.length<6){authErr('Scrivi un’email valida e una password di almeno 6 caratteri.');break;}
-        t.disabled=true;const {data,error}=await SB.auth.signUp({email,password:pass});t.disabled=false;
+        t.disabled=true;const inv=(($('#rInv')||{}).value||'').trim();const {data,error}=await SB.auth.signUp({email,password:pass,options:inv?{data:{invito:inv}}:undefined});t.disabled=false;
         if(error){authErr(itErr(error));break;}
         if(!data.session){authErr('Ti abbiamo mandato un’email di conferma: aprila, poi torna su TACTIQ e accedi.');ui.rEmail=email;break;}
         if(!(await afterAuth(data.session)))break;}
@@ -1481,8 +1646,10 @@ document.addEventListener('click',async e=>{
     case 'cal-g':ui.calG=+t.dataset.n;render();break;
     case 'set-result':openResult(+t.dataset.g,t.dataset.h);break;
     case 'save-result':{const g=+t.dataset.g,h=t.dataset.h;const hs=parseInt($('#hs').value,10),as=parseInt($('#as').value,10);
-      const cal=clone(D.cal);const m=cal.giornate.find(x=>x.n===g).matches.find(x=>x.h===h);
-      if(isNaN(hs)||isNaN(as)){delete m.hs;delete m.as;}else{m.hs=hs;m.as=as;}
+      let cal=null;try{const x=await withTimeout(CAP.db.doc('calendario/serie-a-2026-27').get(),10000);if(x.exists)cal=clone(x.data());}catch(err){}
+      if(!cal||!cal.giornate)cal=clone(D.cal);const gg=cal.giornate.find(x=>x.n===g),m=gg&&gg.matches.find(x=>x.h===h);
+      if(!m){toast('Questa partita non è più nel calendario: riapri la pagina.');break;}
+      if(isNaN(hs)||isNaN(as)){if(m.hs!=null||m.as!=null){delete m.hs;delete m.as;delete m.manual;}}else if(m.hs!==hs||m.as!==as){m.hs=hs;m.as=as;m.manual=true;}
       const dt=$('#mDate').value,ti=$('#mTime').value;
       if(!/^\d{4}-\d{2}-\d{2}$/.test(dt)||!/^\d{2}:\d{2}/.test(ti)){$('#mErr').textContent='Indica data e ora della partita.';break;}
       const iso=`${dt}T${ti.slice(0,5)}:00${romeOffset(dt,ti)}`;if(kick({d:iso})!==kick(m))m.d=iso;
@@ -1495,13 +1662,24 @@ document.addEventListener('click',async e=>{
       else openSheet(`<h2>Esporta backup</h2><p class="muted">Copia il testo e conservalo: potrai incollarlo con Importa backup.</p><textarea readonly>${esc(data)}</textarea>`);break;}
     case 'import-backup':openSheet(`<h2>Importa backup</h2><p class="muted">Incolla il testo del backup oppure scegli il file. Sostituisce i dati attuali.</p><label class="file"><strong>Scegli il file di backup</strong><input type="file" accept=".json,.txt" data-file="backup"></label><label class="f" for="bkIn">Oppure incolla qui</label><textarea id="bkIn"></textarea><p class="err" id="bkErr" aria-live="polite"></p><button class="btn block" data-act="do-import">Importa</button>`);break;
     case 'do-import':await doImport($('#bkIn').value);break;
-    case 'logout':await signOutAll();go('login');break;
-    case 'wipe':if(ui.arm!=='wipe'){ui.arm='wipe';render();break;}await deleteAll();ui.arm=null;await signOutAll();toast('Dati eliminati');go('login');break;
+    case 'logout':if(unsaved()&&ui.arm!=='logout'){ui.arm='logout';toast('Hai modifiche non ancora salvate: tocca di nuovo Esci per uscire comunque.');break;}ui.arm=null;await signOutAll();go('login');break;
+    case 'wipe':{if(MODE==='db'&&IS_OWNER){toast('Sei l’amministratore: il tuo account non si elimina dall’app, altrimenti TACTIQ resterebbe senza nessuno che lo aggiorna.');break;}
+      if(ui.arm!=='wipe'){ui.arm='wipe';render();break;}ui.arm=null;
+      if(MODE==='db'&&SB){t.disabled=true;const {data,error}=await SB.rpc('tactiq_delete_me');
+        if(error&&!/could not find|does not exist|PGRST202/i.test(String(error.message||'')+' '+(error.code||''))){t.disabled=false;toast('Eliminazione non riuscita: controlla la connessione e riprova.');render();break;}
+        if(!error&&data==='ok'){await signOutAll();toast('Account e dati eliminati');go('login');break;}
+        /* Funzione non ancora installata su Supabase: si cancellano almeno i dati, e lo si dice chiaramente. */
+        let failed=false;for(const k of ['profile','listone','teams']){try{await ref(k).delete();}catch(e){failed=true;}}
+        if(failed){t.disabled=false;toast('Eliminazione non riuscita: controlla la connessione e riprova.');render();break;}
+        D.profile=null;D.teams={list:[],active:null};await signOutAll();toast('Dati eliminati. Per cancellare anche l’email registrata scrivi all’amministratore.');go('login');break;}
+      await deleteAll();await signOutAll();toast('Dati eliminati');go('login');break;}
   }
 });
 async function doImport(text){
-  try{const o=JSON.parse(text);if(!o||o.app!=='TACTIQ'||!o.teams)throw 0;
-    D.profile=o.profile||D.profile;D.teams=o.teams;D.listone=o.listone||D.listone;EXC.clear();LMAP=null;
+  try{const o=JSON.parse(text);if(!o||o.app!=='TACTIQ'||!o.teams||!Array.isArray(o.teams.list))throw 0;
+    const tm=fixTeams(o.teams);if(o.teams.list.length&&!tm.list.length)throw 0;
+    if(o.profile&&typeof o.profile==='object'&&o.profile.nick)D.profile=o.profile;D.teams=tm;
+    if(o.listone&&Array.isArray(o.listone.players)&&!(D.listone&&D.listone.shared))D.listone=o.listone;EXC.clear();LMAP=null;
     await Promise.all([saveDoc('profile'),saveDoc('teams'),saveDoc('listone')]);closeSheet();toast('Backup importato');ui.loggedOut=false;go(D.profile?(team()?'dashboard':'aggiungi'):'registrazione');}
   catch(_){const el=$('#bkErr');if(el)el.textContent='Questo non è un backup di TACTIQ valido.';}
 }
@@ -1553,14 +1731,19 @@ function render(){
   applyTheme();const v=ui.view;const t=team();
   const showTabs=!!(D.profile&&!ui.loggedOut&&t&&!PUBLIC.includes(v));
   $('#tabbar').hidden=!showTabs;document.body.classList.toggle('notabs',!showTabs);
-  const pill=$('#teamPill');pill.hidden=!showTabs;if(t)pill.textContent=`${t.name}, ${t.league.mode==='classic'?'Classic':'Mantra'}`;
+  const pill=$('#teamPill');pill.hidden=!showTabs;if(t)pill.textContent=`${t.name||''}, ${t.league&&t.league.mode==='mantra'?'Mantra':'Classic'}`;
   document.querySelectorAll('.tab').forEach(a=>{const on=(TABOF[v]||'altro')===a.dataset.tab;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
-  $('#app').innerHTML=VIEWS[v]();
-  if(v==='rosa')renderRList();if(v==='mercato')renderMRes();if(v==='listone')renderLRes();if(v==='simulazione')updateMod();
+  let html;try{html=VIEWS[v]();}catch(err){try{console.error(err);}catch(_){}html=crashView(v,err);}
+  $('#app').innerHTML=html;setSync();
+  try{if(v==='rosa')renderRList();if(v==='mercato')renderMRes();if(v==='listone')renderLRes();if(v==='simulazione')updateMod();}catch(err){}
   /* Con tutta la stagione in calendario le giornate sono tante: porta in vista quella selezionata. */
   if(v==='calendario'){const c=document.querySelector('.chips .chip[aria-pressed="true"]'),b=c&&c.parentNode;
     if(b&&c.getBoundingClientRect){const rc=c.getBoundingClientRect(),rb2=b.getBoundingClientRect();b.scrollLeft+=rc.left-rb2.left-(rb2.width-rc.width)/2;}}
 }
+function crashView(v,err){return `<h1>Questa schermata non si apre</h1><div class="panel"><p>C’è un dato che TACTIQ non riesce a leggere. I tuoi dati non sono persi: prova questi passi, nell’ordine.</p>
+  <div class="row"><button class="btn" data-act="crash-reload">Ricarica i dati</button>${v!=='dashboard'?'<a class="btn alt" href="#dashboard">Vai alla Dashboard</a>':''}</div>
+  <div class="row"><button class="btn alt" data-act="export">Salva una copia dei dati</button><button class="btn alt" data-act="logout">Esci e rientra</button></div>
+  <p class="small muted">Se continua, manda questo dettaglio all’amministratore: ${esc(v)}, ${esc(String(err&&err.message||err).slice(0,140))}</p></div>`;}
 function route(){
   if(MODE==='loading'||MODE==='error')return;
   const want=location.hash.slice(1)||'';const v=gate(want);
@@ -1571,16 +1754,21 @@ function route(){
 window.addEventListener('hashchange',route);
 
 /* ===================== Avvio ===================== */
+async function loadCalData(){
+  try{const s=await withTimeout(CAP.db.doc('calendario/serie-a-2026-27').get(),10000);D.cal=s.exists?clone(s.data()):null;CAL_STATE=D.cal?'ok':'none';}catch(e){if(!D.cal)CAL_STATE='none';}
+  try{const c=await withTimeout(CAP.db.doc('calendario/classifica').get(),10000);D.classifica=c.exists?clone(c.data()):null;}catch(e){}
+}
 async function loadCal(){
   if(!CAP.db){CAL_STATE='none';render();return;}
-  try{const s=await withTimeout(CAP.db.doc('calendario/serie-a-2026-27').get(),10000);D.cal=s.exists?clone(s.data()):null;CAL_STATE=D.cal?'ok':'none';}catch(e){CAL_STATE='none';}
-  try{const c=await withTimeout(CAP.db.doc('calendario/classifica').get(),10000);D.classifica=c.exists?clone(c.data()):null;}catch(e){}
+  await loadCalData();cacheAll();
   EXC.clear();STR=null;const a=document.activeElement;if(!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')))render();
 }
 let ACC_EMAIL='';
 function authErr(m){const e=$('#authErr');if(e)e.textContent=m;else toast(m);}
 function itErr(e){const m=String(e&&e.message||'').toLowerCase();
   if(m.includes('invalid login'))return 'Email o password non corretti.';
+  if(m.includes('database error saving new user')||m.includes('codice di invito'))return 'Per registrarti serve il codice d’invito giusto: chiedilo a chi ti ha invitato su TACTIQ.';
+  if(m.includes('signups not allowed')||m.includes('signup is disabled'))return 'Le nuove registrazioni sono chiuse: scrivi all’amministratore di TACTIQ.';
   if(m.includes('already registered')||m.includes('already been registered'))return 'Esiste già un account con questa email: accedi oppure recupera la password.';
   if(m.includes('email not confirmed'))return 'Devi prima confermare l’email: apri il messaggio che ti abbiamo mandato.';
   if(m.includes('not authorized')||m.includes('sending')&&m.includes('email'))return 'L’invio delle email non è attivo per questo indirizzo: chiedi una password provvisoria all’amministratore.';
@@ -1596,13 +1784,19 @@ function makeDb(){return {doc(path){return {
 async function afterAuth(session){
   if(!session)return false;UID=session.user.id;ACC_EMAIL=session.user.email||'';MODE='db';ui.loggedOut=false;
   try{const ad=await SB.from('admins').select('user_id').eq('user_id',UID).maybeSingle();IS_OWNER=!!(ad.data);}catch(e){IS_OWNER=false;}
-  try{const r=await Promise.all(['profile','teams'].map(loadDoc));D.profile=r[0];D.teams=r[1]||{list:[],active:null};if(!D.teams.list)D.teams={list:[],active:null};}
-  catch(e){$('#app').innerHTML=`<div class="loading"><div><h2>Dati non raggiungibili</h2><p>Non riesco a caricare i tuoi dati. Controlla la connessione e riapri TACTIQ.</p></div></div>`;return false;}
+  try{const r=await Promise.all(['profile','teams'].map(loadDoc));applyDoc('profile',r[0]);applyDoc('teams',r[1]);ui.offline=false;applyPending();}
+  catch(e){if(useCache(session.user.id)){setSync();return true;}
+    $('#app').innerHTML=`<div class="loading"><div><h2>Dati non raggiungibili</h2><p>Non riesco a caricare i tuoi dati. Controlla la connessione e riapri TACTIQ.</p></div></div>`;return false;}
+  if(SB){try{const m=await sharedVersions();SHARED.forEach(p=>{SVER[p]=m[p]||null;});lastRefresh=Date.now();}catch(e){}}
   try{await loadShared();}catch(e){}
-  if(migrateRosters())saveDoc('teams');
+  if(migrateRosters())saveDoc('teams');retrySaves();setSync();
   {const today=new Date().toISOString().slice(0,10);if(D.profile&&D.profile.seen!==today){D.profile.seen=today;saveDoc('profile');}}
   LMAP=null;EXC.clear();STR=null;loadCal();return true;}
-async function signOutAll(){try{await SB.auth.signOut();}catch(e){}UID=null;IS_OWNER=false;ACC_EMAIL='';
+/* La sessione non vale più (scaduta, oppure la password è stata cambiata): si torna all'accesso senza perdere le modifiche in attesa. */
+function sessionLost(){if(!UID||ui.leaving)return;UID=null;IS_OWNER=false;ACC_EMAIL='';ui.offline=false;LS.del('tactiq-last');for(const k in SAVE)delete SAVE[k];for(const k in VER)delete VER[k];
+  D.profile=null;D.teams={list:[],active:null};LMAP=null;EXC.clear();ui.notice='';ui.loggedOut=true;
+  ui.authMsg='La sessione è scaduta: accedi di nuovo. Se l’amministratore ti ha dato una password provvisoria, usa quella.';setSync();if(!$('#sheetWrap').hidden)closeSheet();go('login');}
+async function signOutAll(){const was=UID;ui.leaving=true;try{await SB.auth.signOut();}catch(e){}ui.leaving=false;forgetLocal(was);ui.offline=false;ui.notice='';setSync();UID=null;IS_OWNER=false;ACC_EMAIL='';
   D.profile=null;D.teams={list:[],active:null};D.listone=null;D.stato=null;D.forma=null;LMAP=null;EXC.clear();}
 /* App installata (Android) oppure web app aperta dal browser o dalla schermata Home (iPhone). */
 function isNativeApp(){const c=window.Capacitor;return !!(c&&c.isNativePlatform&&c.isNativePlatform());}
@@ -1619,8 +1813,16 @@ async function boot(){
   const cfg=window.TACTIQ_CONFIG||{};MODE='db';D.teams={list:[],active:null};
   if(window.supabase&&cfg.supabaseUrl&&cfg.supabaseKey&&!/INCOLLA/.test(cfg.supabaseUrl+cfg.supabaseKey)){
     SB=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});CAP.db=makeDb();
-    try{const {data}=await SB.auth.getSession();if(data.session)await afterAuth(data.session);}catch(e){}}
-  route();checkUpdate();
+    SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&UID&&!ui.leaving)setTimeout(sessionLost,0);});
+    let se=null;try{const {data}=await SB.auth.getSession();se=data&&data.session;}catch(e){}
+    if(se)await afterAuth(se);
+    else{const last=LS.get('tactiq-last');if(last&&last.uid&&!isOnline())useCache(last.uid);}}
+  setSync();route();checkUpdate();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshAll(false);});
+  window.addEventListener('online',()=>refreshAll(true));window.addEventListener('offline',setSync);
+  setInterval(()=>{if(document.visibilityState!=='hidden')refreshAll(false);},5*60000);
+  window.addEventListener('unhandledrejection',e=>{try{console.error(e.reason);}catch(_){}});
+  if('serviceWorker' in navigator&&!isNativeApp()&&/^https?:$/.test(location.protocol)){try{navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}}
 }
 boot();
 })();

@@ -27,8 +27,9 @@ se non trovi qualcosa, mandami uno screenshot.
      calendario già pronti) e premi **Run**.
 4. Apri **Authentication**, poi la sezione dei provider o delle impostazioni email:
    - Disattiva **Confirm email**. Così chi si registra entra subito, senza dover cliccare link.
-5. Torna al **SQL Editor**, fai una nuova query con il file `supabase/06-reimposta-password.sql`
-   e premi **Run**. Serve per la "Password dimenticata": quando un utente non ricorda la password,
+5. Torna al **SQL Editor**, fai una nuova query con il file `supabase/06-account-e-sicurezza.sql`
+   e premi **Run**. Serve per tre cose: eliminare davvero un account, scegliere un codice d'invito
+   (**Altro > Area amministratore > Chi può registrarsi**) e la "Password dimenticata": quando un utente non ricorda la password,
    tu (amministratore) gliene imposti una provvisoria dall'app, in **Altro > Area amministratore >
    Password dimenticata da un utente**, e lui la cambia da **Altro > Account e dati**.
    - Perché non via email: senza un servizio di posta tuo (SMTP personalizzato) Supabase manda le
