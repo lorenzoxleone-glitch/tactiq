@@ -2042,7 +2042,7 @@ function openResult(g,h){const m=rounds().find(x=>x.n===g).matches.find(x=>x.h==
   openSheet(`<h2>${esc(m.h)}‑${esc(m.a)}</h2><p class="muted">Giornata ${g}, ${esc(fmtDate(m))}</p>
   <div class="two"><div><label class="f" for="mDate">Data</label><input id="mDate" type="date" value="${rp.date}"></div><div><label class="f" for="mTime">Ora italiana</label><input id="mTime" type="time" value="${rp.time}"></div></div>
   <div class="seg" style="margin-top:8px"><label><input type="checkbox" id="mTbc" ${m.tbc?'checked':''}><span>Orario da confermare</span></label></div>
-  ${m.dman?`<div class="note">Data o orario inseriti a mano${m.od&&kick({d:m.od})!==kick(m)?`: per la fonte ufficiale è ${esc(fmtDate({d:m.od}))}`:''}. Restano finché la fonte ufficiale non cambia la sua data o la partita non viene giocata.<br><button class="btn alt sm" data-act="date-official" data-g="${g}" data-h="${esc(h)}" style="margin-top:8px">Torna alla data ufficiale</button></div>`:D.cal&&D.cal.auto?`<p class="small muted">Se cambi data o ora, TACTIQ tiene la tua finché la fonte ufficiale non aggiorna la sua o la partita non viene giocata.</p>`:''}
+  ${m.dman?`<div class="note">Data o orario inseriti a mano${m.od&&(kick({d:m.od})!==kick(m)||!!m.otbc!==!!m.tbc)?`: per la fonte ufficiale è ${esc(fmtDate({d:m.od,tbc:m.otbc}))}`:''}. Restano finché la fonte ufficiale non cambia la sua data o la partita non viene giocata.<br><button class="btn alt sm" data-act="date-official" data-g="${g}" data-h="${esc(h)}" style="margin-top:8px">Torna alla data ufficiale</button></div>`:D.cal&&D.cal.auto?`<p class="small muted">Se cambi data o ora, TACTIQ tiene la tua finché la fonte ufficiale non aggiorna la sua o la partita non viene giocata.</p>`:''}
   <h3 style="margin:16px 0 0">Risultato</h3><div class="two"><div><label class="f" for="hs">${esc(m.h)}</label><input id="hs" type="number" min="0" value="${m.hs!=null?m.hs:''}"></div><div><label class="f" for="as">${esc(m.a)}</label><input id="as" type="number" min="0" value="${m.as!=null?m.as:''}"></div></div>
   <p class="small muted">Lascia vuoto per cancellare il risultato.</p><p class="err" id="mErr" aria-live="polite"></p><button class="btn block" data-act="save-result" data-g="${g}" data-h="${esc(h)}" style="margin-top:12px">Salva</button>`);}
 
@@ -2189,9 +2189,10 @@ document.addEventListener('click',async e=>{
       const dt=$('#mDate').value,ti=$('#mTime').value;
       if(!/^\d{4}-\d{2}-\d{2}$/.test(dt)||!/^\d{2}:\d{2}/.test(ti)){$('#mErr').textContent='Indica data e ora della partita.';break;}
       const iso=`${dt}T${ti.slice(0,5)}:00${romeOffset(dt,ti)}`,tb=!!$('#mTbc').checked;
-      /* Data o orario cambiati a mano: si ricorda la data ufficiale (od) e si segna la partita (dman), così l'aggiornamento orario non li riscrive. */
-      if(kick({d:iso})!==kick(m)){if(m.dman&&m.od&&kick({d:iso})===kick({d:m.od})){m.d=m.od;delete m.dman;delete m.od;}else{if(!m.dman)m.od=m.d;m.d=iso;m.dman=true;}}
-      if(!!m.tbc!==tb&&!m.dman){m.od=m.d;m.dman=true;}
+      /* Data o orario cambiati a mano: si ricordano la data ufficiale (od) e se il suo orario era da confermare (otbc) e si segna la partita (dman), così l'aggiornamento orario non li riscrive. */
+      const offD=m.dman&&m.od?m.od:m.d,offT=m.dman?!!m.otbc:!!m.tbc;
+      if(kick({d:iso})===kick({d:offD})&&tb===offT){m.d=offD;delete m.dman;delete m.od;delete m.otbc;}
+      else if(kick({d:iso})!==kick(m)||tb!==!!m.tbc){if(!m.dman){m.od=m.d;if(m.tbc)m.otbc=true;}if(kick({d:iso})!==kick(m))m.d=iso;m.dman=true;}
       if(tb)m.tbc=true;else delete m.tbc;
       cal.updated=new Date().toLocaleDateString('it-IT');
       try{await CAP.db.doc('calendario/serie-a-2026-27').set(cal);D.cal=cal;EXC.clear();closeSheet();toast('Partita aggiornata');render();}catch(err){toast('Non hai i permessi per modificare il calendario.');}break;}
@@ -2199,7 +2200,7 @@ document.addEventListener('click',async e=>{
       let cal=null;try{const x=await withTimeout(CAP.db.doc('calendario/serie-a-2026-27').get(),10000);if(x.exists)cal=clone(x.data());}catch(err){}
       if(!cal||!cal.giornate)cal=clone(D.cal);const gg=cal.giornate.find(x=>x.n===g),m=gg&&gg.matches.find(x=>x.h===h);
       if(!m){toast('Questa partita non è più nel calendario: riapri la pagina.');break;}
-      if(m.od)m.d=m.od;delete m.dman;delete m.od;
+      if(m.od)m.d=m.od;if(m.otbc)m.tbc=true;else delete m.tbc;delete m.dman;delete m.od;delete m.otbc;
       try{await CAP.db.doc('calendario/serie-a-2026-27').set(cal);D.cal=cal;EXC.clear();closeSheet();toast('Ripristinata la data ufficiale');render();}catch(err){toast('Non hai i permessi per modificare il calendario.');}break;}
     case 'export':{const data=JSON.stringify({app:'TACTIQ',v:2,profile:D.profile,teams:D.teams,listone:D.listone});
       const dl=CAP.downloads||(window.claude&&window.claude.use?await window.claude.use('downloads'):null);CAP.downloads=dl;
