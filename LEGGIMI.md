@@ -150,6 +150,22 @@ rispetta quelle che l'amministratore cambia dal Calendario. Restano finché la f
 sua data o la partita non viene giocata; dalla stessa scheda si può tornare alla data ufficiale. I risultati
 inseriti a mano restano finché non arriva quello ufficiale.
 
+## Cambio di stagione
+
+TACTIQ non ha più la stagione scritta nel codice: la ricava dalla data. Dal 1° luglio l'app e la funzione
+`tactiq-aggiorna` passano da sole al campionato nuovo (per esempio `calendario/serie-a-2027-28`).
+Finché il calendario nuovo non esiste, l'app continua a mostrare quello della stagione precedente.
+
+Per fissare la stagione a mano: in `www/config.js` c'è la riga `season`, già spiegata e disattivata; su Supabase
+il segreto `SEASON` fa lo stesso per la funzione. Se ne imposti uno, imposta anche l'altro con lo stesso anno.
+
+A inizio stagione restano da fare a mano il caricamento del listone nuovo e delle statistiche.
+
+## Prove automatiche
+
+Nella cartella `prove` ci sono i controlli automatici dell'app. Si lanciano con `npm test` dalla cartella del
+progetto; i dettagli sono in `prove/LEGGIMI.md`. Non fanno parte dell'app e non toccano i dati veri.
+
 ## Cose da sapere
 
 - Il file `SEGRETI-tactiq-NON-CONDIVIDERE.txt` contiene le chiavi di firma dell'app. Conservalo

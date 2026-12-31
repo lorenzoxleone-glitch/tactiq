@@ -7,4 +7,8 @@ window.TACTIQ_CONFIG = {
   supabaseKey: "sb_publishable_MceMjM7swbLV_lWHaRMPjw_4U5woXM-",
   // GitHub: nome-utente/nome-repository, per esempio "mariorossi/tactiq"
   githubRepo: "lorenzoxleone-glitch/tactiq"
+  // Stagione (facoltativo): TACTIQ la ricava da sola dalla data, da luglio vale il campionato nuovo.
+  // Per fissarla a mano togli le due barre e scrivi l'anno in cui comincia il campionato (2026 = stagione 2026/27).
+  // Se imposti il segreto SEASON su Supabase, scrivi qui lo stesso anno.
+  // , season: 2026
 };

@@ -1,0 +1,40 @@
+# Prove automatiche di TACTIQ
+
+Questi programmi controllano che l'app funzioni dopo ogni modifica. Non fanno parte dell'app:
+non finiscono nell'APK né nella web app, e non toccano Supabase né i dati veri.
+
+## Come lanciarle
+
+Serve Node.js. Dalla cartella del progetto:
+
+```
+npm test
+```
+
+Alla fine compare `Tutte le prove sono passate` oppure l'elenco di quelle fallite, con le righe utili.
+Per vedere tutto quello che stampa ogni prova: `node prove/tutte.js --tutto`.
+
+## Cosa controllano
+
+| File | Cosa prova |
+| --- | --- |
+| `giochi.js` | La sezione «Gioca»: i 18 giochi, calciatore e sfida del giorno, rigori, record |
+| `novita.js` | «Chi gioca», avvisi sui dati vecchi, modifica di data, ora e risultato delle partite |
+| `indisponibili.js` | Caricamento degli indisponibili da Excel, CSV ed elenco incollato |
+| `dati.js` | Salvataggi con un Supabase finto e più dispositivi sullo stesso account |
+| `date-funzione.js` | La funzione oraria `tactiq-aggiorna`: date cambiate a mano, e risultato identico a prima quando non ce ne sono |
+| `date-app.js` | Le date cambiate a mano, app e funzione oraria insieme |
+| `stagione-password.js` | Stagione ricavata dalla data o fissata in `config.js`, ripiego sul calendario precedente, password di almeno 8 caratteri |
+| `schermate.js` | Rinvii, listone senza statistiche, schermate senza valori rotti |
+
+## Come funzionano
+
+Ogni prova carica `www/index.html` in un ambiente finto (niente browser, niente rete), con il listone di
+`supabase/02-dati-iniziali.sql` e il calendario di `prove/dati/calendario-completo.json`.
+
+Limiti da conoscere:
+
+- I dati di prova sono una fotografia della stagione 2026/27: per questo le prove fissano la stagione a 2026.
+- Non provano l'app su un telefono vero, né Supabase vero, né l'installazione.
+- `schermate.js` è una sonda: la riga «D. Squadra con dati rovinati» è solo informativa.
+- `prove/dati/funzione-prima-delle-date-manuali.ts` è la vecchia funzione oraria, tenuta solo per il confronto.
