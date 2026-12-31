@@ -7,7 +7,7 @@ const html = fs.readFileSync(path.join(ROOT, 'www/index.html'), 'utf8');
 let src = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
 const tail = 'boot();\n})();';
 if (!src.includes(tail)) throw new Error('coda dello script non trovata');
-src = src.replace(tail, 'globalThis.__T={D,ui,E,CAP,currentLineup,topXI,vChiGioca,vFormazione,vDashboard,vTattica,vAnalisi,vCalendario,vAdmin,vGuida,vRosa,vCalciatore,dataNotes,confCount,romeOffset,romeParts,openResult,LP,playedRounds,selectedRound,currentRound,rounds,roster,team,EXC,pl,renderRList,vModificatore,vAltro,vAggiungi,vStatistiche,demoRoster,buildLineup,moduleDef,modules,slotEligible,untilTxt,VIEWS,TABOF,MROLES,canField,liveSc,isLate,firstMatch,coreMatches,kick,fixTeams,deepClean,safeId,doImport,route,resetMarc:()=>{MARC=null;},setMode:(m,o)=>{MODE=m;IS_OWNER=o;}};\n})();');
+src = src.replace(tail, 'globalThis.__T={D,ui,E,CAP,currentLineup,topXI,vChiGioca,vFormazione,vDashboard,vTattica,vAnalisi,vCalendario,vAdmin,vGuida,vRosa,vCalciatore,dataNotes,confCount,romeOffset,romeParts,openResult,LP,playedRounds,selectedRound,currentRound,rounds,roster,team,EXC,pl,renderRList,vModificatore,vAltro,vAggiungi,vStatistiche,demoRoster,buildLineup,moduleDef,modules,slotEligible,untilTxt,VIEWS,TABOF,MROLES,canField,liveSc,isLate,firstMatch,coreMatches,kick,fixTeams,deepClean,safeId,doImport,route,remPlan,remSync,remHours,resetMarc:()=>{MARC=null;},setMode:(m,o)=>{MODE=m;IS_OWNER=o;}};\n})();');
 
 const elem = () => new Proxy(function () {}, { get: (t, k) => k === 'classList' ? { toggle() {}, add() {}, remove() {} } : k === Symbol.toPrimitive ? () => '' : elem(), set: () => true, apply: () => elem() });
 const store = {}, listeners = {}, els = {};
@@ -184,6 +184,39 @@ if (lau && jo) {
 
 // ---------- 13. Conteggio della rosa ----------
 { tm().roster.push({ pid: 'senza-nome', price: 1 }); T.ui.view = 'rosa'; const h = T.vRosa(); ok(new RegExp('<p class="muted">' + (tm().roster.length - 1) + ' di ').test(h) && h.includes('>Tutti ' + (tm().roster.length - 1) + '<'), 'in Rosa il conto in alto è quello dei calciatori che si vedono davvero'); tm().roster.pop(); T.ui.view = 'dashboard'; }
+
+// ---------- 14. Promemoria prima della giornata ----------
+{ setNow(g17); T.EXC.clear(); const t = tm(), lu0 = t.lineups; t.lineups = [];
+  let chiamate = [], permesso = 'granted', inAttesa = [];
+  const finto = { isNativePlatform: () => true, nativePromise: async (p, m, o) => { chiamate.push([p, m, o]); if (m === 'getPending') return { notifications: inAttesa }; if (m === 'checkPermissions' || m === 'requestPermissions') return { display: permesso }; return {}; } };
+  const nomi = () => chiamate.map(c => c[1]).join(','), ultimo = m => (chiamate.filter(c => c[1] === m).pop() || [])[2];
+  delete store['tactiq-rem']; delete store['tactiq-rem-sig']; delete store['tactiq-rem-ask'];
+  ok(T.remHours() === 0 && T.remPlan().length === 0, 'i promemoria partono spenti: nessun avviso finché non lo chiedi');
+  T.ui.view = 'altro'; ok(/arrivano solo nell’app Android/.test(T.vAltro()) && !/data-act="rem"/.test(T.vAltro()), 'nel browser e sull’iPhone Altro dice che i promemoria ci sono solo nell’app Android');
+  T.ui.view = 'dashboard'; ok(!/data-act="rem"/.test(T.vDashboard()), 'fuori dall’app Android la Dashboard non li propone');
+  ctx.Capacitor = finto;
+  ok(/data-act="rem" data-v="4"/.test(T.vDashboard()) && /data-act="rem-no"/.test(T.vDashboard()), 'nell’app Android la Dashboard li propone una volta');
+  T.ui.view = 'altro'; { const h = T.vAltro(); ok(['0', '2', '4', '24'].every(v => h.includes('data-act="rem" data-v="' + v + '"')) && /data-v="0" aria-pressed="true"/.test(h), 'in Altro si sceglie tra spento, 2 ore, 4 ore e il giorno prima'); }
+  await click('rem', { v: '4' });
+  const g = T.rounds().find(x => x.n === 17), f = T.firstMatch(g), piano = ultimo('schedule').notifications;
+  ok(store['tactiq-rem'] === '4' && store['tactiq-rem-ask'] === '1' && nomi() === 'requestPermissions,getPending,checkPermissions,createChannel,schedule', 'scegliendo «4 ore prima» l’app chiede il permesso ad Android, crea il canale e programma gli avvisi');
+  ok(chiamate.every(c => c[0] === 'LocalNotifications') && ultimo('createChannel').id === 'giornata', 'tutte le chiamate vanno al componente delle notifiche, sul canale «giornata»');
+  ok(piano.length === 3 && piano[0].id === 4117 && piano[0].schedule.at === new Date(T.kick(f) - 4 * 3600e3).toISOString() && piano[0].schedule.allowWhileIdle === true && piano[0].channelId === 'giornata', 'sono tre avvisi, uno per ciascuna delle prossime giornate; il primo scatta 4 ore prima della prima partita della 17ª');
+  ok(piano.every(n => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(n.schedule.at) && new Date(n.schedule.at).getTime() > g17 && Number.isInteger(n.id) && n.id > 4100 && n.id < 4200 && !/undefined|NaN|null/.test(n.title + n.body + n.largeBody)) && new Set(piano.map(n => n.id)).size === 3, 'ogni avviso ha un numero suo, una data futura nel formato che il telefono capisce e nessun testo vuoto');
+  ok(/^Giornata 17 oggi alle \d\d:\d\d$/.test(piano[0].title) && piano[0].title.length <= 28 && piano[0].body.indexOf('Formazione ancora da confermare.') === 0 && piano[0].body.includes(f.h + '‑' + f.a) && piano[0].largeBody.includes(t.name), 'il testo dice quale giornata, a che ora si comincia e, per prima cosa, che la formazione è ancora da confermare: «' + piano[0].title + ' · ' + piano[0].body + '»');
+  T.ui.view = 'dashboard'; ok(!/data-act="rem-no"/.test(T.vDashboard()), 'dopo la scelta la Dashboard non lo chiede più');
+  chiamate = []; await T.remSync(); ok(chiamate.length === 0, 'se non è cambiato nulla il telefono non viene disturbato di nuovo');
+  t.lineups = [{ g: 17, ids: [], bench: [] }]; inAttesa = [{ id: 4117 }, { id: 4118 }, { id: 7 }]; chiamate = []; await T.remSync();
+  ok(nomi() === 'getPending,cancel,checkPermissions,createChannel,schedule' && JSON.stringify(ultimo('cancel').notifications) === '[{"id":4117},{"id":4118}]' && ultimo('schedule').notifications[0].body.indexOf('Formazione confermata') === 0, 'confermata la formazione, i vecchi avvisi di TACTIQ vengono tolti (e solo quelli) e il nuovo dice «Formazione confermata»');
+  setNow(T.kick(f) - 3 * 3600e3); chiamate = []; inAttesa = []; await T.remSync(); ok(ultimo('schedule').notifications[0].id === 4118, 'passata l’ora dell’avviso della 17ª, si riparte dalla giornata dopo');
+  setNow(g17); await click('rem', { v: '24' }); ok(store['tactiq-rem'] === '24' && ultimo('schedule').notifications[0].schedule.at === new Date(T.kick(f) - 24 * 3600e3).toISOString() && /^Giornata 17 domani alle /.test(ultimo('schedule').notifications[0].title), 'con «Il giorno prima» l’avviso scatta 24 ore prima');
+  chiamate = []; inAttesa = [{ id: 4117 }]; await click('rem', { v: '0' }); ok(store['tactiq-rem'] === '0' && nomi() === 'getPending,cancel' && T.remPlan().length === 0, 'spegnendoli, gli avvisi in attesa vengono tolti e non se ne programmano altri');
+  permesso = 'denied'; chiamate = []; inAttesa = []; await click('rem', { v: '2' }); T.ui.view = 'altro';
+  ok(store['tactiq-rem'] === '0' && !chiamate.some(c => c[1] === 'schedule') && T.ui.remDenied === true && /Impostazioni → App → TACTIQ → Notifiche/.test(T.vAltro()), 'se Android nega il permesso non si programma nulla e Altro spiega dove attivarlo');
+  store['tactiq-rem'] = '4'; delete store['tactiq-rem-sig']; chiamate = []; await T.remSync(); ok(nomi() === 'getPending,checkPermissions' && T.ui.remDenied === true, 'se il permesso viene tolto dopo, l’app se ne accorge e non insiste');
+  await click('rem', { v: '1' }); ok(store['tactiq-rem'] === '0', 'un valore che non è tra le scelte vale come «spento»');
+  permesso = 'granted'; finto.nativePromise = async () => { throw new Error('ponte assente'); }; let rotto = false; try { await T.remSync(true); T.ui.view = 'dashboard'; T.vDashboard(); } catch (e) { rotto = true; } ok(!rotto, 'se il componente non risponde l’app continua a funzionare');
+  delete ctx.Capacitor; delete store['tactiq-rem']; delete store['tactiq-rem-sig']; delete store['tactiq-rem-ask']; T.ui.remDenied = false; t.lineups = lu0; setNow(g17); }
 
 console.log(fail ? `\n${fail} CONTROLLI FALLITI` : '\nTutti i controlli superati');
 process.exit(fail ? 1 : 0);

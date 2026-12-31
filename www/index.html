@@ -1098,6 +1098,40 @@ function vSquadra(){
   <div class="row"><button class="btn danger" data-act="del-team" data-id="${t.id}">${ui.arm==='delteam'?'Tocca ancora per eliminare la squadra':'Elimina squadra'}</button></div>`;}
 
 /* ===================== Dashboard ===================== */
+/* ===================== Promemoria prima della giornata (solo app Android) =====================
+   Il telefono avvisa da solo, anche ad app chiusa: l'avviso viene programmato sul dispositivo ogni volta che cambiano
+   il calendario, la squadra o la formazione. La scelta vale per questo telefono, quindi sta nella memoria locale. */
+const REM_KEY='tactiq-rem',REM_OPTS=[[0,'Spento'],[2,'2 ore prima'],[4,'4 ore prima'],[24,'Il giorno prima']];
+/* Senza un permesso speciale Android può consegnare un avviso fino a un'ora dopo l'orario chiesto: per questo non c'è una scelta
+   più vicina alla partita, e il testo dice a che ora si comincia invece di quanto manca. */
+function remHours(){try{const v=+localStorage.getItem(REM_KEY);return v===2||v===4||v===24?v:0;}catch(e){return 0;}}
+const remAsked=()=>{try{return !!localStorage.getItem('tactiq-rem-ask');}catch(e){return true;}};
+/* Chiamata diretta al componente nativo: l'app non usa un impacchettatore, quindi passa dal ponte di Capacitor. */
+function LN(m,o){const c=window.Capacitor;if(!isNativeApp()||!c.nativePromise)return Promise.reject(new Error('non disponibile'));return c.nativePromise('LocalNotifications',m,o||{});}
+/* Gli avvisi da programmare: uno per ciascuna delle prossime tre giornate, tante ore prima della prima partita del turno. */
+function remPlan(now){now=now||Date.now();const hrs=remHours(),t=team();if(!hrs||!t)return [];const out=[];
+  const R=rounds().map(g=>({g,f:firstMatch(g)})).filter(x=>x.f&&!isNaN(kick(x.f))&&x.g.n>=1&&x.g.n<=99).sort((a,b)=>kick(a.f)-kick(b.f));
+  for(const {g,f} of R){const at=kick(f)-hrs*3600e3;if(at<=now+60000)continue;const saved=(t.lineups||[]).some(x=>x.g===g.n);
+    const ora=f.tbc?'':new Date(kick(f)).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}),msg=saved?'Formazione confermata: dai un’ultima occhiata a chi gioca.':'Formazione ancora da confermare.';
+    out.push({id:4100+g.n,title:`Giornata ${g.n} ${hrs===24?'domani':'oggi'}${ora?' alle '+ora:''}`,
+      body:`${msg} Apre ${f.h}‑${f.a}.`,largeBody:`${msg} La giornata si apre con ${f.h}‑${f.a}, ${fmtDate(f)}. Squadra: ${t.name}.`,
+      schedule:{at:new Date(at).toISOString(),allowWhileIdle:true},channelId:'giornata',extra:{g:g.n}});
+    if(out.length>=3)break;}
+  return out;}
+let remBusy=false,remT=null;
+/* Allinea gli avvisi sul telefono a quelli voluti. Non fa nulla se non è cambiato niente dall'ultima volta. */
+async function remSync(force){if(!isNativeApp()||remBusy)return;const plan=remPlan(),sig=JSON.stringify(plan.map(n=>[n.id,n.schedule.at,n.title,n.body]));
+  let old=null;try{old=localStorage.getItem('tactiq-rem-sig');}catch(e){}
+  if(!force&&(sig===old||(old==null&&!plan.length)))return;remBusy=true;
+  try{const P=await LN('getPending'),mine=((P&&P.notifications)||[]).filter(n=>n&&n.id>=4100&&n.id<4200).map(n=>({id:n.id}));
+    if(mine.length)await LN('cancel',{notifications:mine});
+    if(plan.length){const pm=await LN('checkPermissions');
+      if(!pm||pm.display!=='granted'){ui.remDenied=true;remBusy=false;return;}
+      ui.remDenied=false;await LN('createChannel',{id:'giornata',name:'Promemoria giornata',description:'Avviso prima dell’inizio di ogni giornata',importance:4,visibility:1});
+      await LN('schedule',{notifications:plan});}
+    try{localStorage.setItem('tactiq-rem-sig',sig);}catch(e){}
+  }catch(e){}remBusy=false;}
+function remSoon(){if(!isNativeApp())return;clearTimeout(remT);remT=setTimeout(()=>{remSync();},1500);}
 /* Quanto manca a una data, in parole: «tra 2 giorni», «tra 1 giorno e 5 ore», «tra 3 ore», «tra 20 minuti». */
 function untilTxt(ms){const d=ms-Date.now();if(!(d>0))return '';const m=Math.floor(d/60000),h=Math.floor(m/60),g=Math.floor(h/24);
   if(g>=2)return `tra ${g} giorni`;if(g===1)return h%24?`tra 1 giorno e ${h%24} ${h%24===1?'ora':'ore'}`:'tra 1 giorno';
@@ -1117,6 +1151,7 @@ function vDashboard(){
     <a href="#${canL?(cc.done?'formazione':'chigioca'):'rosa'}" class="${saved?'ok':canL?'warn':''}"><span class="l">Formazione</span><b>${!canL?'Mancano calciatori':saved?'Confermata':'Da confermare'}</b><span class="s">${!canL?`Ne hai ${avail} disponibili su 11`:saved?`${fh(L.total)} punti attesi`:cc.done?'Hai già segnato chi gioca':'Prima segna chi gioca'}</span></a>
     <a href="#chigioca" class="${nd?'warn':'ok'}"><span class="l">Controlla</span><b>${nd?`${nd} ${nd===1?'calciatore':'calciatori'}`:'Nessuno'}</b><span class="s">${nd?'Infortunati, squalificati, in dubbio o senza partita':'Tutta la rosa è disponibile'}</span></a></div>`;}
   else if(CAL_STATE==='none')h+=`<div class="note">Calendario non disponibile in questa visualizzazione.</div>`;
+  if(g&&isNativeApp()&&!remHours()&&!remAsked())h+=`<div class="note">Vuoi un avviso sul telefono prima di ogni giornata, per non dimenticare la formazione?<div class="row" style="margin-top:8px"><button class="btn" data-act="rem" data-v="4">Sì, 4 ore prima</button><button class="btn alt" data-act="rem-no">No, grazie</button></div></div>`;
   h+=dataNotes();
   if(canL){
     h+=`<h2>Formazione consigliata</h2><div class="panel accent"><div class="score"><b>${fh(L.total)}</b><span class="muted">punti attesi con il ${L.key}</span></div><p>${verdict(L.total,11-L.missing)}</p>
@@ -1533,6 +1568,7 @@ function vGuida(){
   <h4>Cosa vuol dire “Le statistiche sono ferme alla giornata…”?</h4><p>Che l’amministratore non ha ancora caricato i numeri delle ultime giornate. I consigli funzionano lo stesso, ma si basano su dati vecchi: in questo caso conta ancora di più segnare i tuoi calciatori in “Chi gioca”.</p>
   <h4>Uso TACTIQ su telefono e computer: i dati sono gli stessi?</h4><p>Sì. Ogni modifica viene salvata sul tuo account e l’altro dispositivo la riceve quando torni sull’app. Se cambi la stessa cosa su due dispositivi nello stesso momento, TACTIQ tiene la più recente salvata e ti avvisa, senza cancellare il resto.</p>
   <h4>Cos’è la sezione Gioca?</h4><p>Sono sfide veloci sulla Serie A, costruite con i dati di TACTIQ. Il <strong>Calciatore del giorno</strong> e la <strong>Sfida del giorno</strong> sono uguali per tutti e cambiano a mezzanotte; finita la Sfida vedi la <strong>classifica</strong> di oggi e degli ultimi sette giorni tra gli utenti di TACTIQ; con «Condividi il risultato» puoi mandare agli amici com’è andata senza svelare la risposta. Anche ai <strong>Rigori</strong> la squadra da battere cambia ogni giorno: finito il giro di tutte le squadre, l’ordine viene tirato a sorte di nuovo. Nei <strong>Pronostici</strong> scegli 1, X o 2 per le partite della giornata. Gli altri giochi (quiz sui calciatori, sul campionato e di abilità) si possono rifare quante volte vuoi e tengono il tuo record. Quando rispondi, il riquadro diventa verde se è giusto e rosso se è sbagliato. Su ogni tessera un disegno e un’etichetta dicono che tipo di gioco è, e con i pulsanti in alto puoi vedere solo quelli che ti interessano. Ai rigori tu sei il verde di TACTIQ, mentre pallone e guanti dell’avversario hanno i colori della sua squadra. In <strong>Incroci</strong> hai 90 secondi per riempire nove caselle: in ognuna va un calciatore che rispetta sia il tema della riga sia quello della colonna, e ogni calciatore vale una volta sola. In <strong>Serpentina</strong> porti palla tra i difensori trascinando il dito sul campo, in ogni direzione: la velocità sale poco alla volta, oltre la linea tratteggiata i punti valgono doppio e ogni dieci linee arriva la porta, dove si segna spiazzando il portiere all’ultimo.</p>
+  <h4>Posso avere un promemoria prima della giornata?</h4><p>Sì, nell’app Android. In <strong>Altro → Promemoria prima della giornata</strong> scegli quanto prima vuoi l’avviso: due ore, quattro ore o un giorno prima della prima partita. La prima volta Android ti chiede il permesso di mandare notifiche. L’avviso arriva anche con TACTIQ chiuso, ti dice a che ora si comincia e se la formazione è già confermata; toccandolo si apre la formazione. Android può consegnarlo anche un’ora dopo l’orario scelto: per questo non c’è una scelta più vicina alla partita. Sull’iPhone e nel browser non è disponibile.</p>
   <h4>Come capisco che c’è una nuova versione?</h4><p>Sull’app Android, quando esce una versione nuova si apre una scheda con i due passaggi da fare e in cima a ogni pagina resta una barra verde con il pulsante <strong>Aggiorna</strong>; anche la voce «Altro» in basso prende un pallino verde. Tocca «Aggiorna», apri il file scaricato e scegli «Installa»: rosa, leghe e formazioni restano al loro posto. Su iPhone e nel browser TACTIQ si aggiorna da solo a ogni apertura; se lo tieni aperto a lungo e nel frattempo esce una versione nuova, compare la stessa barra verde con il pulsante <strong>Ricarica</strong>.</p>
   <h4>Funziona senza internet?</h4><p>Puoi aprire TACTIQ e vedere gli ultimi dati scaricati: una striscia in alto ti dice a quando risalgono. Le modifiche fatte senza connessione restano sul dispositivo e vengono salvate da sole appena torna.</p>
   <h4>Una partita è stata rinviata: cosa fa TACTIQ?</h4><p>Considera i calciatori di quelle squadre come assenti per la giornata e non li consiglia. Se la tua lega assegna un voto d’ufficio per le partite rinviate, tienine conto tu.</p>
@@ -1660,6 +1696,7 @@ function vAltro(){
   <a href="#indisponibili"><span><span class="t">Infortunati e indisponibili</span><br><span class="d">Bollettino ${D.stato&&D.stato.updated?`aggiornato al ${esc(D.stato.updated)}`:'non ancora disponibile'}</span></span><span class="chev">›</span></a>
   <a href="#account"><span><span class="t">Account e dati</span><br><span class="d">Profilo, backup, eliminazione dati</span></span><span class="chev">›</span></a></div>
   <fieldset><legend class="f">Tema</legend>${seg('theme',[['dark','Notte'],['light','Chiaro'],['auto','Automatico']],(D.profile&&D.profile.theme)||'dark','theme')}</fieldset>
+  <fieldset><legend class="f">Promemoria prima della giornata</legend>${isNativeApp()?`<div class="chips">${REM_OPTS.map(([k,l])=>`<button class="chip" data-act="rem" data-v="${k}" aria-pressed="${remHours()===k}">${l}</button>`).join('')}</div><p class="small muted">${ui.remDenied?'Android non permette le notifiche a TACTIQ: attivale in Impostazioni → App → TACTIQ → Notifiche, poi scegli di nuovo qui.':remHours()?'Il telefono ti avvisa prima della prima partita di ogni giornata, anche con TACTIQ chiuso. Android può consegnarlo anche un’ora dopo l’orario scelto.':'Un avviso sul telefono prima della prima partita di ogni giornata. Vale per questo telefono.'}</p>`:'<p class="small muted">I promemoria arrivano solo nell’app Android: sull’iPhone e nel browser non sono disponibili.</p>'}</fieldset>
   <h2>Fonti e limiti</h2><div class="panel"><p>Listone, quotazioni e statistiche arrivano dai file che carichi tu. Il calendario è quello ufficiale della Lega Serie A e si aggiorna da solo, con risultati e marcatori. Nessun dato viene inventato: dove manca, TACTIQ lo dice.</p>
   <p class="small muted">Figurine: per volti e loghi ufficiali servono licenze che TACTIQ non ha, quindi ogni figurina mostra un busto illustrato con maglia nei colori sociali e la sigla della squadra. Aggiornamento automatico della rosa e collegamento a Fantacalcio.it richiedono un’integrazione autorizzata, oggi non disponibile.</p></div>`;}
 function vAccount(){
@@ -2474,6 +2511,12 @@ document.addEventListener('click',async e=>{
       const nt=newTeamFrom({name:'Squadra d’esempio',league:{name:'Lega di prova',platform:'',mode:'classic',budget:500,participants:10,size:25,por:3,mod:{on:false,rules:[{min:6,bonus:1},{min:6.5,bonus:3},{min:7,bonus:6}]}}});nt.demo=true;
       nt.roster=pick.map(p=>({pid:p.id,n:p.n,t:p.t,r:p.r,price:Math.max(1,Math.round(p.qa||1)),status:'auto'}));
       D.teams=D.teams||{list:[],active:null};D.teams.list.push(nt);D.teams.active=nt.id;EXC.clear();await saveDoc('teams');toast('Squadra d’esempio pronta');go('dashboard');break;}
+    case 'rem':{const v=+(t.dataset.v||t.value)||0,hv=v===2||v===4||v===24?v:0;if(!isNativeApp())break;
+      if(hv){let pm=null;try{pm=await LN('requestPermissions');}catch(e){}
+        if(!pm||pm.display!=='granted'){try{localStorage.setItem(REM_KEY,'0');localStorage.setItem('tactiq-rem-ask','1');}catch(e){}ui.remDenied=true;await remSync(true);toast('Android non permette le notifiche a TACTIQ: attivale in Impostazioni → App → TACTIQ → Notifiche, poi riprova.');render();break;}}
+      ui.remDenied=false;try{localStorage.setItem(REM_KEY,String(hv));localStorage.setItem('tactiq-rem-ask','1');}catch(e){}await remSync(true);
+      toast(hv?`Promemoria attivo: ${hv===24?'un giorno':hv+' ore'} prima di ogni giornata.`:'Promemoria spento.');render();break;}
+    case 'rem-no':try{localStorage.setItem('tactiq-rem-ask','1');}catch(e){}render();break;
     case 'help':ui.gsec=t.dataset.t||null;ui.gfrom=ui.view;ui.gscroll=true;go('guida');break;
     case 'wiz':ui.wiz={method:t.dataset.m};ui.editLeague=false;go('lega');break;
     case 'save-league':{const f=readLeagueForm();if(f.err){$('#lErr').textContent=f.err;break;}
@@ -2657,7 +2700,7 @@ function render(){
   const pill=$('#teamPill');pill.hidden=!showTabs;if(t)pill.textContent=`${t.name||''}, ${t.league&&t.league.mode==='mantra'?'Mantra':'Classic'}`;
   document.querySelectorAll('.tab').forEach(a=>{const on=(TABOF[v]||'altro')===a.dataset.tab;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   let html;try{html=VIEWS[v]();}catch(err){try{console.error(err);}catch(_){}html=crashView(v,err);}
-  document.body.classList.toggle('has-upd',!!ui.update);
+  document.body.classList.toggle('has-upd',!!ui.update);remSoon();
   $('#app').innerHTML=(ui.update&&!PUBLIC.includes(v)&&v.indexOf('g-')!==0?updBar():'')+html;setSync();
   try{if(v==='g-giorno')renderGRes();if(v==='g-top5')renderTRes();if(v==='g-incroci')renderBRes();if(v==='rosa')renderRList();if(v==='mercato')renderMRes();if(v==='listone')renderLRes();if(v==='simulazione'||v==='modificatore')updateMod();}catch(err){}
   /* Con tutta la stagione in calendario le giornate sono tante: porta in vista quella selezionata. */
@@ -2764,6 +2807,8 @@ function updSheet(){const u=ui.update;if(!u||u.web||typingNow()||PUBLIC.includes
   <p class="small muted">Rosa, leghe e formazioni restano al loro posto. Finché non aggiorni, in cima alle pagine resta l’avviso verde.</p>
   <a class="btn block" href="${esc(u.url)}">Scarica l’aggiornamento</a><button class="btn alt block" data-act="close-sheet" style="margin-top:8px">Più tardi</button>`);}
 async function boot(){
+  /* Tocco sul promemoria: si apre la formazione. Se l'app era chiusa, l'evento resta in attesa finché non c'è chi lo ascolta. */
+  try{if(isNativeApp()&&window.Capacitor.addListener)window.Capacitor.addListener('LocalNotifications','localNotificationActionPerformed',()=>{location.hash='formazione';});}catch(e){}
   const cfg=window.TACTIQ_CONFIG||{};MODE='db';D.teams={list:[],active:null};
   if(window.supabase&&cfg.supabaseUrl&&cfg.supabaseKey&&!/INCOLLA/.test(cfg.supabaseUrl+cfg.supabaseKey)){
     SB=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});CAP.db=makeDb();

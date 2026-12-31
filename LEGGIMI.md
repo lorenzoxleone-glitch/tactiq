@@ -169,6 +169,11 @@ progetto; i dettagli sono in `prove/LEGGIMI.md`. Non fanno parte dell'app e non 
 
 ## Cose da sapere
 
+- **Promemoria prima della giornata** (solo app Android): si accendono in **Altro > Promemoria prima della giornata**.
+  Sono notifiche programmate dal telefono stesso, senza server: usano il componente `@capacitor/local-notifications`
+  (in `package.json`), l'icona `assets/res/drawable/ic_stat_tactiq.xml` e la voce `plugins.LocalNotifications` di
+  `capacitor.config.json`. Android può consegnarle fino a un'ora dopo l'orario scelto. Sull'iPhone (web app) non ci sono.
+
 - Il file `SEGRETI-tactiq-NON-CONDIVIDERE.txt` contiene le chiavi di firma dell'app. Conservalo
   in un posto sicuro: senza quelle chiavi i telefoni non accettano gli aggiornamenti.
 - Nel piano gratuito, Supabase può mettere in pausa un progetto rimasto inutilizzato a lungo.

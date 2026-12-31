@@ -25,7 +25,7 @@ Per vedere tutto quello che stampa ogni prova: `node prove/tutte.js --tutto`.
 | `date-funzione.js` | La funzione oraria `tactiq-aggiorna`: date cambiate a mano, e risultato identico a prima quando non ce ne sono |
 | `date-app.js` | Le date cambiate a mano, app e funzione oraria insieme |
 | `stagione-password.js` | Stagione ricavata dalla data o fissata in `config.js`, ripiego sul calendario precedente, password di almeno 8 caratteri |
-| `difetti.js` | Calciatori usciti dal listone, statistiche della stagione scorsa, marcatori con lo stesso cognome, anticipi e recuperi, dati sporchi da backup o server, importazione del backup; Dashboard con i tre riquadri, Modificatore in una pagina, squadra d’esempio, «?» che aprono la guida, formazione Mantra senza buchi evitabili |
+| `difetti.js` | Calciatori usciti dal listone, statistiche della stagione scorsa, marcatori con lo stesso cognome, anticipi e recuperi, dati sporchi da backup o server, importazione del backup; Dashboard con i tre riquadri, Modificatore in una pagina, squadra d’esempio, «?» che aprono la guida, formazione Mantra senza buchi evitabili; promemoria prima della giornata (con un telefono simulato) |
 | `schermate.js` | Rinvii, listone senza statistiche, schermate senza valori rotti |
 
 ## Come funzionano
