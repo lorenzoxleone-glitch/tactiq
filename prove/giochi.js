@@ -1,4 +1,4 @@
-// Prova della sezione «Gioca»: i 22 giochi, la sfida e il calciatore del giorno, i rigori, i record.
+// Prova della sezione «Gioca»: i 20 giochi, la sfida e la sua classifica e il calciatore del giorno, i rigori, i record.
 // Uso: node giochi.js <cartella tactiq> <cartella per i file di prova> <calendario.json> [classic|mantra]
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ROOT = process.argv[2], OUT = process.argv[3], CALF = process.argv[4], MODE_ = process.argv[5] || 'classic';
@@ -6,7 +6,7 @@ const html = fs.readFileSync(path.join(ROOT, 'www/index.html'), 'utf8');
 let src = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
 const tail = 'boot();\n})();';
 if (!src.includes(tail)) throw new Error('coda dello script non trovata');
-src = src.replace(tail, 'globalThis.__T={VIEWS,GAMES,STORIA,GS,dailyPlayer,vfBuild,gday,gpool,allTeams,rigToday,pronKey,pronScore,gStreak,vGioca,vGGiorno,vGVf,vGPron,vGPiu,vGCosta,vGIntruso,vGSquadra,vGRigori,vGNumero,vGOrdine,vGTop5,vGAna,vGContro,vGFinita,vGStoria,vGSchieri,vGPunizione,vGMemory,vGLettere,vGIncroci,vGManca,vGSerpentina,bgNew,bgSolve,bgThemes,spNew,spStep,spSpawn,spSpeed,spGap,SPS,SPZ,LP,GMETA,GDAILY,GICO,GFILT,rigBall,rigGlove,rigCols,teamInfo,surname,gStreak,storiaPick,schieriBuild,route,render,checkUpdate,updBar,D,ui,E,CAP,currentLineup,topXI,vChiGioca,vFormazione,vDashboard,vTattica,vAnalisi,vCalendario,vAdmin,vGuida,vRosa,vCalciatore,dataNotes,confCount,romeOffset,romeParts,openResult,LP,playedRounds,selectedRound,currentRound,rounds,roster,team,EXC,setMode:(m,o)=>{MODE=m;IS_OWNER=o;}};\n})();');
+src = src.replace(tail, 'globalThis.__T={VIEWS,GAMES,STORIA,GS,dailyPlayer,vfBuild,gday,gpool,allTeams,rigToday,pronKey,pronScore,gStreak,vGioca,vGGiorno,vGVf,vGPron,vGPiu,vGCosta,vGIntruso,vGSquadra,vGRigori,vGOrdine,vGTop5,vGContro,vGFinita,vGStoria,vGSchieri,vGPunizione,vGMemory,vGLettere,vGIncroci,vGManca,vGSerpentina,bgNew,bgSolve,bgThemes,boardHtml,boardClean,setSB:x=>{SB=x;},spNew,spStep,spSpawn,spSpeed,spGap,SPS,SPZ,LP,GMETA,GDAILY,GICO,GFILT,rigBall,rigGlove,rigCols,teamInfo,surname,gStreak,storiaPick,schieriBuild,route,render,checkUpdate,updBar,D,ui,E,CAP,currentLineup,topXI,vChiGioca,vFormazione,vDashboard,vTattica,vAnalisi,vCalendario,vAdmin,vGuida,vRosa,vCalciatore,dataNotes,confCount,romeOffset,romeParts,openResult,LP,playedRounds,selectedRound,currentRound,rounds,roster,team,EXC,setMode:(m,o)=>{MODE=m;IS_OWNER=o;}};\n})();');
 
 const elem = () => new Proxy(function () {}, { get: (t, k) => k === 'classList' ? { toggle() {}, add() {}, remove() {} } : k === Symbol.toPrimitive ? () => '' : elem(), set: () => true, apply: () => elem() });
 const store = {}, listeners = {}, els = {};
@@ -57,7 +57,7 @@ let seed = 7; const rr = () => { seed = (seed * 1103515245 + 12345) % 2147483648
 T.D.cal.giornate.forEach(g => g.matches.forEach(m => { if (new Date(m.d).getTime() < day0 - DAY && m.hs == null) { m.hs = Math.floor(rr() * 4); m.as = Math.floor(rr() * 3); } }));
 const giocate = T.D.cal.giornate.reduce((s, g) => s + g.matches.filter(m => m.hs != null).length, 0);
 console.log(`     schermate di gioco: ${V.length}; partite con risultato nella prova: ${giocate}; giornata corrente: ${T.currentRound().n}`);
-ok(V.length === 23, 'la sezione ha 22 giochi più la pagina iniziale');
+ok(V.length === 21 && !V.includes('g-numero') && !V.includes('g-anagramma') && V.includes('g-punizione'), 'la sezione ha 20 giochi più la pagina iniziale: tolti Anagramma e Il numero giusto, Punizione è rimasta');
 
 // 1. Calciatore del giorno (invariato)
 const sec = T.dailyPlayer('2026-12-30'), altri = T.gpool().filter(p => p.id !== sec.id).slice(0, 6);
@@ -155,12 +155,7 @@ setNow(start + 20 * DAY + 10 * 3600e3); T.ui.gm = null; h = T.vGRigori(); ok(T.u
 ok(/Oggi contro (il |la |l’|lo )/.test(strip(T.vGioca())), 'la pagina Gioca dice contro chi si tira oggi');
 setNow(day0);
 
-// 8. Il numero giusto
-T.ui.gm = null; T.ui.view = 'g-numero'; h = T.vGNumero(); let I = T.ui.gm.items;
-ok(I.length === 10 && I.every(q => q.opts.length === 4 && q.opts.includes(String(q.v)) && q.opts.every((o, j) => j === 0 || +o === +q.opts[j - 1] + 1) && +q.opts[0] >= 0) && !bad(h), 'Il numero giusto: dieci domande, quattro numeri vicini, quello vero c’è sempre');
-ok(I.every(q => { const p = q.p; return [p.qa, p.st && p.st.gf, p.st && p.st.ass, p.st && p.st.pv, p.st && p.st.amm].includes(q.v); }), 'il numero vero corrisponde ai dati del calciatore');
-for (let i = 0; i < 10; i++) { const q = I[i]; await act('mc', { v: i === 0 ? q.opts.find(o => o !== String(q.v)) : String(q.v) }); const hh = T.vGNumero(); if (bad(hh) || !noWord(hh)) fail++; await act('next'); }
-ok(T.ui.gm.done && T.ui.gm.score === 9 && T.GS().best.numero === 9, 'nove su dieci, record salvato');
+let I;
 
 // 9. Metti in ordine
 T.ui.gm = null; T.ui.view = 'g-ordine'; h = T.vGOrdine(); I = T.ui.gm.items;
@@ -180,15 +175,6 @@ for (const x of M5.q.list) await act('top5', { id: String(x.id) }); h = T.vGTop5
 T.ui.gm = null; T.vGTop5(); M5 = T.ui.gm; for (const p of players.filter(p => !p.gone && !M5.q.list.some(x => x.id === p.id)).slice(0, 3)) await act('top5', { id: String(p.id) });
 h = T.vGTop5(); ok(M5.done && M5.score === 0 && M5.q.list.every(x => h.includes(x.n)) && (h.match(/<div class="gbtn no"/g) || []).length === 5 && (h.match(/<span class="gbtn no"/g) || []).length === 3, 'tre errori: partita finita, la classifica viene svelata e i tre nomi sbagliati restano in rosso');
 
-// 11. Anagramma
-T.ui.gm = null; T.ui.view = 'g-anagramma'; h = T.vGAna(); I = T.ui.gm.items;
-ok(I.length === 8 && I.every(q => q.tiles.slice().sort().join('') === q.w.split('').sort().join('') && q.tiles.join('') !== q.w && q.w.length >= 5) && !I.some(q => h.includes('>' + q.w + '<')) && !bad(h), 'Anagramma: otto cognomi, lettere mescolate e mai già in ordine');
-const scrivi = async (q, giusto) => { const used = new Set(); const w = giusto ? q.w : q.w.split('').reverse().join(''); for (const ch of w) { const j = q.tiles.findIndex((t, k) => t === ch && !used.has(k)); used.add(j); await act('ana-l', { j: String(j) }); } };
-await scrivi(I[0], true); ok(T.ui.gm.ans === 'ok' && T.ui.gm.score === 2 && /aslots ok/.test(T.vGAna()), 'cognome giusto: caselle verdi, 2 punti'); await act('next');
-await act('ana-hint'); ok(T.vGAna().includes(I[1].p.t), 'l’indizio mostra la squadra'); await scrivi(I[1], true); ok(T.ui.gm.score === 3, 'con l’indizio vale 1 punto'); await act('next');
-if (I[2].w !== I[2].w.split('').reverse().join('')) { await scrivi(I[2], false); ok(T.ui.gm.bad && !T.ui.gm.ans && /aslots no/.test(T.vGAna()), 'cognome sbagliato: caselle rosse, si può riprovare'); await act('ana-del'); ok(T.ui.gm.pick.length === 0, 'e le caselle si svuotano'); }
-await act('ana-skip'); h = T.vGAna(); ok(T.ui.gm.ans === 'no' && I[2].w.split('').every(ch => h.includes('<span>' + ch + '</span>')), '«Non lo so» mostra la risposta'); await act('next');
-for (let i = 3; i < 8; i++) { await scrivi(I[i], true); await act('next'); } ok(T.ui.gm.done && T.ui.gm.score === 13 && T.GS().best.ana === 13 && /13\/16/.test(T.vGAna()), 'fine partita: 13 su 16');
 
 // 12. Contro chi gioca? / Com'è finita?
 T.ui.gm = null; T.ui.view = 'g-contro'; h = T.vGContro(); I = T.ui.gm.items;
@@ -242,8 +228,8 @@ T.D.listone = { players: players.map(p => Object.assign({}, p, { st: { pv: 0 } }
 let rotti = V.filter(v => { T.ui.gm = null; T.ui.view = v; try { return bad(T.VIEWS[v]()); } catch (e) { console.log(v, e.message); return true; } });
 ok(rotti.length === 0, 'a inizio stagione (nessuna presenza, nessun risultato) tutte le schermate si aprono' + (rotti.length ? ': ' + rotti : ''));
 const inizio = T.vfBuild('2027-08-20'); ok(inizio.length === 10, 'la sfida del giorno trova dieci domande anche a inizio stagione');
-T.ui.gm = null; T.vGNumero(); const nN = T.ui.gm.items.length; T.ui.gm = null; T.vGOrdine(); const nO = T.ui.gm.items.length; T.ui.gm = null; T.vGIntruso(); const nI = T.ui.gm.items.length; T.ui.gm = null; T.vGTop5(); const nT = !!T.ui.gm.q;
-ok(nN === 10 && nO === 8 && nI === 10 && nT, 'numero giusto, ordine, intruso e primi cinque funzionano con le sole quotazioni');
+T.ui.gm = null; T.vGOrdine(); const nO = T.ui.gm.items.length; T.ui.gm = null; T.vGIntruso(); const nI = T.ui.gm.items.length; T.ui.gm = null; T.vGTop5(); const nT = !!T.ui.gm.q;
+ok(nO === 8 && nI === 10 && nT, 'ordine, intruso e primi cinque funzionano con le sole quotazioni');
 T.ui.gm = null; ok(/abbastanza partite giocate/.test(T.vGFinita()), '«Com’è finita?» spiega che servono partite giocate');
 T.D.listone = { players: [], updatedAt: 'vuoto', src: {} }; T.EXC.clear();
 rotti = V.filter(v => { T.ui.gm = null; T.ui.view = v; try { return bad(T.VIEWS[v]()); } catch (e) { console.log(v, e.message); return true; } });
@@ -254,14 +240,14 @@ T.D.listone = salvaL; T.D.cal = salvaC; T.EXC.clear();
 T.ui.gm = null; T.ui.view = 'gioca'; T.ui.gf = ''; h = T.vGioca();
 const tess = x => x.match(/<a class="gtile[\s\S]*?<\/a>/g) || [];
 let ts = tess(h); const ids = V.filter(v => v !== 'gioca');
-ok(ts.length === 22 && ids.every(id => ts.filter(t => t.includes('href="#' + id + '"')).length === 1) && !/<h2|<h3/.test(h), 'i 22 giochi stanno in un’unica griglia, senza gruppi separati');
+ok(ts.length === 20 && ids.every(id => ts.filter(t => t.includes('href="#' + id + '"')).length === 1) && !/<h2|<h3/.test(h), 'i 20 giochi stanno in un’unica griglia, senza gruppi separati');
 ok(ts.every(t => /<svg class="gico"[^>]*>.{40,}<\/svg>/.test(t) && /<span class="gtag">[^<]{3,}<\/span>/.test(t)) && ids.every(id => T.GMETA[id] && T.GICO[T.GMETA[id][0]] && /^[qpa]$/.test(T.GMETA[id][2])), 'ogni tessera ha il suo disegno e l’etichetta con il tipo di gioco');
-ok(new Set(ids.map(id => T.GICO[T.GMETA[id][0]])).size === 22, 'i 22 disegni sono tutti diversi');
+ok(new Set(ids.map(id => T.GICO[T.GMETA[id][0]])).size === 20, 'i 20 disegni sono tutti diversi');
 ok(ts.slice(0, 4).every(t => /Ogni giorno/.test(t) && / day/.test(t)) && ts.slice(4).every(t => !/Ogni giorno/.test(t)) && T.GDAILY.length === 4, 'i quattro giochi del giorno sono in cima e si riconoscono');
 ok(/Record: 7 mosse/.test(h) && /Giro: \d+ su 20/.test(h), 'le tessere mostrano record e avanzamento');
 { const n = {}; for (const f of T.GFILT) { await act('filt', { v: f[0] }); const x = T.vGioca(); n[f[0]] = tess(x).length; if ((x.match(/aria-pressed="true"/g) || []).length !== 1) n.err = 1; }
-  ok(!n.err && n[''] === 22 && n.g === 4 && n.q > 0 && n.p > 0 && n.a > 0 && n.q + n.p + n.a === 22, 'i filtri mostrano: tutti 22, ogni giorno ' + n.g + ', quiz ' + n.q + ', parole e nomi ' + n.p + ', abilità ' + n.a);
-  await act('filt', { v: 'boh' }); ok(tess(T.vGioca()).length === 22, 'un filtro sconosciuto mostra tutto'); await act('filt', { v: '' }); }
+  ok(!n.err && n[''] === 20 && n.g === 4 && n.q > 0 && n.p > 0 && n.a > 0 && n.q + n.p + n.a === 20, 'i filtri mostrano: tutti 20, ogni giorno ' + n.g + ', quiz ' + n.q + ', parole e nomi ' + n.p + ', abilità ' + n.a);
+  await act('filt', { v: 'boh' }); ok(tess(T.vGioca()).length === 20, 'un filtro sconosciuto mostra tutto'); await act('filt', { v: '' }); }
 
 // 20. Lettera per lettera
 T.ui.gm = null; T.ui.view = 'g-lettere'; h = T.vGLettere(); const MLt = T.ui.gm;
@@ -441,6 +427,33 @@ T.ui.gm = null; T.ui.view = 'gioca';
   tag = 'v1.0.10'; t0 += 4 * 3600e3; setNow(t0); await T.checkUpdate(); ok(T.ui.update.tag === 'v1.0.10' && wrap.hidden === false && /1\.0\.10/.test(body.innerHTML), 'con una versione ancora più nuova la scheda torna una volta');
   tag = 'v1.0.7'; T.ui.update = null; wrap.hidden = true; t0 += 4 * 3600e3; setNow(t0); await T.checkUpdate(); T.render(); ok(!T.ui.update && !/updbar/.test(app.innerHTML), 'con l’app già aggiornata nessun avviso');
   delete els['#app']; delete els['#sheetWrap']; delete els['#sheetBody']; delete ctx.Capacitor; ctx.TACTIQ_VERSION = undefined; T.ui.update = null; T.ui.view = 'gioca'; ctx.location.hash = ''; T.setMode('loading', false); setNow(day0); }
+
+// 26. Classifica della Sfida del giorno
+{ const oggi = T.gday(), S = T.GS(), vf0 = S.vf, chiamate = []; let tabella = [], manca = false, rotto = false;
+  const SB = { rpc: (nome, arg) => { chiamate.push([nome, arg]); if (rotto) return Promise.reject(new Error('rete')); if (manca) return Promise.resolve({ data: null, error: { code: 'PGRST202', message: 'Could not find the function' } });
+      if (nome === 'tactiq_score_put') { if (!tabella.some(r => r.me)) tabella.push({ nick: arg.p_nick, score: arg.p_score, me: true }); return Promise.resolve({ data: 'ok', error: null }); }
+      if (nome === 'tactiq_score_del') { tabella = tabella.filter(r => !r.me); return Promise.resolve({ data: 'ok', error: null }); }
+      const t = tabella.slice().sort((a, b) => b.score - a.score); return Promise.resolve({ data: { today: t, week: t.map(r => ({ nick: r.nick, total: r.score + (r.me ? 0 : 12), days: r.me ? 1 : 3, me: r.me })) }, error: null }); } };
+  const giro = () => wait(20), pagina = () => { T.ui.gm = null; T.ui.view = 'g-vf'; return T.vGVf(); };
+  S.vf = { d: oggi, score: 7, n: 10 }; T.ui.board = null; T.ui.bOff = false;
+  ok(!/Classifica/.test(pagina()) && chiamate.length === 0, 'senza collegamento al server la classifica non compare e non parte nessuna richiesta');
+  T.setMode('db', false); T.setSB(SB); tabella = [{ nick: 'Marco', score: 9 }, { nick: '<b>Luca</b>', score: 7 }, { nick: 'Anna', score: 4 }];
+  h = pagina(); await giro(); await giro(); h = pagina();
+  const put = chiamate.find(c => c[0] === 'tactiq_score_put');
+  ok(put && put[1].p_day === oggi && put[1].p_score === 7 && put[1].p_nick === 'Prova' && S.vf.sent === 1, 'finita la sfida il punteggio parte una volta sola: giorno, 7 punti e nome allenatore');
+  const righe = [...h.matchAll(/<li class="(me)?"><span class="pos">(\d+)<\/span><span class="nm">([^<]*)/g)].map(m => m[2] + ' ' + m[3].trim() + (m[1] ? ' *' : ''));
+  ok(/Classifica di oggi/.test(h) && righe.slice(0, 4).join('|') === '1 Marco|2 bLuca/b|3 Prova *|4 Anna' && !/<b>Luca/.test(h) && !bad(h), 'classifica di oggi in ordine di punti, con la tua riga evidenziata e i nomi ripuliti: ' + righe.slice(0, 4).join(', '));
+  ok(/Ultimi 7 giorni/.test(h) && /in 3 sfide/.test(h) && /in 1 sfida</.test(h), 'sotto c’è la classifica degli ultimi sette giorni');
+  const n0 = chiamate.length; pagina(); pagina(); await giro(); ok(chiamate.length === n0, 'riaprendo la pagina non si rimanda il punteggio e la classifica non viene richiesta di continuo');
+  await act('board-off'); await giro(); h = pagina(); ok(S.noBoard === true && !S.vf.sent && chiamate.some(c => c[0] === 'tactiq_score_del') && !/class="me"/.test(h) && /Torna in classifica/.test(h), '«Non voglio comparire» cancella i propri punteggi e toglie la riga');
+  const n1 = chiamate.filter(c => c[0] === 'tactiq_score_put').length; pagina(); await giro(); ok(chiamate.filter(c => c[0] === 'tactiq_score_put').length === n1, 'e da quel momento non si manda più nulla');
+  await act('board-on'); await giro(); await giro(); h = pagina(); ok(!S.noBoard && S.vf.sent === 1 && /class="me"/.test(h), '«Torna in classifica» rimanda il punteggio di oggi');
+  S.vf = { d: oggi, score: 3, n: 4 }; T.ui.board = null; const n2 = chiamate.length; h = pagina(); await giro(); ok(!chiamate.slice(n2).some(c => c[0] === 'tactiq_score_put') && !/Classifica di oggi/.test(h), 'a sfida non finita non si manda niente e la classifica non si vede');
+  S.vf = { d: oggi, score: 6, n: 10 }; T.ui.board = null; manca = true; h = pagina(); await giro(); await giro(); h = pagina(); const n3 = chiamate.length; pagina(); await giro();
+  ok(T.ui.bOff === true && !/Classifica/.test(h) && chiamate.length === n3 && !bad(h), 'se sul server la classifica non è attiva, la pagina resta com’era e non si insiste');
+  T.ui.bOff = false; manca = false; rotto = true; T.ui.board = null; h = pagina(); await giro(); await giro(); h = pagina(); ok(/Classifica non disponibile in questo momento/.test(h) && !S.vf.sent && !bad(h), 'se cade la rete si legge un avviso breve, e il punteggio resta da mandare');
+  const c = T.boardClean({ today: [{ nick: 'x'.repeat(60), score: 99, me: 'sì' }, null, 'a'], week: 'boh' }); ok(c.today.length === 1 && c.today[0].nick.length === 24 && c.today[0].score === 10 && c.today[0].me === false && c.week.length === 0 && T.boardClean(null).today.length === 0, 'una risposta malformata del server non rompe la pagina');
+  T.setSB(null); T.setMode('loading', false); T.ui.board = null; T.ui.bOff = false; S.vf = vf0; delete S.noBoard; T.ui.gm = null; T.ui.view = 'gioca'; }
 
 // 18. Tempo scaduto in «Di che squadra è?»
 T.ui.gm = null; T.ui.view = 'g-squadra'; T.vGSquadra(); const Mt = T.ui.gm; setNow(Date.now());

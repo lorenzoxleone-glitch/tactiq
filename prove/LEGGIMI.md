@@ -18,14 +18,14 @@ Per vedere tutto quello che stampa ogni prova: `node prove/tutte.js --tutto`.
 
 | File | Cosa prova |
 | --- | --- |
-| `giochi.js` | La sezione «Gioca»: i 22 giochi (tra cui Incroci e Serpentina), calciatore e sfida del giorno, rigori, record, avviso di nuova versione |
+| `giochi.js` | La sezione «Gioca»: i 20 giochi (tra cui Incroci e Serpentina), calciatore e sfida del giorno con la classifica, rigori, record, avviso di nuova versione |
 | `novita.js` | «Chi gioca», avvisi sui dati vecchi, modifica di data, ora e risultato delle partite |
 | `indisponibili.js` | Caricamento degli indisponibili da Excel, CSV ed elenco incollato |
 | `dati.js` | Salvataggi con un Supabase finto e più dispositivi sullo stesso account |
 | `date-funzione.js` | La funzione oraria `tactiq-aggiorna`: date cambiate a mano, e risultato identico a prima quando non ce ne sono |
 | `date-app.js` | Le date cambiate a mano, app e funzione oraria insieme |
 | `stagione-password.js` | Stagione ricavata dalla data o fissata in `config.js`, ripiego sul calendario precedente, password di almeno 8 caratteri |
-| `difetti.js` | Calciatori usciti dal listone, statistiche della stagione scorsa, marcatori con lo stesso cognome, anticipi e recuperi, dati sporchi da backup o server, importazione del backup |
+| `difetti.js` | Calciatori usciti dal listone, statistiche della stagione scorsa, marcatori con lo stesso cognome, anticipi e recuperi, dati sporchi da backup o server, importazione del backup; Dashboard con i tre riquadri, Modificatore in una pagina, squadra d’esempio, «?» che aprono la guida, formazione Mantra senza buchi evitabili |
 | `schermate.js` | Rinvii, listone senza statistiche, schermate senza valori rotti |
 
 ## Come funzionano

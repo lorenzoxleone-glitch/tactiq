@@ -144,6 +144,7 @@ il progetto Supabase andasse ricreato da zero:
   programma orario) e, solo se serve, `SEASON` (l'anno in cui comincia il campionato).
 - `supabase/05-statistiche-utenti.sql`: la funzione dietro a "Statistiche utenti" dell'Area amministratore.
   Si esegue nel SQL Editor come gli altri file.
+- `supabase/07-classifica.sql`: la classifica della Sfida del giorno (nome allenatore e punteggio). Va eseguito una volta nel SQL Editor; finché non lo è, la classifica nell'app semplicemente non compare.
 
 Date cambiate a mano: l'aggiornamento orario prende data e ora di ogni partita dalla fonte ufficiale, ma
 rispetta quelle che l'amministratore cambia dal Calendario. Restano finché la fonte ufficiale non cambia la

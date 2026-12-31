@@ -1,4 +1,4 @@
-// Prova dei difetti corretti nel resto dell’app: calciatori usciti dal listone, statistiche vecchie, marcatori omonimi,
+// Prova dei difetti corretti e delle modifiche al resto dell’app (Dashboard, Modificatore, squadra d’esempio, aiuto, formazione): calciatori usciti dal listone, statistiche vecchie, marcatori omonimi,
 // anticipi e recuperi, dati sporchi, importazione del backup, giornata della Dashboard.
 // Uso: node difetti.js <cartella tactiq> <cartella per i file di prova> <calendario.json> [classic|mantra]
 const fs = require('fs'), vm = require('vm'), path = require('path');
@@ -7,7 +7,7 @@ const html = fs.readFileSync(path.join(ROOT, 'www/index.html'), 'utf8');
 let src = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
 const tail = 'boot();\n})();';
 if (!src.includes(tail)) throw new Error('coda dello script non trovata');
-src = src.replace(tail, 'globalThis.__T={D,ui,E,CAP,currentLineup,topXI,vChiGioca,vFormazione,vDashboard,vTattica,vAnalisi,vCalendario,vAdmin,vGuida,vRosa,vCalciatore,dataNotes,confCount,romeOffset,romeParts,openResult,LP,playedRounds,selectedRound,currentRound,rounds,roster,team,EXC,pl,renderRList,canField,liveSc,isLate,firstMatch,coreMatches,kick,fixTeams,deepClean,safeId,doImport,route,resetMarc:()=>{MARC=null;},setMode:(m,o)=>{MODE=m;IS_OWNER=o;}};\n})();');
+src = src.replace(tail, 'globalThis.__T={D,ui,E,CAP,currentLineup,topXI,vChiGioca,vFormazione,vDashboard,vTattica,vAnalisi,vCalendario,vAdmin,vGuida,vRosa,vCalciatore,dataNotes,confCount,romeOffset,romeParts,openResult,LP,playedRounds,selectedRound,currentRound,rounds,roster,team,EXC,pl,renderRList,vModificatore,vAltro,vAggiungi,vStatistiche,demoRoster,buildLineup,moduleDef,modules,slotEligible,untilTxt,VIEWS,TABOF,MROLES,canField,liveSc,isLate,firstMatch,coreMatches,kick,fixTeams,deepClean,safeId,doImport,route,resetMarc:()=>{MARC=null;},setMode:(m,o)=>{MODE=m;IS_OWNER=o;}};\n})();');
 
 const elem = () => new Proxy(function () {}, { get: (t, k) => k === 'classList' ? { toggle() {}, add() {}, remove() {} } : k === Symbol.toPrimitive ? () => '' : elem(), set: () => true, apply: () => elem() });
 const store = {}, listeners = {}, els = {};
@@ -45,7 +45,7 @@ const g17 = new Date('2026-12-30T10:00:00+01:00').getTime();
 
 
 (async () => {
-setNow(g17); T.EXC.clear();
+setNow(g17); T.EXC.clear(); const docs0mod = tm().league.mod.on;
 const g = T.selectedRound(); ok(g && g.n === 17, `giornata selezionata ${g && g.n} (attesa 17)`);
 
 // ---------- 1. Calciatori usciti dal listone ----------
@@ -122,6 +122,68 @@ if (lau && jo) {
   ok(T.ui.view === 'dashboard' && T.ui.giornata == null, 'tornando alla Dashboard la giornata scelta altrove viene azzerata');
   T.ui.giornata = 5; ctx.location.hash = '#tattica'; T.route(); ok(T.ui.giornata === 5, 'passando da una sezione all’altra la giornata scelta resta');
   T.ui.giornata = null; T.setMode('loading', false); }
+
+// ---------- 8. Dashboard: le tre risposte in alto ----------
+{ setNow(g17); T.EXC.clear(); T.ui.view = 'dashboard'; let h = T.vDashboard(); const d3 = (h.match(/<div class="d3">[\s\S]*?<\/div>/) || [''])[0], card = [...d3.matchAll(/<a href="#([a-z-]+)" class="([a-z]*)"><span class="l">([^<]*)<\/span><b>([^<]*)<\/b><span class="s">([^<]*)<\/span><\/a>/g)];
+  ok(card.length === 3 && card[0][3] === 'Giornata 17' && card[1][3] === 'Formazione' && card[2][3] === 'Controlla' && h.indexOf('class="d3"') < h.indexOf('<h2>') && !/undefined|NaN/.test(h), 'in cima alla Dashboard ci sono tre riquadri: giornata, formazione, calciatori da controllare');
+  ok(/^tra \d+ (giorn|or|minut)/.test(card[0][4]) && card[1][4] === 'Da confermare' && card[1][2] === 'warn', 'dicono quanto manca («' + card[0][4] + '») e che la formazione è ancora da confermare');
+  const now = g17; ok(T.untilTxt(now + 3 * 864e5 + 5000) === 'tra 3 giorni' && T.untilTxt(now + 29 * 3600e3 + 5000) === 'tra 1 giorno e 5 ore' && T.untilTxt(now + 24 * 3600e3 + 5000) === 'tra 1 giorno' && T.untilTxt(now + 3600e3 + 5000) === 'tra 1 ora' && T.untilTxt(now + 5 * 3600e3 + 5000) === 'tra 5 ore' && T.untilTxt(now + 20 * 60000 + 5000) === 'tra 20 minuti' && T.untilTxt(now + 30000) === 'tra 1 minuto' && T.untilTxt(now - 5) === '', 'il tempo che manca è scritto in parole, dai giorni ai minuti');
+  const L = T.currentLineup(); tm().lineups = [{ g: 17, ids: L.assign.map(p => p.id), bench: [], predicted: L.total, key: L.key }]; h = T.vDashboard();
+  ok(/<span class="l">Formazione<\/span><b>Confermata<\/b>/.test(h) && /class="ok"><span class="l">Formazione/.test(h), 'a formazione confermata il riquadro diventa verde'); tm().lineups = [];
+  const e0 = tm().roster[0], st0 = e0.status; e0.status = 'infortunato'; T.EXC.clear(); h = T.vDashboard(); ok(/<span class="l">Controlla<\/span><b>[1-9]\d* calciator/.test(h), 'un infortunato fa salire il conto dei calciatori da controllare'); e0.status = st0; T.EXC.clear();
+  ok(h.indexOf('La tua rosa') > h.indexOf('Formazione consigliata') && h.indexOf('Da tenere d’occhio') < h.indexOf('La tua rosa'), 'le cose da fare stanno sopra, il riepilogo della rosa in fondo'); }
+
+// ---------- 9. Modificatore e simulazione in una pagina ----------
+{ const mod0 = JSON.stringify(tm().league.mod); tm().league.mod.on = true; T.ui.gk = ''; T.ui.dv = ['', '', '', '', '']; T.ui.view = 'tattica'; let h = T.vTattica();
+  ok(/href="#modificatore"/.test(h) && !/href="#simulazione"/.test(h) && /<h1>Centro Tattico</.test(h) && !/Tattico AI/.test(h), 'nel Centro Tattico (senza più «AI» nel nome) c’è una sola voce per il modificatore');
+  T.ui.view = 'modificatore'; h = T.vModificatore(); ok(/Regole della tua lega/.test(h) && /Proiezione sulla formazione consigliata/.test(h) && /Calcola con i voti veri/.test(h) && /id="gk"/.test(h) && (h.match(/data-dv="/g) || []).length === 5 && /data-act="sim-fill"/.test(h) && !/undefined|NaN/.test(h), 'la pagina unica ha regole, proiezione e calcolo con i voti veri');
+  ok(T.VIEWS.simulazione === T.VIEWS.modificatore, 'il vecchio indirizzo della simulazione apre la stessa pagina');
+  await click('sim-fill'); ok(/\d/.test(T.ui.gk) && T.ui.dv.filter(v => /\d/.test(v)).length >= 3, '«Usa le medie della formazione» riempie i voti');
+  tm().league.mod.on = false; h = T.vTattica(); ok(!/modificatore/i.test(h.replace(/Stime calcolate[^<]*/, '')), 'se la lega non usa il modificatore, la voce non compare'); ok(/non è previsto nella tua lega/.test(T.vModificatore()) && !/id="gk"/.test(T.vModificatore()), 'e la pagina, se aperta, lo dice');
+  tm().league.mod = JSON.parse(mod0); T.ui.gk = ''; T.ui.dv = ['', '', '', '', '']; }
+
+// ---------- 10. Altro, calendario, aiuto dentro le schermate ----------
+{ let h = T.vAltro(); ok(!/href="#calendario"/.test(h) && /href="#guida"/.test(h), 'in Altro il calendario non c’è più');
+  ok(/href="#calendario"/.test(T.vStatistiche()) && T.TABOF.calendario === 'statistiche' && /href="#statistiche"/.test(T.vCalendario()), 'resta in Statistiche, e da lì si torna indietro');
+  const titoli = new Set([...T.vGuida().matchAll(/<details data-gs="([^"]*)"/g)].map(m => m[1])), viste = ['chigioca', 'formazione', 'analisi', 'confronto', 'modificatore', 'rosa', 'mercato', 'statistiche', 'calendario', 'indisponibili', 'tattica'], chiesti = [];
+  tm().league.mod.on = true; for (const v of viste) { T.ui.view = v; const m = /class="hq" data-act="help" data-t="([^"]*)"/.exec(T.VIEWS[v]()); chiesti.push(m ? m[1] : 'MANCA:' + v); } tm().league.mod.on = docs0mod;
+  ok(chiesti.every(x => titoli.has(x)), 'undici schermate hanno il «?» e ognuno porta a un argomento che nella guida esiste davvero' + (chiesti.every(x => titoli.has(x)) ? '' : ': ' + chiesti.filter(x => !titoli.has(x))));
+  T.setMode('db', false); T.ui.view = 'formazione'; ctx.location.hash = '#formazione'; await click('help', { t: 'La formazione consigliata' }); ctx.location.hash = '#guida'; T.route(); h = T.vGuida();
+  ok(T.ui.view === 'guida' && /<details data-gs="La formazione consigliata" open>/.test(h) && (h.match(/<details [^>]*open/g) || []).length <= 2 && /href="#formazione">‹ Torna indietro/.test(h), 'il «?» della Formazione apre la guida su quell’argomento, con il tasto per tornare alla Formazione');
+  ctx.location.hash = '#altro'; T.route(); ctx.location.hash = '#guida'; T.route(); h = T.vGuida(); ok(!/data-gs="La formazione consigliata" open/.test(h) && /href="#altro">‹ Altro/.test(h), 'aperta da Altro, la guida è quella di sempre');
+  ctx.location.hash = ''; T.setMode('loading', false); T.ui.view = 'dashboard'; }
+
+// ---------- 11. Squadra d’esempio ----------
+{ const teams0 = JSON.stringify(T.D.teams); T.ui.view = 'aggiungi'; let h = T.vAggiungi(); ok(/data-act="demo-team"/.test(h), 'tra i modi di cominciare c’è «Prova con una squadra d’esempio»');
+  const pick = T.demoRoster(500), per = r => pick.filter(p => p.r === r).length, costo = pick.reduce((a, p) => a + (p.qa || 0), 0), top = players.filter(p => p.r === 'A').sort((a, b) => b.qa - a.qa)[0];
+  ok(pick.length === 25 && per('P') === 3 && per('D') === 8 && per('C') === 8 && per('A') === 6 && new Set(pick.map(p => p.id)).size === 25 && costo <= 450 && !pick.includes(top), 'la rosa d’esempio: 3 portieri, 8 difensori, 8 centrocampisti, 6 attaccanti, ' + costo + ' crediti, senza il più caro del listone');
+  await click('demo-team'); const d = T.D.teams.list[T.D.teams.list.length - 1];
+  ok(T.D.teams.list.length === 2 && d.demo === true && T.D.teams.active === d.id && d.roster.length === 25 && d.roster.every(e => e.n && e.t && e.r && e.price >= 1), 'toccandolo nasce una seconda squadra, già attiva, con 25 calciatori e i loro prezzi');
+  T.EXC.clear(); T.ui.view = 'dashboard'; h = T.vDashboard(); const L = T.currentLineup(); ok(/squadra d’esempio/.test(h) && /href="#aggiungi">Aggiungi la mia squadra/.test(h) && L && L.missing === 0 && !/undefined|NaN/.test(h), 'la Dashboard dice che è una squadra d’esempio e la formazione consigliata è completa');
+  T.ui.view = 'aggiungi'; ok(!/data-act="demo-team"/.test(T.vAggiungi()), 'una volta creata, non se ne propone una seconda');
+  const F = T.fixTeams(JSON.parse(JSON.stringify(T.D.teams))); ok(F.list[1].demo === true && F.list[1].roster.length === 25, 'la squadra d’esempio resta tale anche dopo un salvataggio e una rilettura');
+  T.D.teams = JSON.parse(teams0); T.EXC.clear(); }
+
+// ---------- 12. Formazione: nessun buco evitabile ----------
+{ const mode0 = tm().league.mode; tm().league.mode = 'mantra'; T.EXC.clear(); const R = () => Math.random(), moduli = T.modules(); let casi = 0, sbagliati = 0, salvati = 0, incompleti = 0;
+  const massimo = (def, pool) => { const di = new Map(); const prova = (i, visti) => { for (const p of pool) { if (visti.has(p.id) || !T.slotEligible(p, def.slots[i])) continue; visti.add(p.id); if (!di.has(p.id) || prova(di.get(p.id), visti)) { di.set(p.id, i); return true; } } return false; }; let n = 0; def.slots.forEach((x, i) => { if (prova(i, new Set())) n++; }); return n; };
+  const vecchio = (def, pool) => { const usati = new Set(), cn = def.slots.map(x => pool.filter(p => T.slotEligible(p, x)).length); let n = 0; for (const i of def.slots.map((x, j) => j).sort((a, b) => cn[a] - cn[b])) { let best = null; for (const p of pool) { if (usati.has(p.id) || !T.slotEligible(p, def.slots[i])) continue; if (!best || p.v > best.v) best = p; } if (best) { usati.add(best.id); n++; } } return n; };
+  for (let k = 0; k < 400; k++) { const def = T.moduleDef(moduli[k % moduli.length]), pool = [];
+    /* undici calciatori costruiti perché una formazione completa esista, più qualche doppione scomodo con più ruoli */
+    def.slots.forEach((sl, i) => pool.push({ id: 'm' + k + '-' + i, n: 'Prova ' + i, t: 'Inter', r: i === 0 ? 'P' : 'C', rm: [sl[Math.floor(R() * sl.length)]], status: 'auto', qa: 1, v: R() }));
+    for (let j = 0; j < 3; j++) { const a = def.slots[1 + Math.floor(R() * 10)], b = def.slots[1 + Math.floor(R() * 10)]; pool.push({ id: 'x' + k + '-' + j, n: 'Jolly ' + j, t: 'Roma', r: 'C', rm: [...new Set([a[Math.floor(R() * a.length)], b[Math.floor(R() * b.length)]])], status: 'auto', qa: 1, v: 1 + R() }); }
+    /* si toglie qualcuno, così a volte la formazione completa non esiste davvero */
+    const usa = pool.filter(() => R() < .93), max = massimo(def, usa), L = T.buildLineup(moduli[k % moduli.length], null, usa, p => p.v); casi++;
+    if (11 - L.missing !== max || new Set(L.assign.filter(Boolean).map(p => p.id)).size !== 11 - L.missing || !L.assign.every((p, i) => !p || T.slotEligible(p, def.slots[i]))) sbagliati++;
+    if (vecchio(def, usa) < max) salvati++; if (max < 11) incompleti++; }
+  ok(sbagliati === 0, casi + ' rose Mantra di prova: la formazione riempie sempre tutti i posti che è possibile riempire, ognuno con un calciatore adatto e nessuno usato due volte');
+  ok(salvati > 0 && incompleti > 0, 'in ' + salvati + ' di questi casi il metodo di prima lasciava un buco evitabile; in ' + incompleti + ' il buco c’è davvero e resta segnalato');
+  { const def = T.moduleDef(moduli[0]), pool = def.slots.map((sl, i) => ({ id: 'f' + i, n: 'Fisso ' + i, t: 'Inter', r: i === 0 ? 'P' : 'C', rm: sl.slice(), status: 'auto', qa: 1, v: i })); const scelto = pool.find(p => T.slotEligible(p, def.slots[3])), L = T.buildLineup(moduli[0], { 3: scelto.id }, pool, p => p.v);
+    ok(L.assign[3] === scelto && L.missing === 0, 'un calciatore messo a mano in un posto non viene spostato'); }
+  tm().league.mode = mode0; T.EXC.clear(); }
+
+// ---------- 13. Conteggio della rosa ----------
+{ tm().roster.push({ pid: 'senza-nome', price: 1 }); T.ui.view = 'rosa'; const h = T.vRosa(); ok(new RegExp('<p class="muted">' + (tm().roster.length - 1) + ' di ').test(h) && h.includes('>Tutti ' + (tm().roster.length - 1) + '<'), 'in Rosa il conto in alto è quello dei calciatori che si vedono davvero'); tm().roster.pop(); T.ui.view = 'dashboard'; }
 
 console.log(fail ? `\n${fail} CONTROLLI FALLITI` : '\nTutti i controlli superati');
 process.exit(fail ? 1 : 0);

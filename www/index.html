@@ -105,6 +105,23 @@ p{margin:6px 0}
 .fill{height:100%;border-radius:6px;background:var(--accent)}
 .fill.P{background:var(--r-p)}.fill.D{background:var(--r-d)}.fill.C{background:var(--r-c)}.fill.A{background:var(--r-a)}
 .rbar .n{text-align:right;font:700 15px var(--f-d)}
+.d3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}
+.d3 a{display:flex;flex-direction:column;gap:3px;padding:11px 10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);text-decoration:none;min-height:86px}
+.d3 .l{font:700 11px var(--f-b);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.d3 b{font:800 17px/1.15 var(--f-d);overflow-wrap:anywhere}
+.d3 .s{font:500 12px/1.25 var(--f-b);color:var(--muted)}
+.d3 a.ok{border-color:var(--accent)}.d3 a.ok b{color:var(--accent)}
+.d3 a.warn{border-color:var(--warn)}
+.brd{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.brd li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 8px;border-radius:10px;font:600 15px var(--f-b)}
+.brd li.me{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.brd .pos{color:var(--muted);font-weight:700;text-align:center}
+.brd .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brd b{font:800 16px var(--f-d)}
+.brd small{font:500 12px var(--f-b);color:var(--muted)}
+.linkb{appearance:none;border:0;background:none;padding:0;color:var(--accent);font:inherit;text-decoration:underline;cursor:pointer}
+details[data-gs]{scroll-margin-top:84px}
+.hq{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--muted);width:32px;height:32px;border-radius:50%;font:700 16px/1 var(--f-b);font-style:normal;vertical-align:middle;margin-left:8px;cursor:pointer;padding:0}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .kpi{background:var(--surface-2);border-radius:12px;padding:10px}
 .kpi b{display:block;font:800 26px var(--f-d)}
@@ -743,9 +760,16 @@ function buildLineup(key,ov,pool,val){
   const def=moduleDef(key),avail=(pool||roster()).filter(p=>canField(p));
   const used=new Set(),assign=new Array(def.slots.length).fill(null);
   if(ov){for(const i in ov){const p=avail.find(x=>x.id===ov[i]);const k=+i;if(p&&k<def.slots.length&&slotEligible(p,def.slots[k])&&!used.has(p.id)){assign[k]=p;used.add(p.id);}}}
+  const locked=new Set(assign.map((p,i)=>p?i:-1));
   const cn=def.slots.map(s=>avail.filter(p=>slotEligible(p,s)).length);
   const order=def.slots.map((s,i)=>i).filter(i=>!assign[i]).sort((a,b)=>cn[a]-cn[b]);
   for(const i of order){let best=null,bv=-1;for(const p of avail){if(used.has(p.id)||!slotEligible(p,def.slots[i]))continue;const v=val(p);if(v>bv){bv=v;best=p;}}if(best){assign[i]=best;used.add(best.id);}}
+  /* Chi può giocare in più posti può averne occupato uno che serviva a un altro: per ogni buco si cerca una catena di spostamenti
+     che lo riempia senza toccare i posti scelti a mano. */
+  if(assign.some(x=>!x)){const seat=new Map();assign.forEach((p,i)=>{if(p)seat.set(p.id,i);});
+    const fill=(i,seen)=>{for(const p of avail.filter(x=>slotEligible(x,def.slots[i])).sort((a,b)=>val(b)-val(a))){if(seen.has(p.id))continue;seen.add(p.id);const j=seat.get(p.id);
+        if(j==null||(!locked.has(j)&&fill(j,seen))){assign[i]=p;seat.set(p.id,i);used.add(p.id);return true;}}return false;};
+    assign.forEach((p,i)=>{if(!p)fill(i,new Set());});}
   const missing=assign.filter(x=>!x).length,sum=assign.reduce((s,p)=>s+(p?val(p):0),0);
   const bench=avail.filter(p=>!used.has(p.id)).sort((a,b)=>E(b).sel-E(a).sel);
   return {key,def,assign,total:lineupTotal(def,assign,bench),sum,missing,bench};
@@ -941,6 +965,8 @@ function parsePasted(text){return String(text).split(/\n+/).map(l=>l.trim()).fil
   return {name,team,price:isNaN(price)?0:price};});}
 
 /* ===================== Componenti ===================== */
+/* «?» accanto al titolo: apre la guida già sull'argomento di quella schermata. */
+const hq=t=>`<button class="hq" data-act="help" data-t="${esc(t)}" aria-label="Apri la guida: ${esc(t)}">?</button>`;
 function back(href,label){return `<a class="back" href="#${href}">‹ ${label}</a>`;}
 function steps(n){return `<div class="steps" aria-label="Passo ${n} di 4">${[1,2,3,4].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div><p class="small muted">Passo ${n} di 4: ${['Account','Squadra','Lega','Importazione'][n-1]}</p>`;}
 function prow(p,opts){opts=opts||{};const e=E(p);const mt=e.match;
@@ -1003,7 +1029,14 @@ function vAggiungi(){
   return `${teams().length?back('squadre','Le mie squadre'):''}<h1>Aggiungi squadra</h1>${teams().length?'':steps(2)}
   <div class="menu panel">
   <button data-act="wiz" data-m="collega"><span><span class="t">Collega una squadra esistente</span><br><span class="d">Hai già fatto l’asta su Fantacalcio.it o su un’altra app: importa la rosa da file, da elenco o a mano.</span></span><span class="chev">›</span></button>
-  <button data-act="wiz" data-m="nuova"><span><span class="t">Crea una nuova squadra</span><br><span class="d">Devi ancora fare l’asta: costruisci la rosa dal listone con il mercato e il budget della lega.</span></span><span class="chev">›</span></button></div>`;}
+  <button data-act="wiz" data-m="nuova"><span><span class="t">Crea una nuova squadra</span><br><span class="d">Devi ancora fare l’asta: costruisci la rosa dal listone con il mercato e il budget della lega.</span></span><span class="chev">›</span></button>
+  ${LP().filter(p=>!p.gone).length>=100&&!teams().some(x=>x.demo)?`<button data-act="demo-team"><span><span class="t">Prova con una squadra d’esempio</span><br><span class="d">Vuoi solo dare un’occhiata: TACTIQ prepara una rosa di 25 calciatori. La cancelli quando vuoi.</span></span><span class="chev">›</span></button>`:''}</div>`;}
+/* Rosa d'esempio: per ogni ruolo calciatori presi a intervalli regolari dalla classifica delle quotazioni, così è una squadra credibile e non la più forte possibile. */
+function demoRoster(budget){const L=LP().filter(p=>!p.gone&&ROLE[p.r]&&p.n&&p.t),act=L.some(p=>p.st&&p.st.pv)?L.filter(p=>p.st&&p.st.pv):L;let pick=[];
+  for(const off of [1,3,6,10,16,24]){pick=[];for(const r of ORDER){const S=act.filter(p=>p.r===r).sort((a,b)=>(b.qa||0)-(a.qa||0));for(let i=off,n=0;i<S.length&&n<LIMITS[r];i+=4,n++)pick.push(S[i]);
+      const have=pick.filter(p=>p.r===r).length;if(have<LIMITS[r])for(const p of S){if(pick.filter(x=>x.r===r).length>=LIMITS[r])break;if(!pick.includes(p))pick.push(p);}}
+    if(pick.reduce((a,p)=>a+(p.qa||0),0)<=budget*.9)break;}
+  return pick;}
 function vLega(){
   const t=ui.editLeague?team():null;const L=t?t.league:{name:'',platform:'fantacalcio',mode:'classic',budget:500,participants:10,size:25,por:3,mod:{on:true,rules:[{min:6,bonus:1},{min:6.5,bonus:3},{min:7,bonus:6}]}};
   const rules=[...L.mod.rules].sort((a,b)=>a.min-b.min).slice(0,3);while(rules.length<3)rules.push({min:'',bonus:''});
@@ -1065,38 +1098,49 @@ function vSquadra(){
   <div class="row"><button class="btn danger" data-act="del-team" data-id="${t.id}">${ui.arm==='delteam'?'Tocca ancora per eliminare la squadra':'Elimina squadra'}</button></div>`;}
 
 /* ===================== Dashboard ===================== */
+/* Quanto manca a una data, in parole: «tra 2 giorni», «tra 1 giorno e 5 ore», «tra 3 ore», «tra 20 minuti». */
+function untilTxt(ms){const d=ms-Date.now();if(!(d>0))return '';const m=Math.floor(d/60000),h=Math.floor(m/60),g=Math.floor(h/24);
+  if(g>=2)return `tra ${g} giorni`;if(g===1)return h%24?`tra 1 giorno e ${h%24} ${h%24===1?'ora':'ore'}`:'tra 1 giorno';
+  if(h>=1)return `tra ${h} ${h===1?'ora':'ore'}`;return `tra ${Math.max(1,m)} ${m<=1?'minuto':'minuti'}`;}
 function vDashboard(){
   const t=team(),g=currentRound()||selectedRound(),c=counts(),R=roster();
   let h=`<h1>${esc(t.name)}</h1><p class="muted">Ciao ${esc(D.profile.nick)}. ${esc(t.league.name||'')}${t.league.name?', ':''}modalità ${t.league.mode==='classic'?'Classic':'Mantra'}.</p>`;
+  if(t.demo)h+=`<div class="note">Questa è una <strong>squadra d’esempio</strong>, creata per farti provare TACTIQ. Quando vuoi, aggiungi la tua e cancella questa da «Le mie squadre». <a href="#aggiungi">Aggiungi la mia squadra</a></div>`;
   if(!LP().length)h+=listoneNeeded();
-  h+=dataNotes();
-  if(g){const st=roundState(g);const first=firstMatch(g);
-    const playing=R.filter(p=>{const m=matchFor(p.t,g);return m&&!isOff(m.m)&&!isLate(m.m,g);}).length;
-    h+=`<h2>Giornata ${g.n}</h2><div class="panel"><p><strong>${st==='live'?'In corso':st==='next'?'Prossima giornata':'Ultima giornata disponibile'}</strong>. Si parte ${esc(fmtDate(first))} con ${esc(first.h)}‑${esc(first.a)}.</p>
-    <p class="muted">${playing} dei tuoi ${R.length} calciatori hanno una partita in questa giornata.</p><div class="row"><a class="btn alt" href="#calendario">Calendario</a><a class="btn alt" href="#analisi">Analisi della giornata</a></div></div>`;}
+  const avail=R.filter(p=>canField(p)).length,canL=avail>=11&&LP().length,L=canL?currentLineup():null,saved=g&&(t.lineups||[]).find(x=>x.g===g.n),cc=confCount();
+  const out=R.filter(p=>p.gone||(!E(p).bye&&(p.status==='infortunato'||p.status==='squalificato'||p.status==='dubbio')));const bye=g?R.filter(p=>!p.gone&&E(p).bye):[];
+  const st=g?roundState(g):null,first=g?firstMatch(g):null;
+  /* Le tre risposte che servono aprendo l'app: quando si gioca, se la formazione è pronta, chi va controllato. */
+  if(g){const k=first?kick(first):NaN,when=st==='live'?'In corso':st==='next'?(untilTxt(k)||'Tra poco'):'Già giocata';
+    const nd=out.length+bye.length;
+    h+=`<div class="d3"><a href="#calendario" class="${st==='live'?'warn':''}"><span class="l">Giornata ${g.n}</span><b>${when}</b><span class="s">${first?esc(fmtDate(first)):''}</span></a>
+    <a href="#${canL?(cc.done?'formazione':'chigioca'):'rosa'}" class="${saved?'ok':canL?'warn':''}"><span class="l">Formazione</span><b>${!canL?'Mancano calciatori':saved?'Confermata':'Da confermare'}</b><span class="s">${!canL?`Ne hai ${avail} disponibili su 11`:saved?`${fh(L.total)} punti attesi`:cc.done?'Hai già segnato chi gioca':'Prima segna chi gioca'}</span></a>
+    <a href="#chigioca" class="${nd?'warn':'ok'}"><span class="l">Controlla</span><b>${nd?`${nd} ${nd===1?'calciatore':'calciatori'}`:'Nessuno'}</b><span class="s">${nd?'Infortunati, squalificati, in dubbio o senza partita':'Tutta la rosa è disponibile'}</span></a></div>`;}
   else if(CAL_STATE==='none')h+=`<div class="note">Calendario non disponibile in questa visualizzazione.</div>`;
-  const avail=R.filter(p=>canField(p)).length;
-  if(avail>=11&&LP().length){const L=currentLineup();const saved=g&&(t.lineups||[]).find(x=>x.g===g.n);
+  h+=dataNotes();
+  if(canL){
     h+=`<h2>Formazione consigliata</h2><div class="panel accent"><div class="score"><b>${fh(L.total)}</b><span class="muted">punti attesi con il ${L.key}</span></div><p>${verdict(L.total,11-L.missing)}</p>
-    ${(c=>`<ul class="todo" aria-label="Cosa fare prima della giornata"><li class="${c.done?'ok':''}">${c.done?`Chi gioca: segnati ${c.done} calciatori su ${c.n}`:'Segna chi gioca: per ora il consiglio usa solo le statistiche'}</li><li class="${saved?'ok':''}">${saved?`Formazione confermata per la giornata ${saved.g}`:'Conferma la formazione quando sei pronto'}</li></ul>`)(confCount())}
-    <div class="row">${confCount().done?'<a class="btn" href="#formazione">Apri formazione</a><a class="btn alt" href="#chigioca">Chi gioca</a>':'<a class="btn" href="#chigioca">Chi gioca</a><a class="btn alt" href="#formazione">Apri formazione</a>'}</div></div>`;}
+    <ul class="todo" aria-label="Cosa fare prima della giornata"><li class="${cc.done?'ok':''}">${cc.done?`Chi gioca: segnati ${cc.done} calciatori su ${cc.n}`:'Segna chi gioca: per ora il consiglio usa solo le statistiche'}</li><li class="${saved?'ok':''}">${saved?`Formazione confermata per la giornata ${saved.g}`:'Conferma la formazione quando sei pronto'}</li></ul>
+    <div class="row">${cc.done?'<a class="btn" href="#formazione">Apri formazione</a><a class="btn alt" href="#chigioca">Chi gioca</a>':'<a class="btn" href="#chigioca">Chi gioca</a><a class="btn alt" href="#formazione">Apri formazione</a>'}</div></div>`;}
   else h+=`<div class="panel"><p>Servono almeno 11 calciatori disponibili per il consiglio di formazione: ne hai ${avail}.</p><div class="row"><a class="btn" href="#mercato">Vai al mercato</a><a class="btn alt" href="#collega">Importa la rosa</a></div></div>`;
-  h+=`<h2>La tua rosa</h2><div class="panel">${ORDER.map(k=>`<div class="rbar">${rb(k)}<div class="track"><div class="fill ${k}" style="width:${t.league.mode==='classic'?Math.min(100,c[k]/LIMITS[k]*100):Math.min(100,c[k]/rosaMax()*100)}%"></div></div><span class="n">${c[k]}${t.league.mode==='classic'?'/'+LIMITS[k]:''}</span></div>`).join('')}
-  <p class="muted small">${R.length} di ${rosaMax()} calciatori, ${credits()} crediti disponibili.</p></div>`;
-  if(gpool().length>=40){const gd=GS().day,done=gd&&gd.d===gday()&&gd.over,k=gStreak();
-    h+=`<div class="menu panel"><a href="#g-giorno"><span><span class="t">Calciatore del giorno${done?' <span class="mtag">fatto</span>':''}</span><br><span class="d">${done?`Torna domani per il prossimo${k?`. Serie: ${k} ${k===1?'giorno':'giorni'} di fila`:''}`:`Sei indizi per indovinarlo: è lo stesso per tutti${k?`. Serie da difendere: ${k}`:''}`}</span></span><span class="chev">›</span></a></div>`;}
+  if(out.length||bye.length){h+=`<h2>Da tenere d’occhio</h2>`+out.map(p=>prow(p,{sub:p.gone?'Non è più nel listone di Serie A: puoi svincolarlo dalla Rosa':`<span class="st ${p.status}"></span>${STATUS[p.status]}${p.note?`: ${esc(p.note)}`:''}${p.conf?`<br>Tu hai segnato: ${CONF[p.conf].s}`:''}`})).join('')+bye.map(p=>prow(p,{sub:E(p).off?byeText(E(p)):'Nessuna partita in questa giornata'})).join('');}
   /* Com'è andata: il confronto tra la stima e il punteggio reale dell'ultima giornata finita con una formazione salvata. */
   {const fin=rounds().filter(x=>['done','played'].includes(roundState(x))).reduce((m,x)=>Math.max(m,x.n),0);const ld=fin?(t.lineups||[]).find(l=>l.g===fin):null;
     if(ld&&ld.actual==null)h+=`<h2>Com’è andata la giornata ${ld.g}?</h2><div class="panel"><p>TACTIQ si aspettava <strong>${fh(ld.predicted)}</strong> punti dalla formazione che avevi confermato. Scrivi il punteggio reale della tua squadra: così vedi quanto ci ha preso.</p><label class="f" for="realPts">Punteggio reale</label><input id="realPts" type="number" step="0.5" min="0" inputmode="decimal" data-actual="${ld.g}" placeholder="Per esempio 72,5"></div>`;
     else if(ld){const df=ld.actual-ld.predicted;h+=`<h2>Com’è andata la giornata ${ld.g}</h2><div class="panel"><p>Stima <strong>${fh(ld.predicted)}</strong>, reale <strong>${fh(ld.actual)}</strong>: ${Math.abs(df)<.25?'centrata in pieno':`${fh(Math.abs(df))} ${Math.abs(df)===1?'punto':'punti'} ${df>0?'in più':'in meno'} del previsto`}.</p><div class="row"><a class="btn alt" href="#stat-squadra">Tutte le giornate</a></div></div>`;}}
-  const out=R.filter(p=>p.gone||(!E(p).bye&&(p.status==='infortunato'||p.status==='squalificato'||p.status==='dubbio')));const bye=g?R.filter(p=>!p.gone&&E(p).bye):[];
-  if(out.length||bye.length){h+=`<h2>Da tenere d’occhio</h2>`+out.map(p=>prow(p,{sub:p.gone?'Non è più nel listone di Serie A: puoi svincolarlo dalla Rosa':`<span class="st ${p.status}"></span>${STATUS[p.status]}${p.note?`: ${esc(p.note)}`:''}${p.conf?`<br>Tu hai segnato: ${CONF[p.conf].s}`:''}`})).join('')+bye.map(p=>prow(p,{sub:E(p).off?byeText(E(p)):'Nessuna partita in questa giornata'})).join('');}
+  if(g){const playing=R.filter(p=>{const m=matchFor(p.t,g);return m&&!isOff(m.m)&&!isLate(m.m,g);}).length;
+    h+=`<h2>Giornata ${g.n}</h2><div class="panel"><p><strong>${st==='live'?'In corso':st==='next'?'Prossima giornata':'Ultima giornata disponibile'}</strong>. Si parte ${esc(fmtDate(first))} con ${esc(first.h)}‑${esc(first.a)}.</p>
+    <p class="muted">${playing} dei tuoi ${R.length} calciatori hanno una partita in questa giornata.</p><div class="row"><a class="btn alt" href="#calendario">Calendario</a><a class="btn alt" href="#analisi">Analisi della giornata</a></div></div>`;}
+  if(gpool().length>=40){const gd=GS().day,done=gd&&gd.d===gday()&&gd.over,k=gStreak();
+    h+=`<div class="menu panel"><a href="#g-giorno"><span><span class="t">Calciatore del giorno${done?' <span class="mtag">fatto</span>':''}</span><br><span class="d">${done?`Torna domani per il prossimo${k?`. Serie: ${k} ${k===1?'giorno':'giorni'} di fila`:''}`:`Sei indizi per indovinarlo: è lo stesso per tutti${k?`. Serie da difendere: ${k}`:''}`}</span></span><span class="chev">›</span></a></div>`;}
+  h+=`<h2>La tua rosa</h2><div class="panel">${ORDER.map(k=>`<div class="rbar">${rb(k)}<div class="track"><div class="fill ${k}" style="width:${t.league.mode==='classic'?Math.min(100,c[k]/LIMITS[k]*100):Math.min(100,c[k]/rosaMax()*100)}%"></div></div><span class="n">${c[k]}${t.league.mode==='classic'?'/'+LIMITS[k]:''}</span></div>`).join('')}
+  <p class="muted small">${R.length} di ${rosaMax()} calciatori, ${credits()} crediti disponibili.</p></div>`;
   return h;}
 
 /* ===================== Centro Tattico ===================== */
 function vTattica(){
   const t=team(),g=selectedRound();const L=roster().length>=11&&LP().length?currentLineup():null;
-  return `<h1>Centro Tattico AI</h1><p class="muted">${g?`Giornata ${g.n}, ${t.league.mode==='classic'?'Classic':'Mantra'}.`:''} Stime calcolate su statistiche del listone, calendario e disponibilità che indichi tu.</p>
+  return `<h1>Centro Tattico${hq('Come TACTIQ calcola voti e punti attesi')}</h1><p class="muted">${g?`Giornata ${g.n}, ${t.league.mode==='classic'?'Classic':'Mantra'}.`:''} Stime calcolate su statistiche del listone, calendario e disponibilità che indichi tu.</p>
   ${LP().length?'':listoneNeeded()}
   ${dataNotes()}
   <div class="menu panel">
@@ -1104,8 +1148,7 @@ function vTattica(){
   <a href="#formazione"><span><span class="t">Formazione consigliata</span><br><span class="d">${L?`${L.key}, ${fh(L.total)} punti attesi`:'Servono almeno 11 calciatori'}</span></span><span class="chev">›</span></a>
   <a href="#analisi"><span><span class="t">Analisi della giornata</span><br><span class="d">I migliori 11 di tutto il listone per la giornata, con i motivi</span></span><span class="chev">›</span></a>
   <a href="#confronto"><span><span class="t">Confronto calciatori</span><br><span class="d">Due calciatori a confronto su numeri e prossima partita</span></span><span class="chev">›</span></a>
-  <a href="#modificatore"><span><span class="t">Centro Modificatore</span><br><span class="d">${t.league.mod.on?'Proiezione del modificatore di difesa':'Non previsto nella tua lega'}</span></span><span class="chev">›</span></a>
-  <a href="#simulazione"><span><span class="t">Simulazione Modificatore</span><br><span class="d">Inserisci i voti e calcola il bonus</span></span><span class="chev">›</span></a></div>`;}
+  ${t.league.mod.on?`<a href="#modificatore"><span><span class="t">Modificatore di difesa</span><br><span class="d">Proiezione sulla tua formazione e calcolo con i voti veri</span></span><span class="chev">›</span></a>`:''}</div>`;}
 /* Avvisi quando i dati condivisi sono rimasti indietro: senza, i consigli sembrano aggiornati ma non lo sono. */
 function dataNotes(){
   if(!LP().length)return '';const R=rounds(),out=[],adm=MODE==='db'&&IS_OWNER;
@@ -1123,7 +1166,7 @@ function dataNotes(){
 function confCount(){const R=roster();return {done:R.filter(p=>p.conf).length,n:R.length};}
 function vChiGioca(){
   const g=selectedRound(),R=roster().slice().sort((a,b)=>(b.qa||0)-(a.qa||0));
-  let h=`${back('tattica','Centro Tattico')}<h1>Chi gioca</h1>`;
+  let h=`${back('tattica','Centro Tattico')}<h1>Chi gioca${hq('Chi gioca: conferma titolari e ballottaggi')}</h1>`;
   if(!R.length)return h+`<div class="panel"><p>La rosa è vuota: importala o acquista i calciatori dal mercato.</p></div>`;
   if(!g)return h+`<div class="note">Calendario non disponibile: non so a quale giornata riferire le tue scelte.</div>`;
   const done=R.filter(p=>p.conf).length;
@@ -1141,7 +1184,7 @@ function roundSelect(id){const R=rounds();if(!R.length)return '';const g=selecte
   return `<label class="f" for="${id}">Giornata</label><select id="${id}">${R.map(r=>`<option value="${r.n}" ${g&&g.n===r.n?'selected':''}>Giornata ${r.n}${r===currentRound()?' (prossima)':''}</option>`).join('')}</select>`;}
 function vFormazione(){
   const t=team();const avail=roster().filter(p=>canField(p)).length;
-  let h=`${back('tattica','Centro Tattico')}<h1>Formazione consigliata</h1>`;
+  let h=`${back('tattica','Centro Tattico')}<h1>Formazione consigliata${hq('La formazione consigliata')}</h1>`;
   if(!LP().length)return h+listoneNeeded();
   if(avail<11)return h+`<div class="panel"><p>Servono almeno 11 calciatori disponibili: ne hai ${avail}.</p><div class="row"><a class="btn" href="#mercato">Vai al mercato</a></div></div>`;
   const L=currentLineup(),tc=t.tactic||{module:'auto',overrides:{}},auto=tc.module==='auto',g=selectedRound();
@@ -1165,7 +1208,7 @@ function vFormazione(){
   return h;}
 function vAnalisi(){
   const g=selectedRound();
-  let h=`${back('tattica','Centro Tattico')}<h1>Analisi della giornata</h1>`;
+  let h=`${back('tattica','Centro Tattico')}<h1>Analisi della giornata${hq('Analisi della giornata')}</h1>`;
   if(!LP().length)return h+listoneNeeded();
   h+=`<p class="muted">Gli 11 calciatori di tutto il listone da cui TACTIQ si aspetta di più${g?` nella giornata ${g.n}`:''}, nel modulo che ne schiera i migliori.</p>`;
   if(!g)h+=`<div class="note">Calendario non disponibile: le stime non tengono conto dell’avversario.</div>`;
@@ -1182,7 +1225,7 @@ function vAnalisi(){
   <h2>Perché questi 11</h2>`+L.assign.map(p=>prow(p,{tags:false,right:`${fh(E(p).vote)}<small>voto atteso</small>`,sub:`${esc(p.t)}${mine.has(p.id)?' <span class="mtag">nella tua rosa</span>':''}<br>${whyGood(p)}`})).join('');
   return h;}
 function vConfronto(){
-  let h=`${back('tattica','Centro Tattico')}<h1>Confronto calciatori</h1>`;
+  let h=`${back('tattica','Centro Tattico')}<h1>Confronto calciatori${hq('Confronto tra calciatori')}</h1>`;
   if(!LP().length)return h+listoneNeeded();
   const R=roster(),all=LP().filter(p=>!p.gone).slice().sort((a,b)=>a.n.localeCompare(b.n));
   const get=id=>R.find(p=>p.id===id)||(()=>{const b=lmap().get(id);return b?asPl(b):null;})();
@@ -1199,35 +1242,31 @@ function vConfronto(){
   ${ea.nodata||eb.nodata?'<p class="note">Per almeno uno dei due mancano le statistiche nel listone.</p>':(()=>{const aw=ea.sel>=eb.sel,W=aw?A:B,w=aw?ea:eb,l=aw?eb:ea;return `<p style="margin-top:10px"><strong>TACTIQ schiererebbe ${esc(W.n)}</strong>: voto atteso ${fh(w.vote)} con titolarità ${pct(w.play)}, contro ${fh(l.vote)} con titolarità ${pct(l.play)}.</p>`;})()}</div>`;
   return h;}
 function vModificatore(){
-  const t=team();let h=`${back('tattica','Centro Tattico')}<h1>Centro Modificatore</h1>`;
-  if(!t.league.mod.on)return h+`<div class="panel"><p>Il modificatore di difesa non è previsto nella tua lega.</p><div class="row"><button class="btn alt" data-act="edit-league">Modifica impostazioni lega</button></div></div>`;
+  const t=team();let h=`${back('tattica','Centro Tattico')}<h1>Modificatore di difesa${hq('Il modificatore di difesa')}</h1>`;
+  if(!t.league.mod.on)return h+`<div class="panel"><p>Il modificatore di difesa non è previsto nella tua lega. Se invece lo usate, attivalo nelle impostazioni della lega.</p><div class="row"><button class="btn alt" data-act="edit-league">Modifica impostazioni lega</button></div></div>`;
   const rules=[...t.league.mod.rules].sort((a,b)=>a.min-b.min);
   h+=`<div class="panel"><h3>Regole della tua lega</h3><p class="small muted">Media tra il voto del portiere e i 3 migliori voti dei difensori, con almeno 4 difensori schierati.</p><table class="tbl"><thead><tr><th>Media da</th><th>Bonus</th></tr></thead><tbody>${rules.map(r=>`<tr><td>${f2(r.min)}</td><td>+${String(r.bonus).replace('.',',')}</td></tr>`).join('')}</tbody></table></div>`;
-  if(!LP().length||roster().length<11)return h+`<div class="note">Servono listone e almeno 11 calciatori per la proiezione.</div><a class="btn block" href="#simulazione">Vai alla simulazione</a>`;
-  const L=currentLineup();const gk=L.assign.find(p=>p&&(mode()==='classic'?p.r==='P':eligible(p).includes('Por')));const ds=L.assign.filter(p=>p&&p!==gk&&isDef(p));
-  const mv=p=>p&&p.st&&p.st.mv?p.st.mv:NaN;const r=modCalc(mv(gk),ds.map(mv),t.league.mod.rules);
-  h+=`<h2>Proiezione sulla formazione consigliata</h2><div class="panel accent"><div class="modres">${r.msg?`<p>${esc(r.msg)}</p>`:`<div class="big">${r.bonus>0?'+':''}${String(r.bonus).replace('.',',')}</div><p>Media difesa attesa: <strong>${f2(r.avg)}</strong></p>`}</div>
-  <p class="small muted">Calcolata con la media voto stagionale di ciascuno: è una proiezione, il risultato reale dipende dai voti in pagella.</p>
-  <table class="tbl"><thead><tr><th>Calciatore</th><th>Media voto</th></tr></thead><tbody>${[gk].concat(ds).filter(Boolean).map(p=>`<tr><td>${esc(p.n)}</td><td>${f2(mv(p))}</td></tr>`).join('')}</tbody></table></div>
-  <a class="btn block" href="#simulazione">Simula con i voti reali</a>`;
-  return h;}
-function vSimulazione(){
-  const t=team();const rules=t.league.mod.rules;
-  return `${back('modificatore','Centro Modificatore')}<h1>Simulazione Modificatore</h1>
-  <div class="panel"><p class="small muted">Inserisci i voti in pagella della giornata. Il bonus si aggiorna mentre scrivi.</p>
+  if(LP().length&&roster().length>=11){
+    const L=currentLineup();const gk=L.assign.find(p=>p&&(mode()==='classic'?p.r==='P':eligible(p).includes('Por')));const ds=L.assign.filter(p=>p&&p!==gk&&isDef(p));
+    const mv=p=>p&&p.st&&p.st.mv?p.st.mv:NaN;const r=modCalc(mv(gk),ds.map(mv),t.league.mod.rules);
+    h+=`<h2>Proiezione sulla formazione consigliata</h2><div class="panel accent"><div class="modres">${r.msg?`<p>${esc(r.msg)}</p>`:`<div class="big">${r.bonus>0?'+':''}${String(r.bonus).replace('.',',')}</div><p>Media difesa attesa: <strong>${f2(r.avg)}</strong></p>`}</div>
+    <p class="small muted">Calcolata con la media voto stagionale di ciascuno: è una proiezione, il risultato reale dipende dai voti in pagella.</p>
+    <table class="tbl"><thead><tr><th>Calciatore</th><th>Media voto</th></tr></thead><tbody>${[gk].concat(ds).filter(Boolean).map(p=>`<tr><td>${esc(p.n)}</td><td>${f2(mv(p))}</td></tr>`).join('')}</tbody></table></div>`;}
+  else h+=`<div class="note">Per la proiezione servono il listone e almeno 11 calciatori. Il calcolo con i voti veri qui sotto funziona comunque.</div>`;
+  h+=`<h2>Calcola con i voti veri</h2><div class="panel"><p class="small muted">Dopo la giornata scrivi i voti in pagella: il bonus si aggiorna mentre scrivi.</p>
   <label class="f" for="gk">Voto del portiere</label><input id="gk" type="text" inputmode="decimal" value="${esc(ui.gk)}" placeholder="es. 6,5" style="text-align:center;font:700 20px var(--f-d)">
   <p class="f">Voti dei difensori</p><div class="votes">${ui.dv.map((v,i)=>`<input type="text" inputmode="decimal" data-dv="${i}" value="${esc(v)}" placeholder="D${i+1}" aria-label="Voto difensore ${i+1}">`).join('')}</div>
   <div class="modres" id="modRes" aria-live="polite"></div>
-  <div class="row"><button class="btn alt" data-act="sim-fill">Usa le medie della formazione</button><button class="btn alt" data-act="sim-clear">Azzera</button></div></div>
-  <p class="small muted">Fasce attive: ${[...rules].sort((a,b)=>a.min-b.min).map(r=>`da ${f2(r.min)} bonus +${String(r.bonus).replace('.',',')}`).join(', ')}.${t.league.mod.on?'':' Nella tua lega il modificatore non è previsto.'}</p>`;}
+  <div class="row"><button class="btn alt" data-act="sim-fill">Usa le medie della formazione</button><button class="btn alt" data-act="sim-clear">Azzera</button></div></div>`;
+  return h;}
 function updateMod(){const el=$('#modRes');if(!el)return;const r=modCalc(num(ui.gk),ui.dv.map(num),team().league.mod.rules);
   el.innerHTML=r.msg?`<p class="muted">${esc(r.msg)}</p>`:`<div class="big">${r.bonus>0?'+':''}${String(r.bonus).replace('.',',')}</div><p>Media difesa: <strong>${r.avg.toLocaleString('it-IT',{maximumFractionDigits:3})}</strong></p>`;}
 
 /* ===================== Rosa e mercato ===================== */
 function vRosa(){
-  const t=team(),c=counts(),n=t.roster.length;
+  const t=team(),c=counts(),n=roster().length;
   const chip=(k,l)=>`<button class="chip" data-act="filter" data-r="${k}" aria-pressed="${ui.filter===k}">${l}</button>`;
-  return `<h1>Rosa completa</h1><p class="muted">${n} di ${rosaMax()} calciatori, ${credits()} crediti disponibili.${t.league.mode==='classic'?' Rosa Classic: 3 portieri, 8 difensori, 8 centrocampisti, 6 attaccanti.':''}</p>
+  return `<h1>Rosa completa${hq('Come inserire la tua rosa')}</h1><p class="muted">${n} di ${rosaMax()} calciatori, ${credits()} crediti disponibili.${t.league.mode==='classic'?' Rosa Classic: 3 portieri, 8 difensori, 8 centrocampisti, 6 attaccanti.':''}</p>
   ${LP().length?'':listoneNeeded()}
   <div class="row"><a class="btn" href="#mercato">Gestione mercato</a><a class="btn alt" href="#collega">Aggiorna rosa</a></div>
   <div class="chips">${chip('all','Tutti '+n)}${ORDER.map(r=>chip(r,`${rb(r)} ${c[r]}${t.league.mode==='classic'?'/'+LIMITS[r]:''}`)).join('')}</div>
@@ -1255,7 +1294,7 @@ function vMercato(){
   const t=team(),c=counts();
   const need=t.league.mode==='classic'?ORDER.map(r=>`${rb(r)} ${Math.max(0,LIMITS[r]-c[r])}`).join(' '):`${rosaMax()-t.roster.length} posti`;
   const chip=(k,l)=>`<button class="chip" data-act="mfilter" data-r="${k}" aria-pressed="${ui.mrole===k}">${l}</button>`;
-  let h=`${back('rosa','Rosa completa')}<h1>Gestione mercato</h1>
+  let h=`${back('rosa','Rosa completa')}<h1>Gestione mercato${hq('Gestione mercato')}</h1>
   <div class="kpis"><div class="kpi"><b>${credits()}</b><span>crediti liberi</span></div><div class="kpi"><b>${t.roster.length}/${rosaMax()}</b><span>in rosa</span></div><div class="kpi"><b>${spent()}</b><span>crediti spesi</span></div></div>
   <p class="muted small" style="margin-top:8px">Posti liberi: ${need}</p>`;
   if(!LP().length)return h+listoneNeeded();
@@ -1297,7 +1336,7 @@ function vStatistiche(){
   const t=team(),R=roster();const st=R.filter(p=>p.st&&p.st.pv);
   const sum=k=>st.reduce((s,p)=>s+(p.st[k]||0),0);const fm=st.length?st.reduce((s,p)=>s+(p.st.fm||0),0)/st.length:NaN;
   const val=R.reduce((s,p)=>s+(p.qa||0),0);
-  let h=`<h1>Panoramica statistiche</h1>${LP().length?'':listoneNeeded()}
+  let h=`<h1>Panoramica statistiche${hq('Statistiche e Pagella dei consigli')}</h1>${LP().length?'':listoneNeeded()}
   <div class="kpis"><div class="kpi"><b>${val||'–'}</b><span>valore rosa</span></div><div class="kpi"><b>${spent()}</b><span>crediti spesi</span></div><div class="kpi"><b>${f2(fm)}</b><span>fantamedia media</span></div>
   <div class="kpi"><b>${sum('gf')}</b><span>gol in stagione</span></div><div class="kpi"><b>${sum('ass')}</b><span>assist</span></div><div class="kpi"><b>${(t.lineups||[]).length}</b><span>formazioni salvate</span></div></div>
   <div class="menu panel" style="margin-top:16px"><a href="#stat-individuali"><span><span class="t">Statistiche individuali</span><br><span class="d">Numeri completi di ogni calciatore</span></span><span class="chev">›</span></a>
@@ -1336,7 +1375,7 @@ function vStatSq(){
 
 /* ===================== Calendario ===================== */
 function vCalendario(){
-  let h=`${back('altro','Altro')}<h1>Calendario Serie A</h1>`;const R=rounds();
+  let h=`${back('statistiche','Statistiche')}<h1>Calendario Serie A${hq('Calendario')}</h1>`;const R=rounds();
   if(!R.length)return h+`<div class="panel"><p>${CAL_STATE==='loading'?'Caricamento del calendario…':'Il calendario non è disponibile in questa visualizzazione.'}</p></div>`;
   const cur=currentRound();const n=ui.calG||(cur&&cur.n)||R[0].n;const g=R.find(x=>x.n===n)||R[0];
   h+=`<div class="chips">${R.map(r=>`<button class="chip" data-act="cal-g" data-n="${r.n}" aria-pressed="${r.n===g.n}">G${r.n}${r===cur?' prossima':''}</button>`).join('')}</div>
@@ -1403,8 +1442,8 @@ function vAdminStats(){
 /* ===================== Guida ===================== */
 function vGuida(){
   const logged=!!(D.profile&&!ui.loggedOut);const own=MODE==='db'&&IS_OWNER;
-  const sec=(title,body,open)=>`<details ${open?'open':''}><summary>${title}</summary><div>${body}</div></details>`;
-  return `${back(logged?'altro':'login',logged?'Altro':'Accedi')}<h1>Guida a TACTIQ</h1>
+  const sec=(title,body,open)=>`<details data-gs="${esc(title)}" ${(ui.gsec?ui.gsec===title:open)?'open':''}><summary>${title}</summary><div>${body}</div></details>`;
+  return `${logged&&ui.gfrom&&VIEWS[ui.gfrom]?back(ui.gfrom,'Torna indietro'):back(logged?'altro':'login',logged?'Altro':'Accedi')}<h1>Guida a TACTIQ</h1>
   <p class="muted">Tocca un argomento per aprirlo. Puoi leggere la guida tutta di seguito oppure solo la parte che ti serve.</p>
   <div class="guide">
   ${sec('Che cos’è TACTIQ',`<p>TACTIQ è il tuo assistente per il fantacalcio. Non sostituisce l’app in cui gioca la tua lega: la affianca.</p>
@@ -1422,10 +1461,10 @@ function vGuida(){
   <h4>Inserimento manuale</h4><p>Apri <strong>Gestione mercato</strong>, cerca un calciatore per nome e tocca <strong>Acquista</strong>, indicando il prezzo che hai pagato.</p>
   <div class="tip">Alla fine TACTIQ ti mostra un riepilogo: chi ha aggiunto, chi non ha trovato e perché. Se un nome non viene trovato, prova a scriverlo come appare sul listone, per esempio “Martinez L.”.</div>`)}
   ${sec('La barra in basso',`<ul><li><strong>Dashboard</strong>: il riassunto. Prossima giornata, formazione consigliata, stato della rosa e calciatori da tenere d’occhio.</li>
-  <li><strong>Centro Tattico</strong>: dove TACTIQ ragiona per te. Chi gioca, formazione, analisi della giornata, confronti e modificatore.</li>
+  <li><strong>Centro Tattico</strong>: dove TACTIQ ragiona per te. Chi gioca, formazione, analisi della giornata, confronti e, se la tua lega lo usa, il modificatore di difesa.</li>
   <li><strong>Gestione Rosa</strong>: i tuoi calciatori, il mercato e le schede dei singoli giocatori.</li>
   <li><strong>Statistiche</strong>: i numeri della tua squadra e dei tuoi calciatori, e il calendario.</li>
-  <li><strong>Altro</strong>: le tue squadre, il calendario, il listone, gli infortunati, questa guida e il tuo account.</li></ul>`)}
+  <li><strong>Altro</strong>: le tue squadre, il listone, gli infortunati, questa guida e il tuo account.</li></ul>`)}
   ${sec('La formazione consigliata',`<p>In <strong>Centro Tattico → Formazione consigliata</strong> TACTIQ prova tutti i moduli e ti propone quello con più punti attesi.</p>
   <ul><li>Ogni calciatore sul campo mostra il suo <strong>voto atteso</strong>: il fantavoto che TACTIQ si aspetta se scende in campo, nella stessa scala dei voti veri.</li>
   <li>Il totale sono i <strong>punti attesi</strong> della formazione: tiene conto anche di chi rischia di non giocare e di chi entrerebbe dalla panchina, per restare vicino ai punteggi reali di una giornata.</li>
@@ -1454,8 +1493,7 @@ function vGuida(){
   <div class="tip">TACTIQ non conosce le probabili formazioni delle redazioni: prima di schierare guardale e segna i tuoi calciatori in “Chi gioca”.</div>`)}
   ${sec('Confronto tra calciatori',`<p>Hai un dubbio tra due giocatori? In <strong>Centro Tattico → Confronto calciatori</strong> scegli i due nomi: TACTIQ li mette uno accanto all’altro, con voto atteso, titolarità, fantamedia, gol, assist e prossima partita, e ti dice chi schiererebbe.</p><p>Puoi confrontare anche calciatori che non hai in rosa, utile per il mercato.</p>`)}
   ${sec('Il modificatore di difesa',`<p>In molte leghe la difesa dà un bonus se gioca bene. Si fa la media tra il voto del portiere e i 3 migliori voti dei difensori, con almeno 4 difensori schierati.</p>
-  <ul><li><strong>Centro Modificatore</strong>: TACTIQ stima il bonus che può dare la difesa della formazione consigliata.</li>
-  <li><strong>Simulazione Modificatore</strong>: scrivi i voti veri dopo la partita e vedi subito il bonus.</li></ul>
+  <p>Se la tua lega lo usa, in <strong>Centro Tattico → Modificatore di difesa</strong> trovi due cose nella stessa pagina: la stima del bonus che può dare la difesa della formazione consigliata e, sotto, il calcolo con i voti veri da scrivere dopo la partita.</p>
   <p>Le fasce del bonus si cambiano in <strong>Altro → Le mie squadre → Dettaglio squadra → Modifica impostazioni lega</strong>. Se la tua lega non lo usa, scegli “Non previsto”.</p>`)}
   ${sec('Infortunati e indisponibili',`<p>In <strong>Altro → Infortunati e indisponibili</strong> trovi il bollettino di TACTIQ: chi è infortunato, squalificato o in dubbio, con la data di rientro quando è nota.</p>
   <p>TACTIQ lo usa in automatico per tutti. Se sai qualcosa di più recente su un tuo calciatore, apri la sua scheda e cambia la <strong>Disponibilità</strong>. La modifica vale solo per la tua squadra. Per tornare al bollettino scegli “Automatico”.</p>`)}
@@ -1466,7 +1504,7 @@ function vGuida(){
   <p>In Classic la rosa è sempre 3 portieri, 8 difensori, 8 centrocampisti e 6 attaccanti: TACTIQ non ti fa superare questi limiti.</p>`)}
   ${sec('Statistiche e Pagella dei consigli',`<p>In <strong>Statistiche</strong> trovi il valore della rosa, la fantamedia, i gol e gli assist, i numeri di ogni calciatore e quelli di ogni reparto.</p>
   <p>In <strong>Statistiche squadra</strong> c’è l’elenco delle formazioni confermate. Dopo la giornata scrivi il punteggio che hai fatto davvero nella tua lega: TACTIQ lo confronta con la sua stima e ti mostra quanto ci ha azzeccato.</p>`)}
-  ${sec('Calendario',`<p>In <strong>Altro → Calendario Serie A</strong> trovi le giornate con date, orari, stemmi semplificati delle squadre, risultati e stato delle partite. TACTIQ riconosce da solo qual è la prossima giornata. Risultati, rinvii e recuperi si aggiornano in automatico ogni ora, e sotto il calendario trovi la classifica.</p>
+  ${sec('Calendario',`<p>In <strong>Statistiche → Calendario e risultati</strong> (o dal riquadro della giornata in Dashboard) trovi le giornate con date, orari, stemmi semplificati delle squadre, risultati e stato delle partite. TACTIQ riconosce da solo qual è la prossima giornata. Risultati, rinvii e recuperi si aggiornano in automatico ogni ora, e sotto il calendario trovi la classifica.</p>
   <p>Le partite giocate prima o dopo il giorno principale sono segnate come <strong>Anticipo</strong> o <strong>Posticipo</strong>. Gli orari ancora da ufficializzare sono indicati come “orario da confermare”.</p>`)}
   ${sec('Classic o Mantra: le differenze',`<p><strong>Classic</strong>: quattro ruoli, cioè portiere (P, arancione), difensore (D, verde), centrocampista (C, azzurro) e attaccante (A, rosso). Il modulo deve solo rispettare quanti giocatori metti per reparto.</p>
   <p><strong>Mantra</strong>: ruoli più precisi (Por, Dc, Dd, Ds, B, E, M, C, T, W, A, Pc) e ogni modulo ha posizioni vincolate. Per esempio, nel 4-3-3 serve un terzino destro (Dd) e uno sinistro (Ds). TACTIQ mette ogni calciatore solo dove può giocare.</p>
@@ -1486,6 +1524,7 @@ function vGuida(){
   <li>Non si aggiorna da solo: statistiche e calendario li carica l’amministratore. Se sono rimasti indietro, TACTIQ te lo scrive in un riquadro in cima alla Dashboard e al Centro Tattico.</li>
   <li>Non garantisce il risultato: dà consigli basati sui numeri, la scelta finale è sempre tua.</li></ul>`)}
   ${sec('I tuoi dati',`<p>Rosa, leghe e formazioni sono salvate in uno spazio privato collegato al tuo account: gli altri utenti non le vedono.</p>
+  <p>L’unica cosa che gli altri utenti possono vedere è la <strong>classifica della Sfida del giorno</strong>: se la giochi, compaiono il tuo nome allenatore e il punteggio. Se preferisci di no, sotto la classifica c’è «Non voglio comparire».</p>
   <p>In <strong>Altro → Account e dati</strong> puoi cambiare il nome allenatore, esportare un backup, importarlo o eliminare tutto definitivamente.</p>`)}
   ${sec('Domande frequenti',`<h4>TACTIQ mi consiglia un calciatore che so essere infortunato.</h4><p>Apri la sua scheda e imposta “Infortunato”: verrà escluso subito dalla tua formazione.</p>
   <h4>Un calciatore della mia rosa non si trova.</h4><p>Controlla come è scritto sul listone in <strong>Altro → Listone e ricerca</strong> e reinseriscilo con quel nome. Se manca proprio, usa “Calciatore non in listone”.</p>
@@ -1493,7 +1532,7 @@ function vGuida(){
   <h4>Perché accanto a un calciatore c’è scritto “gioca al 40%”?</h4><p>Il numero è il suo voto atteso se scende in campo, ma TACTIQ stima che abbia poche probabilità di giocare: per questo lo tiene dietro a chi è più sicuro del posto.</p>
   <h4>Cosa vuol dire “Le statistiche sono ferme alla giornata…”?</h4><p>Che l’amministratore non ha ancora caricato i numeri delle ultime giornate. I consigli funzionano lo stesso, ma si basano su dati vecchi: in questo caso conta ancora di più segnare i tuoi calciatori in “Chi gioca”.</p>
   <h4>Uso TACTIQ su telefono e computer: i dati sono gli stessi?</h4><p>Sì. Ogni modifica viene salvata sul tuo account e l’altro dispositivo la riceve quando torni sull’app. Se cambi la stessa cosa su due dispositivi nello stesso momento, TACTIQ tiene la più recente salvata e ti avvisa, senza cancellare il resto.</p>
-  <h4>Cos’è la sezione Gioca?</h4><p>Sono sfide veloci sulla Serie A, costruite con i dati di TACTIQ. Il <strong>Calciatore del giorno</strong> e la <strong>Sfida del giorno</strong> sono uguali per tutti e cambiano a mezzanotte; con «Condividi il risultato» puoi mandare agli amici com’è andata senza svelare la risposta. Anche ai <strong>Rigori</strong> la squadra da battere cambia ogni giorno: finito il giro di tutte le squadre, l’ordine viene tirato a sorte di nuovo. Nei <strong>Pronostici</strong> scegli 1, X o 2 per le partite della giornata. Gli altri giochi (quiz sui calciatori, sul campionato e di abilità) si possono rifare quante volte vuoi e tengono il tuo record. Quando rispondi, il riquadro diventa verde se è giusto e rosso se è sbagliato. Su ogni tessera un disegno e un’etichetta dicono che tipo di gioco è, e con i pulsanti in alto puoi vedere solo quelli che ti interessano. Ai rigori tu sei il verde di TACTIQ, mentre pallone e guanti dell’avversario hanno i colori della sua squadra. In <strong>Incroci</strong> hai 90 secondi per riempire nove caselle: in ognuna va un calciatore che rispetta sia il tema della riga sia quello della colonna, e ogni calciatore vale una volta sola. In <strong>Serpentina</strong> porti palla tra i difensori trascinando il dito sul campo, in ogni direzione: la velocità sale poco alla volta, oltre la linea tratteggiata i punti valgono doppio e ogni dieci linee arriva la porta, dove si segna spiazzando il portiere all’ultimo.</p>
+  <h4>Cos’è la sezione Gioca?</h4><p>Sono sfide veloci sulla Serie A, costruite con i dati di TACTIQ. Il <strong>Calciatore del giorno</strong> e la <strong>Sfida del giorno</strong> sono uguali per tutti e cambiano a mezzanotte; finita la Sfida vedi la <strong>classifica</strong> di oggi e degli ultimi sette giorni tra gli utenti di TACTIQ; con «Condividi il risultato» puoi mandare agli amici com’è andata senza svelare la risposta. Anche ai <strong>Rigori</strong> la squadra da battere cambia ogni giorno: finito il giro di tutte le squadre, l’ordine viene tirato a sorte di nuovo. Nei <strong>Pronostici</strong> scegli 1, X o 2 per le partite della giornata. Gli altri giochi (quiz sui calciatori, sul campionato e di abilità) si possono rifare quante volte vuoi e tengono il tuo record. Quando rispondi, il riquadro diventa verde se è giusto e rosso se è sbagliato. Su ogni tessera un disegno e un’etichetta dicono che tipo di gioco è, e con i pulsanti in alto puoi vedere solo quelli che ti interessano. Ai rigori tu sei il verde di TACTIQ, mentre pallone e guanti dell’avversario hanno i colori della sua squadra. In <strong>Incroci</strong> hai 90 secondi per riempire nove caselle: in ognuna va un calciatore che rispetta sia il tema della riga sia quello della colonna, e ogni calciatore vale una volta sola. In <strong>Serpentina</strong> porti palla tra i difensori trascinando il dito sul campo, in ogni direzione: la velocità sale poco alla volta, oltre la linea tratteggiata i punti valgono doppio e ogni dieci linee arriva la porta, dove si segna spiazzando il portiere all’ultimo.</p>
   <h4>Come capisco che c’è una nuova versione?</h4><p>Sull’app Android, quando esce una versione nuova si apre una scheda con i due passaggi da fare e in cima a ogni pagina resta una barra verde con il pulsante <strong>Aggiorna</strong>; anche la voce «Altro» in basso prende un pallino verde. Tocca «Aggiorna», apri il file scaricato e scegli «Installa»: rosa, leghe e formazioni restano al loro posto. Su iPhone e nel browser TACTIQ si aggiorna da solo a ogni apertura; se lo tieni aperto a lungo e nel frattempo esce una versione nuova, compare la stessa barra verde con il pulsante <strong>Ricarica</strong>.</p>
   <h4>Funziona senza internet?</h4><p>Puoi aprire TACTIQ e vedere gli ultimi dati scaricati: una striscia in alto ti dice a quando risalgono. Le modifiche fatte senza connessione restano sul dispositivo e vengono salvate da sole appena torna.</p>
   <h4>Una partita è stata rinviata: cosa fa TACTIQ?</h4><p>Considera i calciatori di quelle squadre come assenti per la giornata e non li consiglia. Se la tua lega assegna un voto d’ufficio per le partite rinviate, tienine conto tu.</p>
@@ -1515,7 +1554,7 @@ function vGuida(){
 /* ===================== Bollettino indisponibili ===================== */
 function vIndisponibili(){
   const it=(D.stato&&D.stato.items)||{};const ids=Object.keys(it);const own=MODE==='db'&&IS_OWNER;
-  let h=`${back('altro','Altro')}<h1>Infortunati e indisponibili</h1><p class="muted">${D.stato&&D.stato.updated?`Aggiornato al ${esc(D.stato.updated)}. `:''}${esc(D.stato&&D.stato.source||'')}</p>
+  let h=`${back('altro','Altro')}<h1>Infortunati e indisponibili${hq('Infortunati e indisponibili')}</h1><p class="muted">${D.stato&&D.stato.updated?`Aggiornato al ${esc(D.stato.updated)}. `:''}${esc(D.stato&&D.stato.source||'')}</p>
   <p class="small muted">TACTIQ esclude dalla formazione gli infortunati e gli squalificati e pesa di meno chi è in dubbio. Per la tua squadra puoi sempre correggere dalla scheda del calciatore.</p>`;
   if(own)h+=(LP().length?injPanel():'')+`<div class="panel"><h3>Aggiungi o modifica uno alla volta</h3><label class="f" for="iq" style="margin-top:0">Cerca un calciatore</label><input id="iq" type="search" autocomplete="off"><div id="ires"></div></div>`;
   if(!ids.length)return h+'<div class="panel"><p>Nessun indisponibile segnalato.</p></div>';
@@ -1617,7 +1656,6 @@ function vAltro(){
   <a href="#admin"><span><span class="t">Area amministratore</span><br><span class="d">Listone, statistiche, infortuni e risultati per tutti gli utenti</span></span><span class="chev">›</span></a>`:''}
   <a href="#guida"><span><span class="t">Guida a TACTIQ</span><br><span class="d">Tutto quello che c’è da sapere, spiegato in modo semplice</span></span><span class="chev">›</span></a>
   <a href="#squadre"><span><span class="t">Le mie squadre</span><br><span class="d">${teams().length} ${teams().length===1?'squadra':'squadre'}, cambia squadra attiva</span></span><span class="chev">›</span></a>
-  <a href="#calendario"><span><span class="t">Calendario Serie A</span><br><span class="d">Giornate, orari, anticipi, posticipi e risultati</span></span><span class="chev">›</span></a>
   <a href="#listone"><span><span class="t">Listone e ricerca</span><br><span class="d">Carica il listone e filtra i calciatori</span></span><span class="chev">›</span></a>
   <a href="#indisponibili"><span><span class="t">Infortunati e indisponibili</span><br><span class="d">Bollettino ${D.stato&&D.stato.updated?`aggiornato al ${esc(D.stato.updated)}`:'non ancora disponibile'}</span></span><span class="chev">›</span></a>
   <a href="#account"><span><span class="t">Account e dati</span><br><span class="d">Profilo, backup, eliminazione dati</span></span><span class="chev">›</span></a></div>
@@ -1680,12 +1718,10 @@ const GAMES=[
   ['g-incroci','Incroci','Nove caselle, due temi ciascuna, 90 secondi','bg',v=>v>=100?`completa, ${v-100} s d’anticipo`:v+' su 9','c'],
   ['g-piu','Chi ne ha di più?','Avanti finché non sbagli','piu',v=>v+' di fila','c'],
   ['g-costa','Quanto costa?','Dieci quotazioni da indovinare','costa',v=>v+' su 100','c'],
-  ['g-numero','Il numero giusto','Gol, assist, presenze: dieci domande','numero',v=>v+' su 10','c'],
   ['g-ordine','Metti in ordine','Quattro calciatori, dal primo all’ultimo','ordine',v=>v+' su 8','c'],
   ['g-intruso','L’intruso','Dieci gruppi, uno solo non c’entra','intruso',v=>v+' su 10','c'],
   ['g-squadra','Di che squadra è?','Quindici nomi, otto secondi l’uno','squadra',v=>v+' su 15','c'],
   ['g-top5','I primi cinque','Trovali tutti con tre errori','top5',v=>v+' su 5','c'],
-  ['g-anagramma','Anagramma','Otto cognomi con le lettere mescolate','ana',v=>v+' su 16','c'],
   ['g-contro','Contro chi gioca?','Dodici partite del calendario','contro',v=>v+' su 12','s'],
   ['g-finita','Com’è finita?','Dieci risultati da ricordare','finita',v=>v+(v===1?' giusta':' giuste'),'s'],
   ['g-storia','Quiz storico','Dieci domande sulla storia del calcio','storia',v=>v+' su 10','s'],
@@ -1697,8 +1733,8 @@ const GAMES=[
 /* Com'è fatto ogni gioco: disegno, tipo di gioco (si legge sulla tessera) e famiglia per il filtro
    (q = quiz, p = parole e nomi, a = abilità). */
 const GMETA={'g-giorno':['giorno','Indizi','p'],'g-vf':['vf','Vero o falso','q'],'g-rigori':['rigori','Tira e para','a'],'g-pron':['pron','1 X 2','q'],
-  'g-piu':['piu','Uno contro uno','q'],'g-costa':['costa','Cursore','q'],'g-numero':['numero','Quattro risposte','q'],'g-ordine':['ordine','Metti in fila','q'],
-  'g-intruso':['intruso','Trova l’estraneo','q'],'g-squadra':['squadra','A tempo','q'],'g-top5':['top5','Scrivi i nomi','p'],'g-anagramma':['ana','Lettere','p'],
+  'g-piu':['piu','Uno contro uno','q'],'g-costa':['costa','Cursore','q'],'g-ordine':['ordine','Metti in fila','q'],
+  'g-intruso':['intruso','Trova l’estraneo','q'],'g-squadra':['squadra','A tempo','q'],'g-top5':['top5','Scrivi i nomi','p'],
   'g-contro':['contro','Quattro risposte','q'],'g-finita':['finita','Quattro risposte','q'],'g-storia':['storia','Quattro risposte','q'],'g-schieri':['schieri','Uno contro uno','q'],
   'g-punizione':['pun','Tempismo','a'],'g-memory':['memory','Memoria','a'],'g-lettere':['lettere','Lettere','p'],'g-incroci':['bg','Griglia a tempo','p'],'g-manca':['manca','Formazione','q'],'g-serpentina':['serp','Azione','a']};
 const GDAILY=['g-giorno','g-vf','g-rigori','g-pron'];
@@ -1711,12 +1747,10 @@ const GICO={
   pron:'<rect x="3" y="14" width="12" height="20" rx="3"/><rect class="a" x="18" y="14" width="12" height="20" rx="3"/><rect x="33" y="14" width="12" height="20" rx="3"/><text x="9" y="29">1</text><text x="24" y="29" class="at">X</text><text x="39" y="29">2</text>',
   piu:'<rect x="6" y="24" width="13" height="17" rx="3"/><rect class="a" x="29" y="8" width="13" height="33" rx="3"/><path class="o" d="M21 13l5 4-5 4"/>',
   costa:'<path d="M5 35h38"/><circle class="af" cx="30" cy="35" r="5.5"/><circle cx="24" cy="15" r="9"/><text x="24" y="19.5">Q</text>',
-  numero:'<rect x="4" y="6" width="18" height="16" rx="4"/><rect class="a" x="26" y="6" width="18" height="16" rx="4"/><rect x="4" y="26" width="18" height="16" rx="4"/><rect x="26" y="26" width="18" height="16" rx="4"/><text x="13" y="18.5">7</text><text x="35" y="18.5" class="at">9</text><text x="13" y="38.5">12</text><text x="35" y="38.5">15</text>',
   ordine:'<path d="M5 10h11M5 20h18M5 30h25M5 40h31"/><path class="a" d="M42 8v17M38 21l4 4 4-4"/>',
   intruso:'<circle cx="13" cy="13" r="7.5"/><circle cx="35" cy="13" r="7.5"/><circle cx="13" cy="35" r="7.5"/><rect class="af" x="27.5" y="27.5" width="15" height="15" rx="4"/>',
   squadra:'<path d="M6 7h22v15c0 10-11 16-11 16S6 32 6 22z"/><circle class="a" cx="35" cy="33" r="9.5"/><path class="a" d="M35 27.5V33l3.5 2.5"/>',
   top5:'<path d="M17 8h26M17 16h26M17 24h26M17 32h19M17 40h13"/><circle class="af" cx="7" cy="8" r="2.6"/><circle class="af" cx="7" cy="16" r="2.6"/><circle class="af" cx="7" cy="24" r="2.6"/><circle class="f o" cx="7" cy="32" r="2.6"/><circle class="f o" cx="7" cy="40" r="2.6"/>',
-  ana:'<rect x="2" y="13" width="13" height="18" rx="3" transform="rotate(-9 8.5 22)"/><rect class="a" x="17.5" y="13" width="13" height="18" rx="3"/><rect x="33" y="13" width="13" height="18" rx="3" transform="rotate(9 39.5 22)"/><text x="8.5" y="26.5" transform="rotate(-9 8.5 22)">O</text><text x="24" y="26.5" class="at">G</text><text x="39.5" y="26.5" transform="rotate(9 39.5 22)">L</text><path class="o" d="M13 40c7 3.5 15 3.5 22 0M32 37.5l3.5 2.5-2.5 3.5"/>',
   contro:'<path d="M4 8h15v11c0 7-7.5 11-7.5 11S4 26 4 19z"/><path class="a" d="M29 8h15v11c0 7-7.5 11-7.5 11S29 26 29 19z"/><text x="24" y="44" font-size="11">VS</text>',
   finita:'<rect x="4" y="11" width="40" height="26" rx="5"/><path class="o" d="M24 11v26"/><text x="14" y="30" font-size="17">2</text><text x="34" y="30" font-size="17" class="at">1</text>',
   storia:'<path d="M15 7h18v9a9 9 0 0 1-18 0z"/><path d="M15 10H8c0 6 3 9 7.5 9.5M33 10h7c0 6-3 9-7.5 9.5"/><path d="M24 25v8"/><path class="a" d="M16 41h16M19 33h10v8H19z"/>',
@@ -1829,10 +1863,32 @@ function vfBuild(day){const r=rnd(h32('vf2|'+day)),P=gpool().slice().sort((a,b)=
   let guard=0;while(out.length<10&&guard++<900){const k=Math.floor(r()*K.length);if((cnt[k]||0)>=(guard>500?5:2))continue;const q=K[k]();if(!q||seen.has(q.q))continue;seen.add(q.q);cnt[k]=(cnt[k]||0)+1;out.push(q);}
   return out;}
 const vfDone=v=>v.n==null||v.n>=10;
+/* ---- Classifica della Sfida del giorno. Chi finisce la sfida manda nome allenatore e punteggio; la classifica è uguale per tutti.
+   Se sul server la classifica non è stata attivata, qui non compare nulla e il resto funziona come prima. ---- */
+const boardOn=()=>MODE==='db'&&!!SB&&!ui.bOff&&isOnline();
+const boardGone=e=>/could not find|does not exist|PGRST202|42883/i.test(String(e&&e.message||'')+' '+(e&&e.code||''));
+function boardClean(d){const row=x=>x&&typeof x==='object'?{nick:String(x.nick||'Allenatore').replace(/[<>"`]/g,'').slice(0,24),score:clamp(Math.round(+x.score)||0,0,10),total:clamp(Math.round(+x.total)||0,0,70),days:clamp(Math.round(+x.days)||0,0,7),me:x.me===true}:null;
+  const list=a=>(Array.isArray(a)?a:[]).map(row).filter(Boolean).slice(0,50);return {today:list(d&&d.today),week:list(d&&d.week)};}
+function boardLoad(force){const d=gday(),B=ui.board;if(!boardOn()||ui.bBusy||(!force&&B&&B.d===d&&Date.now()-B.at<60000))return;ui.bBusy=true;
+  const end=x=>{ui.bBusy=false;ui.board=Object.assign({d,at:Date.now()},x);if(ui.view==='g-vf')softRender();};
+  SB.rpc('tactiq_score_board',{p_day:d}).then(({data,error})=>{if(error){if(boardGone(error))ui.bOff=true;end({err:1});}else end({data:boardClean(data)});},()=>end({err:1}));}
+function boardSend(){const S=GS(),v=S.vf;if(!boardOn()||S.noBoard||!v||v.d!==gday()||!vfDone(v)||v.sent||ui.bSend)return;ui.bSend=true;
+  SB.rpc('tactiq_score_put',{p_day:v.d,p_score:v.score,p_nick:String(D.profile&&D.profile.nick||'').slice(0,24)}).then(({data,error})=>{ui.bSend=false;
+    if(error){if(boardGone(error))ui.bOff=true;return;}if(data==='ok'){v.sent=1;saveDoc('profile');boardLoad(true);}},()=>{ui.bSend=false;});}
+function boardHtml(){const S=GS();if(!boardOn())return '';boardSend();boardLoad();const B=ui.board&&ui.board.d===gday()?ui.board:null;
+  if(!B||B.err||!B.data)return B&&B.err&&!ui.bOff?'<p class="small muted">Classifica non disponibile in questo momento.</p>':'';
+  const li=(x,i,val,sub)=>`<li class="${x.me?'me':''}"><span class="pos">${i+1}</span><span class="nm">${esc(x.nick)}${x.me?' <small>(tu)</small>':''}</span><span><b>${val}</b>${sub?` <small>${sub}</small>`:''}</span></li>`;
+  const T=B.data.today,W=B.data.week;
+  let h=`<h2>Classifica di oggi</h2><div class="panel">${T.length?`<ol class="brd">${T.map((x,i)=>li(x,i,x.score,'su 10')).join('')}</ol>`:'<p class="muted">Ancora nessuno in classifica oggi.</p>'}
+  <p class="small muted" style="margin-top:8px">Vale il risultato della sfida di oggi. A parità di punti, sta davanti chi ha finito prima.</p></div>`;
+  if(W.length&&W.some(x=>x.days>1))h+=`<h2>Ultimi 7 giorni</h2><div class="panel"><ol class="brd">${W.map((x,i)=>li(x,i,x.total,`in ${x.days} ${x.days===1?'sfida':'sfide'}`)).join('')}</ol></div>`;
+  h+=S.noBoard?`<p class="small muted">Hai scelto di non comparire in classifica. <button class="linkb" data-act="gm" data-a="board-on">Torna in classifica</button></p>`
+    :`<p class="small muted">In classifica gli altri utenti di TACTIQ vedono il tuo nome allenatore e il punteggio, nient’altro. <button class="linkb" data-act="gm" data-a="board-off">Non voglio comparire</button></p>`;
+  return h;}
 function vGVf(){
   const S=GS(),t=gday(),top=gTop('Sfida del giorno');if(gNeed())return top+gNeed();
   const playing=ui.gm&&ui.gm.k==='vf'&&ui.gm.d===t&&!ui.gm.done;
-  if(S.vf&&S.vf.d===t&&vfDone(S.vf)&&!playing)return top+`<div class="panel accent"><div class="score"><b>${S.vf.score}/10</b></div><p>${gJudge(S.vf.score,10)}</p><p class="small muted">La sfida è una al giorno, uguale per tutti: la prossima arriva a mezzanotte.</p><div class="row"><a class="btn" href="#gioca">Altri giochi</a></div></div>`;
+  if(S.vf&&S.vf.d===t&&vfDone(S.vf)&&!playing)return top+`<div class="panel accent"><div class="score"><b>${S.vf.score}/10</b></div><p>${gJudge(S.vf.score,10)}</p><p class="small muted">La sfida è una al giorno, uguale per tutti: la prossima arriva a mezzanotte.</p><div class="row"><a class="btn" href="#gioca">Altri giochi</a></div></div>${boardHtml()}`;
   if(!playing){const pr=S.vf&&S.vf.d===t?S.vf:null;ui.gm={k:'vf',d:t,items:vfBuild(t),i:pr?pr.n:0,score:pr?pr.score:0,ans:null};}
   const M=ui.gm,q=M.items[M.i];if(!q)return top+gNeed();
   const cls=v=>M.ans==null?'':v===q.ok?'ok':v===M.ans?'no':'';
@@ -1883,19 +1939,6 @@ function vGCosta(){const top=gTop('Quanto costa?');if(gNeed())return top+gNeed()
   return top+`${gHead(M.i+1,M.items.length,M.score)}<div class="panel" style="text-align:center">${fig(asPl(p),84)}<h2 style="margin:8px 0 2px">${esc(p.n)}</h2><p class="muted" style="margin:0">${ROLE[p.r].n}, ${esc(p.t)}</p></div>
   ${M.ans==null?`<label class="f" for="gcs">La sua quotazione: <strong id="gcv">${M.v}</strong> crediti</label><input id="gcs" type="range" min="1" max="${mx}" step="1" value="${M.v}"><div class="ghead" style="margin-top:0"><span>1</span><span>${mx}</span></div><p class="small muted">10 punti se la indovini, uno in meno per ogni credito di distanza.</p><button class="btn block" data-act="gm" data-a="costa">Conferma</button>`
     :`<div class="gbtn ${M.pts>=8?'ok':M.pts<=3?'no':''}" style="margin:12px 0"><span>Vale <strong>${p.qa}</strong> ${p.qa===1?'credito':'crediti'}. Tu hai detto ${M.ans}: <strong>${M.pts}</strong> ${M.pts===1?'punto':'punti'}.</span></div>${gNextBtn(M.i+1>=M.items.length)}`}`;}
-
-/* ---- Il numero giusto: quattro numeri vicini, uno solo è quello vero. ---- */
-function numeroBuild(){const P=gpool(),R=Math.random,S=P.filter(p=>gst(p,'pv')>=3),out=[],seen=new Set();let g=0;
-  const K=[['Quanti crediti vale',p=>p.qa,P,1],['Quanti gol ha segnato',p=>gst(p,'gf'),S.filter(p=>p.r!=='P'&&gst(p,'gf')>=1),0],['Quanti assist ha fatto',p=>gst(p,'ass'),S.filter(p=>gst(p,'ass')>=1),0],
-    ['Quante presenze ha',p=>gst(p,'pv'),S,1],['Quante ammonizioni ha preso',p=>gst(p,'amm'),S.filter(p=>gst(p,'amm')>=1),0]].filter(k=>k[2].length>=8);
-  while(out.length<10&&g++<400&&K.length){const k=gpick(K,R),p=gpick(k[2],R),v=Math.round(k[1](p)),key=k[0]+p.id;if(seen.has(key))continue;seen.add(key);
-    const lo=Math.max(k[3],v-Math.floor(R()*4));out.push({p,lab:k[0],v,opts:[0,1,2,3].map(x=>String(lo+x))});}
-  return out;}
-function vGNumero(){const top=gTop('Il numero giusto');if(gNeed())return top+gNeed();
-  if(!ui.gm||ui.gm.k!=='numero')ui.gm={k:'numero',items:numeroBuild(),i:0,score:0,ans:null};
-  const M=ui.gm;if(M.done)return top+gEnd(`${M.score}/${M.items.length}`,gJudge(M.score,M.items.length),M.rec);
-  const q=M.items[M.i];if(!q)return top+gNeed();
-  return top+gHead(M.i+1,M.items.length,M.score)+gQ(`${q.lab} ${esc(q.p.n)}?`,`${ROLE[q.p.r].n}, ${esc(q.p.t)}`)+gMC(M,q.opts.map(v=>({v,h:`<span class="big">${v}</span>`})),String(q.v));}
 
 /* ---- Metti in ordine: quattro calciatori, dal primo all'ultimo. ---- */
 function ordineBuild(){const P=gpool(),R=Math.random,S=P.filter(p=>gst(p,'pv')>=3),out=[];let g=0;
@@ -1965,20 +2008,6 @@ function vGTop5(){const top=gTop('I primi cinque');if(gNeed())return top+gNeed()
   else h+=`<label class="f" for="tq">Scrivi un nome</label><input id="tq" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Cerca un calciatore" value="${esc(ui.tq||'')}"><div id="tres"></div>`;
   return h;}
 function renderTRes(){const el=$('#tres'),M=ui.gm;if(el&&M&&M.k==='top5')el.innerHTML=gSearch(ui.tq,M.found.concat(M.wrongId||[]),'top5');}
-
-/* ---- Anagramma: le lettere del cognome sono mescolate. ---- */
-const guniq=(C,key)=>{const seen=new Set();return C.filter(p=>{const k=key(p);if(seen.has(k))return false;seen.add(k);return true;});};
-function anaBuild(){const R=Math.random,C=gpool().filter(p=>/^[A-Za-zÀ-ÿ]{5,10}$/.test(surname(p.n)));
-  return guniq(gshuf(C,R),p=>norm(surname(p.n))).slice(0,8).map(p=>{const w=surname(p.n).toUpperCase().split('');let t=gshuf(w,R),n=0;while(t.join('')===w.join('')&&n++<20)t=gshuf(w,R);return {p,w:w.join(''),tiles:t};});}
-function vGAna(){const top=gTop('Anagramma');if(gNeed())return top+gNeed();
-  if(!ui.gm||ui.gm.k!=='ana')ui.gm={k:'ana',items:anaBuild(),max:16,i:0,score:0,ans:null,pick:[],hint:false};
-  const M=ui.gm;if(M.done)return top+gEnd(`${M.score}/16`,gJudge(M.score,16),M.rec);
-  const q=M.items[M.i];if(!q)return top+gNeed();const pick=M.pick||[],st=M.ans==='ok'?'ok':M.ans==='no'||M.bad?'no':'';
-  return top+gHead(M.i+1,M.items.length,M.score)+gQ('Di chi è questo cognome?',`${ROLE[q.p.r].n}${M.hint||M.ans?`, ${esc(q.p.t)}`:''}`)+
-  `<div class="aslots ${st}">${q.w.split('').map((c,j)=>`<span>${M.ans==='no'?c:pick[j]!=null?q.tiles[pick[j]]:''}</span>`).join('')}</div>
-  ${M.ans?'':`<div class="atiles">${q.tiles.map((c,j)=>`<button data-act="gm" data-a="ana-l" data-j="${j}" ${pick.includes(j)?'disabled':''}>${c}</button>`).join('')}</div>
-  <div class="row"><button class="btn alt" data-act="gm" data-a="ana-del" ${pick.length?'':'disabled'}>Cancella</button>${M.hint?'':'<button class="btn alt" data-act="gm" data-a="ana-hint">Indizio</button>'}<button class="btn alt" data-act="gm" data-a="ana-skip">Non lo so</button></div>
-  <p class="small muted">2 punti senza indizio, 1 con l’indizio.</p>`}${M.ans==='no'?gNextBtn(M.i+1>=M.items.length):''}`;}
 
 /* ---- Contro chi gioca? Dodici partite prese dal calendario. ---- */
 function controBuild(){const R=Math.random,c=currentRound(),out=[],seen=new Set();let G=rounds().filter(g=>g.matches&&g.matches.length>=5),n=0;
@@ -2099,6 +2128,8 @@ function vGRigori(){const top=gTop('Rigori');if(!rigToday())return top+(gNeed()|
   <p class="small muted">Cinque rigori a testa, poi a oltranza. In alto è più difficile da parare, ma ogni tanto finisce fuori. Vittorie di fila: ${M.wins}${(GS().best||{}).rigori?` (record ${GS().best.rigori})`:''}.</p>${tour}`;
   return h;}
 
+/* Toglie i doppioni da un elenco, secondo una chiave (per esempio il cognome). */
+const guniq=(C,key)=>{const seen=new Set();return C.filter(p=>{const k=key(p);if(seen.has(k))return false;seen.add(k);return true;});};
 /* ---- Lettera per lettera: il cognome è nascosto e si scopre una lettera alla volta. ---- */
 function letBuild(){const C=gpool().filter(p=>/^[A-Za-zÀ-ÿ]{5,10}$/.test(surname(p.n))&&/^[a-z]{5,10}$/.test(norm(surname(p.n))));
   return guniq(gshuf(C,Math.random),p=>norm(surname(p.n))).slice(0,6).map(p=>({p,w:norm(surname(p.n)).toUpperCase()}));}
@@ -2254,8 +2285,8 @@ function vGManca(){const top=gTop('Chi manca?');if(gNeed())return top+gNeed();
   gMC(M,q.opts.map(p=>({v:String(p.id),h:`<span>${esc(surname(p.n))}</span>`})),q.m);}
 
 /* ---- Azioni comuni dei giochi ---- */
-const MCK={squadra:q=>q.p.t,contro:q=>q.opp,finita:q=>q.score,storia:q=>q.ok,numero:q=>String(q.v),intruso:q=>q.odd,schieri:q=>q.win,manca:q=>q.m};
-const MCAUTO={squadra:1,contro:1,finita:1,storia:1,numero:1,manca:1};
+const MCK={squadra:q=>q.p.t,contro:q=>q.opp,finita:q=>q.score,storia:q=>q.ok,intruso:q=>q.odd,schieri:q=>q.win,manca:q=>q.m};
+const MCAUTO={squadra:1,contro:1,finita:1,storia:1,manca:1};
 function gFinish(M){const S=GS();M.done=true;clearTimeout(M.tm);
   if(M.k==='vf')S.vf={d:M.d,score:M.score,n:10};else M.rec=gBest(M.k,M.score);
   saveDoc('profile');if(M.score>=(M.max||M.items.length)*.8)confetti();}
@@ -2290,12 +2321,6 @@ async function gameAct(t){const a=t.dataset.a,S=GS(),M=ui.gm;
     case 'top5':{if(!M||M.k!=='top5'||M.done)break;const p=LP().find(x=>String(x.id)===t.dataset.id);if(!p)break;ui.tq='';
       if(M.q.list.some(x=>x.id===p.id)){if(!M.found.includes(p.id))M.found.push(p.id);}else{M.lives--;M.wrong.push(p.n);M.wrongId=(M.wrongId||[]).concat(p.id);}
       if(M.found.length>=5||M.lives<=0){M.done=true;M.score=M.found.length;M.rec=gBest('top5',M.score);saveDoc('profile');if(M.score===5)confetti();}render();break;}
-    case 'ana-l':{if(!M||M.k!=='ana'||M.ans)break;const q=M.items[M.i],j=+t.dataset.j;M.pick=M.pick||[];if(M.bad){M.bad=false;M.pick=[];}if(M.pick.includes(j)||M.pick.length>=q.w.length)break;M.pick.push(j);
-      if(M.pick.length===q.w.length){if(M.pick.map(x=>q.tiles[x]).join('')===q.w){M.ans='ok';M.score+=M.hint?1:2;render();gAuto(M,1100);break;}M.bad=true;const i=M.i;render();clearTimeout(M.tm);M.tm=setTimeout(()=>{if(ui.gm===M&&M.i===i&&M.bad){M.bad=false;M.pick=[];render();}},900);break;}
-      render();break;}
-    case 'ana-del':if(M&&M.k==='ana'&&!M.ans&&M.pick){if(M.bad){M.bad=false;M.pick=[];}else M.pick.pop();render();}break;
-    case 'ana-hint':if(M&&M.k==='ana'&&!M.ans){M.hint=true;render();}break;
-    case 'ana-skip':if(M&&M.k==='ana'&&!M.ans){clearTimeout(M.tm);M.ans='no';M.bad=false;render();}break;
     case 'pun':{if(!M||M.k!=='pun'||M.res||M.done)break;const pos=Math.max(0,Math.min(1,punPos(M))),ok=pos>=M.za&&pos<=M.za+M.zw;M.res={pos,ok};if(ok)M.score++;else M.lives--;render();gAuto(M,1000);break;}
     case 'mem':{if(!M||M.k!=='memory'||M.done)break;const j=+t.dataset.j,c=M.cards[j];if(!c)break;
       if(M.lock){clearTimeout(M.tm);M.open=[];M.lock=false;}
@@ -2314,6 +2339,8 @@ async function gameAct(t){const a=t.dataset.a,S=GS(),M=ui.gm;
       if(!q.w.includes(ch)){M.err=(M.err||0)+1;if(M.err>=6)M.ans='no';}
       else if(q.w.split('').every(x=>M.tried.includes(x))){M.ans='ok';M.score++;render();gAuto(M,1300);break;}
       render();break;}
+    case 'board-off':{S.noBoard=true;if(S.vf)delete S.vf.sent;saveDoc('profile');ui.board=null;if(boardOn()){try{await SB.rpc('tactiq_score_del');}catch(e){}}boardLoad(true);render();break;}
+    case 'board-on':{delete S.noBoard;saveDoc('profile');ui.board=null;boardSend();render();break;}
     case 'bg-go':{if(!M||M.k!=='bg'||M.on||M.done||!M.rows)break;M.on=true;M.t0=Date.now();M.end=M.t0+BGT;M.cell=0;ui.bq='';bgTick(M);render();{const el=$('#bq');if(el&&el.focus)el.focus();}break;}
     case 'bg-cell':{if(!M||M.k!=='bg'||!M.on||M.done)break;const i=+t.dataset.i;if(!(i>=0&&i<9)||M.grid[i]!=null)break;M.cell=i;M.bad=null;M.msg='';ui.bq='';render();{const el=$('#bq');if(el&&el.focus)el.focus();}break;}
     case 'bg-pick':{if(!M||M.k!=='bg'||!M.on||M.done||M.cell==null)break;if(Date.now()>=M.end){bgEnd(M);render();break;}
@@ -2443,6 +2470,11 @@ document.addEventListener('click',async e=>{
         if(!data.session){authErr('Ti abbiamo mandato un’email di conferma: aprila, poi torna su TACTIQ e accedi.');ui.rEmail=email;break;}
         if(!(await afterAuth(data.session)))break;}
       D.profile={nick,createdAt:Date.now(),theme:'dark'};await saveDoc('profile');ui.loggedOut=false;go('aggiungi');break;}
+    case 'demo-team':{const pick=demoRoster(500);if(pick.length<11){toast('Per la squadra d’esempio serve il listone.');break;}
+      const nt=newTeamFrom({name:'Squadra d’esempio',league:{name:'Lega di prova',platform:'',mode:'classic',budget:500,participants:10,size:25,por:3,mod:{on:false,rules:[{min:6,bonus:1},{min:6.5,bonus:3},{min:7,bonus:6}]}}});nt.demo=true;
+      nt.roster=pick.map(p=>({pid:p.id,n:p.n,t:p.t,r:p.r,price:Math.max(1,Math.round(p.qa||1)),status:'auto'}));
+      D.teams=D.teams||{list:[],active:null};D.teams.list.push(nt);D.teams.active=nt.id;EXC.clear();await saveDoc('teams');toast('Squadra d’esempio pronta');go('dashboard');break;}
+    case 'help':ui.gsec=t.dataset.t||null;ui.gfrom=ui.view;ui.gscroll=true;go('guida');break;
     case 'wiz':ui.wiz={method:t.dataset.m};ui.editLeague=false;go('lega');break;
     case 'save-league':{const f=readLeagueForm();if(f.err){$('#lErr').textContent=f.err;break;}
       if(ui.editLeague&&tm){const modeChanged=tm.league.mode!==f.league.mode;tm.name=f.name;tm.league=f.league;if(modeChanged)tm.tactic={module:'auto',overrides:{}};EXC.clear();await saveDoc('teams');ui.editLeague=false;toast('Impostazioni salvate');go('squadra');break;}
@@ -2539,7 +2571,7 @@ document.addEventListener('click',async e=>{
     case 'logout':if(unsaved()&&ui.arm!=='logout'){ui.arm='logout';toast('Hai modifiche non ancora salvate: tocca di nuovo Esci per uscire comunque.');break;}ui.arm=null;await signOutAll();go('login');break;
     case 'wipe':{if(MODE==='db'&&IS_OWNER){toast('Sei l’amministratore: il tuo account non si elimina dall’app, altrimenti TACTIQ resterebbe senza nessuno che lo aggiorna.');break;}
       if(ui.arm!=='wipe'){ui.arm='wipe';render();break;}ui.arm=null;
-      if(MODE==='db'&&SB){t.disabled=true;const {data,error}=await SB.rpc('tactiq_delete_me');
+      if(MODE==='db'&&SB){t.disabled=true;try{await SB.rpc('tactiq_score_del');}catch(e){}const {data,error}=await SB.rpc('tactiq_delete_me');
         if(error&&!/could not find|does not exist|PGRST202/i.test(String(error.message||'')+' '+(error.code||''))){t.disabled=false;toast('Eliminazione non riuscita: controlla la connessione e riprova.');render();break;}
         if(!error&&data==='ok'){await signOutAll();toast('Account e dati eliminati');go('login');break;}
         /* Funzione non ancora installata su Supabase: si cancellano almeno i dati, e lo si dice chiaramente. */
@@ -2602,14 +2634,14 @@ document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest(
 /* ===================== Navigazione ===================== */
 const VIEWS={login:vLogin,registrazione:vRegistrazione,recupero:vRecupero,dashboard:vDashboard,squadre:vSquadre,aggiungi:vAggiungi,lega:vLega,collega:vCollega,importato:vImportato,squadra:vSquadra,
   tattica:vTattica,chigioca:vChiGioca,analisi:vAnalisi,formazione:vFormazione,confronto:vConfronto,rosa:vRosa,calciatore:vCalciatore,mercato:vMercato,listone:vListone,
-  statistiche:vStatistiche,'stat-individuali':vStatInd,'stat-squadra':vStatSq,modificatore:vModificatore,simulazione:vSimulazione,altro:vAltro,calendario:vCalendario,account:vAccount,indisponibili:vIndisponibili,guida:vGuida,admin:vAdmin,'admin-stats':vAdminStats,
+  statistiche:vStatistiche,'stat-individuali':vStatInd,'stat-squadra':vStatSq,modificatore:vModificatore,simulazione:vModificatore,altro:vAltro,calendario:vCalendario,account:vAccount,indisponibili:vIndisponibili,guida:vGuida,admin:vAdmin,'admin-stats':vAdminStats,
   gioca:vGioca,'g-giorno':vGGiorno,'g-vf':vGVf,'g-pron':vGPron,'g-piu':vGPiu,'g-costa':vGCosta,'g-intruso':vGIntruso,'g-squadra':vGSquadra,'g-rigori':vGRigori,
-  'g-numero':vGNumero,'g-ordine':vGOrdine,'g-top5':vGTop5,'g-anagramma':vGAna,'g-contro':vGContro,'g-finita':vGFinita,'g-storia':vGStoria,'g-schieri':vGSchieri,'g-punizione':vGPunizione,'g-memory':vGMemory,'g-lettere':vGLettere,'g-incroci':vGIncroci,'g-manca':vGManca,'g-serpentina':vGSerpentina};
-const TABOF={dashboard:'dashboard',tattica:'tattica',chigioca:'tattica',analisi:'tattica',formazione:'tattica',confronto:'tattica',modificatore:'tattica',simulazione:'tattica',
+  'g-ordine':vGOrdine,'g-top5':vGTop5,'g-contro':vGContro,'g-finita':vGFinita,'g-storia':vGStoria,'g-schieri':vGSchieri,'g-punizione':vGPunizione,'g-memory':vGMemory,'g-lettere':vGLettere,'g-incroci':vGIncroci,'g-manca':vGManca,'g-serpentina':vGSerpentina};
+const TABOF={dashboard:'dashboard',calendario:'statistiche',tattica:'tattica',chigioca:'tattica',analisi:'tattica',formazione:'tattica',confronto:'tattica',modificatore:'tattica',simulazione:'tattica',
   rosa:'rosa',calciatore:'rosa',mercato:'rosa',statistiche:'statistiche','stat-individuali':'statistiche','stat-squadra':'statistiche',
   gioca:'gioca','g-giorno':'gioca','g-vf':'gioca','g-pron':'gioca','g-piu':'gioca','g-costa':'gioca','g-intruso':'gioca','g-squadra':'gioca','g-rigori':'gioca',
-  'g-numero':'gioca','g-ordine':'gioca','g-top5':'gioca','g-anagramma':'gioca','g-contro':'gioca','g-finita':'gioca','g-storia':'gioca','g-schieri':'gioca','g-punizione':'gioca','g-memory':'gioca','g-lettere':'gioca','g-incroci':'gioca','g-manca':'gioca','g-serpentina':'gioca'};
-const PUBLIC=['login','registrazione','recupero'],NOTEAM=['aggiungi','lega','listone','altro','account','calendario','squadre','indisponibili','admin','admin-stats','gioca','g-giorno','g-vf','g-pron','g-piu','g-costa','g-intruso','g-squadra','g-rigori','g-numero','g-ordine','g-top5','g-anagramma','g-contro','g-finita','g-storia','g-schieri','g-punizione','g-memory','g-lettere','g-incroci','g-manca','g-serpentina'];
+  'g-ordine':'gioca','g-top5':'gioca','g-contro':'gioca','g-finita':'gioca','g-storia':'gioca','g-schieri':'gioca','g-punizione':'gioca','g-memory':'gioca','g-lettere':'gioca','g-incroci':'gioca','g-manca':'gioca','g-serpentina':'gioca'};
+const PUBLIC=['login','registrazione','recupero'],NOTEAM=['aggiungi','lega','listone','altro','account','calendario','squadre','indisponibili','admin','admin-stats','gioca','g-giorno','g-vf','g-pron','g-piu','g-costa','g-intruso','g-squadra','g-rigori','g-ordine','g-top5','g-contro','g-finita','g-storia','g-schieri','g-punizione','g-memory','g-lettere','g-incroci','g-manca','g-serpentina'];
 function applyTheme(){const th=(D.profile&&D.profile.theme)||'dark';const r=document.documentElement;if(th==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',th);}
 function gate(v){if(!VIEWS[v])v=D.profile&&!ui.loggedOut?'dashboard':'login';if(v==='guida')return v;
   if(UID&&!D.profile)return 'registrazione';
@@ -2627,7 +2659,7 @@ function render(){
   let html;try{html=VIEWS[v]();}catch(err){try{console.error(err);}catch(_){}html=crashView(v,err);}
   document.body.classList.toggle('has-upd',!!ui.update);
   $('#app').innerHTML=(ui.update&&!PUBLIC.includes(v)&&v.indexOf('g-')!==0?updBar():'')+html;setSync();
-  try{if(v==='g-giorno')renderGRes();if(v==='g-top5')renderTRes();if(v==='g-incroci')renderBRes();if(v==='rosa')renderRList();if(v==='mercato')renderMRes();if(v==='listone')renderLRes();if(v==='simulazione')updateMod();}catch(err){}
+  try{if(v==='g-giorno')renderGRes();if(v==='g-top5')renderTRes();if(v==='g-incroci')renderBRes();if(v==='rosa')renderRList();if(v==='mercato')renderMRes();if(v==='listone')renderLRes();if(v==='simulazione'||v==='modificatore')updateMod();}catch(err){}
   /* Con tutta la stagione in calendario le giornate sono tante: porta in vista quella selezionata. */
   if(v==='calendario'){const c=document.querySelector('.chips .chip[aria-pressed="true"]'),b=c&&c.parentNode;
     if(b&&c.getBoundingClientRect){const rc=c.getBoundingClientRect(),rb2=b.getBoundingClientRect();b.scrollLeft+=rc.left-rb2.left-(rb2.width-rc.width)/2;}}
@@ -2645,8 +2677,11 @@ function route(){
   if(changed&&ui.gm&&v.indexOf('g-')!==0){clearTimeout(ui.gm.tm);ui.gm.tm0=false;if(ui.gm.k!=='rig')ui.gm=null;else if(ui.gm.last&&!ui.gm.over)rigSettle(ui.gm);}
   if(changed&&ui.update)setTimeout(updSheet,0);
   if(changed&&v==='dashboard')ui.giornata=null;
+  if(changed&&v!=='guida'){ui.gsec=null;ui.gfrom=null;}
   ui.view=v;if(changed){ui.arm=null;if(v!=='lega'&&v!=='collega'&&v!=='importato')ui.wiz=v==='aggiungi'?null:ui.wiz;}
   if(!$('#sheetWrap').hidden)closeSheet();render();if(changed)window.scrollTo(0,0);
+  /* Guida aperta da un «?»: si porta in vista l'argomento chiesto, dopo che la pagina è tornata in cima. */
+  if(v==='guida'&&ui.gscroll){ui.gscroll=false;try{const el=[...document.querySelectorAll('details[data-gs]')].find(x=>x.dataset&&x.dataset.gs===ui.gsec);if(el&&el.scrollIntoView)el.scrollIntoView({block:'start'});}catch(e){}}
 }
 window.addEventListener('hashchange',route);
 
