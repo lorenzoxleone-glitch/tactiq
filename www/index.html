@@ -202,6 +202,8 @@ button.bgc{cursor:pointer}
 .bgc.no{border-color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)}
 .bgc.miss{border-style:dashed}
 .bgc.miss span{color:var(--muted)}
+.sppad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.sppad .gbtn{justify-content:center;min-height:52px;font-size:18px;-webkit-user-select:none;user-select:none}
 .spc{display:block;width:100%;aspect-ratio:300/360;border-radius:14px;background:#0B4E2E;touch-action:none;-webkit-user-select:none;user-select:none}
 .xih{display:flex;align-items:center;gap:8px;margin:12px 0 0;font:700 15px var(--f-b)}
 .xip{display:flex;flex-direction:column;gap:9px;padding:12px 6px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);margin:8px 0 0}
@@ -1491,7 +1493,7 @@ function vGuida(){
   <h4>Perché accanto a un calciatore c’è scritto “gioca al 40%”?</h4><p>Il numero è il suo voto atteso se scende in campo, ma TACTIQ stima che abbia poche probabilità di giocare: per questo lo tiene dietro a chi è più sicuro del posto.</p>
   <h4>Cosa vuol dire “Le statistiche sono ferme alla giornata…”?</h4><p>Che l’amministratore non ha ancora caricato i numeri delle ultime giornate. I consigli funzionano lo stesso, ma si basano su dati vecchi: in questo caso conta ancora di più segnare i tuoi calciatori in “Chi gioca”.</p>
   <h4>Uso TACTIQ su telefono e computer: i dati sono gli stessi?</h4><p>Sì. Ogni modifica viene salvata sul tuo account e l’altro dispositivo la riceve quando torni sull’app. Se cambi la stessa cosa su due dispositivi nello stesso momento, TACTIQ tiene la più recente salvata e ti avvisa, senza cancellare il resto.</p>
-  <h4>Cos’è la sezione Gioca?</h4><p>Sono sfide veloci sulla Serie A, costruite con i dati di TACTIQ. Il <strong>Calciatore del giorno</strong> e la <strong>Sfida del giorno</strong> sono uguali per tutti e cambiano a mezzanotte; con «Condividi il risultato» puoi mandare agli amici com’è andata senza svelare la risposta. Anche ai <strong>Rigori</strong> la squadra da battere cambia ogni giorno: finito il giro di tutte le squadre, l’ordine viene tirato a sorte di nuovo. Nei <strong>Pronostici</strong> scegli 1, X o 2 per le partite della giornata. Gli altri giochi (quiz sui calciatori, sul campionato e di abilità) si possono rifare quante volte vuoi e tengono il tuo record. Quando rispondi, il riquadro diventa verde se è giusto e rosso se è sbagliato. Su ogni tessera un disegno e un’etichetta dicono che tipo di gioco è, e con i pulsanti in alto puoi vedere solo quelli che ti interessano. Ai rigori tu sei il verde di TACTIQ, mentre pallone e guanti dell’avversario hanno i colori della sua squadra. In <strong>Incroci</strong> hai 90 secondi per riempire nove caselle: in ognuna va un calciatore che rispetta sia il tema della riga sia quello della colonna, e ogni calciatore vale una volta sola. In <strong>Serpentina</strong> porti palla tra i difensori toccando la metà sinistra o destra del campo: ogni dieci righe arriva la porta, e si segna andando dove il portiere non c’è.</p>
+  <h4>Cos’è la sezione Gioca?</h4><p>Sono sfide veloci sulla Serie A, costruite con i dati di TACTIQ. Il <strong>Calciatore del giorno</strong> e la <strong>Sfida del giorno</strong> sono uguali per tutti e cambiano a mezzanotte; con «Condividi il risultato» puoi mandare agli amici com’è andata senza svelare la risposta. Anche ai <strong>Rigori</strong> la squadra da battere cambia ogni giorno: finito il giro di tutte le squadre, l’ordine viene tirato a sorte di nuovo. Nei <strong>Pronostici</strong> scegli 1, X o 2 per le partite della giornata. Gli altri giochi (quiz sui calciatori, sul campionato e di abilità) si possono rifare quante volte vuoi e tengono il tuo record. Quando rispondi, il riquadro diventa verde se è giusto e rosso se è sbagliato. Su ogni tessera un disegno e un’etichetta dicono che tipo di gioco è, e con i pulsanti in alto puoi vedere solo quelli che ti interessano. Ai rigori tu sei il verde di TACTIQ, mentre pallone e guanti dell’avversario hanno i colori della sua squadra. In <strong>Incroci</strong> hai 90 secondi per riempire nove caselle: in ognuna va un calciatore che rispetta sia il tema della riga sia quello della colonna, e ogni calciatore vale una volta sola. In <strong>Serpentina</strong> porti palla tra i difensori trascinando il dito sul campo, in ogni direzione: la velocità sale poco alla volta, oltre la linea tratteggiata i punti valgono doppio e ogni dieci linee arriva la porta, dove si segna spiazzando il portiere all’ultimo.</p>
   <h4>Come capisco che c’è una nuova versione?</h4><p>Sull’app Android, quando esce una versione nuova si apre una scheda con i due passaggi da fare e in cima a ogni pagina resta una barra verde con il pulsante <strong>Aggiorna</strong>; anche la voce «Altro» in basso prende un pallino verde. Tocca «Aggiorna», apri il file scaricato e scegli «Installa»: rosa, leghe e formazioni restano al loro posto. Su iPhone e nel browser TACTIQ si aggiorna da solo a ogni apertura; se lo tieni aperto a lungo e nel frattempo esce una versione nuova, compare la stessa barra verde con il pulsante <strong>Ricarica</strong>.</p>
   <h4>Funziona senza internet?</h4><p>Puoi aprire TACTIQ e vedere gli ultimi dati scaricati: una striscia in alto ti dice a quando risalgono. Le modifiche fatte senza connessione restano sul dispositivo e vengono salvate da sole appena torna.</p>
   <h4>Una partita è stata rinviata: cosa fa TACTIQ?</h4><p>Considera i calciatori di quelle squadre come assenti per la giornata e non li consiglia. Se la tua lega assegna un voto d’ufficio per le partite rinviate, tienine conto tu.</p>
@@ -2164,48 +2166,70 @@ function vGIncroci(){const top=gTop('Incroci');if(gNeed())return top+gNeed();
   if(M.done)return h+gEnd(n===9?'Incroci!':`${n}/9`,n===9?`Griglia completa con ${M.left} secondi d’anticipo.`:`Tempo scaduto. ${n<9?'Nelle caselle tratteggiate trovi un calciatore che andava bene.':''}`,M.rec);
   return h;}
 
-/* ---- Serpentina: palla al piede tra i difensori; ogni dieci righe arriva la porta. Si gioca in tempo reale su un campo disegnato. ---- */
-const SPX=[50,150,250],SPY=285,SPH=360;
-function spNew(){const t=rigToday();return {k:'serp',opp:t?t.team:'',on:false,lane:1,x:150,rows:[],next:170,free:[0,1,2],nrow:0,lv:0,off:0,dist:0,score:0,dod:0,goals:0,lives:3,inv:0,flash:null};}
-/* Ogni riga nuova lascia sempre un varco raggiungibile con un solo spostamento da qualunque varco della riga prima. */
-function spSpawn(M,R){M.nrow++;M.lv=Math.floor(M.nrow/10);
-  if(M.nrow%10===0){M.rows.push({y:-40,goal:true,kl:Math.floor(R()*3),kt:0});M.free=[0,1,2];return;}
-  let free;if(R()<Math.min(.6,.15+M.lv*.07)){const ok=[0,1,2].filter(l=>M.free.every(f=>Math.abs(f-l)<=1));free=[ok.length?gpick(ok,R):1];}else{const b=Math.floor(R()*3);free=[0,1,2].filter(l=>l!==b);}
-  M.rows.push({y:-40,d:[0,1,2].filter(l=>!free.includes(l)),coin:free.length>1&&R()<.35?gpick(free,R):null});M.free=free;}
-const spSpeed=M=>Math.min(430,150+M.lv*20);
-function spStep(M,dt,R){if(!M.on||M.done||!(dt>0))return;const v=spSpeed(M),dy=v*dt;M.off=(M.off+dy)%80;M.dist+=dy;M.inv=Math.max(0,M.inv-dt);
-  if(M.flash&&(M.flash.t-=dt)<=0)M.flash=null;M.x+=(SPX[M.lane]-M.x)*Math.min(1,dt*18);
-  M.next-=dy;if(M.next<=0){spSpawn(M,R);M.next+=Math.max(125,205-M.lv*8);}
-  for(const r of M.rows){const y0=r.y;r.y+=dy;
-    /* il portiere cambia corsia finché la porta è lontana, poi resta dov'è: c'è sempre il tempo di scegliere */
-    if(r.goal&&r.y<SPY-v*.5&&(r.kt+=dt)>=.5){r.kt=0;r.kl=(r.kl+(R()<.5?1:2))%3;}
-    if(!r.done&&y0<SPY&&r.y>=SPY){r.done=true;
-      if(r.goal){if(r.kl!==M.lane){M.goals++;M.score+=10;M.flash={t:1.1,txt:'GOL!',ok:true};}else M.flash={t:1.1,txt:'Parata!',ok:false};}
-      else if(r.d.includes(M.lane)){if(M.inv<=0){M.lives--;M.inv=1.3;M.flash={t:.9,txt:'Palla persa',ok:false};if(M.lives<=0){M.done=true;return;}}}
-      else{M.dod++;M.score++;if(r.coin===M.lane){M.score+=3;r.coin=null;M.flash={t:.6,txt:'+3',ok:true};}}}}
+/* ---- Serpentina: palla al piede tra i difensori, liberi di muoversi in ogni direzione; ogni dieci righe arriva la porta.
+   Si gioca in tempo reale su un campo disegnato. La velocità sale poco alla volta con i secondi di gioco. ---- */
+const SPS=[30,90,150,210,270],SPH=360,SPZ=205,SPV=330,SPB={x0:20,x1:280,y0:140,y1:335};
+function spNew(){const t=rigToday();return {k:'serp',opp:t?t.team:'',on:false,x:150,y:290,tx:150,ty:290,kx:0,ky:0,keys:{},drag:null,rows:[],next:1.1,free:[0,1,2,3,4],nrow:0,t:0,off:0,dist:0,score:0,dod:0,goals:0,lives:3,inv:0,flash:null};}
+/* Velocità del campo in punti al secondo: parte da 150 e cresce di 3,2 ogni secondo, fino a 440. */
+const spSpeed=M=>Math.min(440,150+3.2*M.t);
+/* Secondi tra una riga e la successiva: da 1,25 scendono piano fino a 0,55. */
+const spGap=M=>Math.max(.55,1.25-M.t*.008);
+/* Ogni riga lascia sempre un varco a non più di una posizione di distanza da ciascun varco della riga prima. */
+function spSpawn(M,R){M.nrow++;
+  if(M.nrow%10===0){M.rows.push({y:-40,goal:true,kx:150});M.free=[0,1,2,3,4];return;}
+  const t=M.t,prev=M.free.length===5?[]:M.free;let k=R()<Math.min(.35,t/170)?4:R()<Math.min(.6,.15+t/60)?3:R()<.75?2:1,free=null;
+  for(;k>=1&&!free;k--)for(let i=0;i<30&&!free;i++){const f=gshuf([0,1,2,3,4],R).slice(0,5-k).sort((a,b)=>a-b);if(prev.every(p=>f.some(l=>Math.abs(l-p)<=1)))free=f;}
+  if(!free)free=[0,1,2,3,4].filter(l=>l!==2);
+  const d=[0,1,2,3,4].filter(l=>!free.includes(l));
+  /* un difensore da solo, dopo i primi secondi, può venire a pressare: si sposta piano verso di te */
+  M.rows.push({y:-40,d,xs:d.map(l=>SPS[l]),ch:d.length===1&&t>15&&R()<.5,coin:R()<.35?gpick(free,R):null});M.free=free;}
+function spStep(M,dt,R){if(!M.on||M.done||!(dt>0))return;M.t+=dt;const v=spSpeed(M),dy=v*dt;M.off=(M.off+dy)%80;M.dist+=dy;M.inv=Math.max(0,M.inv-dt);
+  if(M.flash&&(M.flash.t-=dt)<=0)M.flash=null;
+  /* frecce (a schermo o da tastiera): otto direzioni alla stessa velocità; con il dito il calciatore segue lo spostamento */
+  const K=M.keys||{},sx=Math.sign(M.kx+(K.ArrowRight?1:0)-(K.ArrowLeft?1:0)),sy=Math.sign(M.ky+(K.ArrowDown?1:0)-(K.ArrowUp?1:0));
+  if(sx||sy){const q=(sx&&sy?.7071:1)*SPV*dt;M.tx=M.x+sx*q;M.ty=M.y+sy*q;}
+  M.tx=clamp(M.tx,SPB.x0,SPB.x1);M.ty=clamp(M.ty,SPB.y0,SPB.y1);
+  {const ex=M.tx-M.x,ey=M.ty-M.y,el=Math.hypot(ex,ey),mx=800*dt;if(el<=mx){M.x=M.tx;M.y=M.ty;}else{M.x+=ex/el*mx;M.y+=ey/el*mx;}}
+  M.next-=dt;if(M.next<=0){spSpawn(M,R);M.next+=spGap(M);}
+  for(const r of M.rows){r.y+=dy;if(r.done)continue;
+    if(r.goal){const lim=M.y-30;
+      /* il portiere ti segue finché la porta è lontana, poi resta dov'è: basta uno scatto all'ultimo per spiazzarlo */
+      if(r.y<lim-v*.3){const st=Math.min(110,50+M.t*.7)*dt,e=M.x-r.kx;r.kx=clamp(r.kx+(Math.abs(e)<=st?e:Math.sign(e)*st),40,260);}
+      if(r.y>=lim){r.done=true;if(Math.abs(M.x-r.kx)>44){M.goals++;M.score+=10;M.flash={t:1.1,txt:'GOL!',ok:true};}else M.flash={t:1.1,txt:'Parata!',ok:false};}
+      continue;}
+    if(r.ch&&r.y<M.y){const st=45*dt,e=M.x-r.xs[0];r.xs[0]+=Math.abs(e)<=st?e:Math.sign(e)*st;}
+    for(const x of r.xs){const a=(M.x-x)/32,b=(M.y-r.y)/22;if(a*a+b*b<1){r.hit=true;if(M.inv<=0){M.lives--;M.inv=1.3;M.flash={t:.9,txt:'Palla persa',ok:false};if(M.lives<=0){M.done=true;return;}}}}
+    if(r.coin!=null){const a=(M.x-SPS[r.coin])/26,b=(M.y-r.y)/26;if(a*a+b*b<1){r.coin=null;M.score+=3;M.flash={t:.6,txt:'+3',ok:true};}}
+    /* riga superata: vale doppio se in quel momento sei oltre la linea d'attacco */
+    if(r.y>M.y+24){r.done=true;if(!r.hit){const z=M.y<SPZ?2:1;M.dod++;M.score+=z;if(z>1&&!M.flash)M.flash={t:.5,txt:'×2',ok:true};}}}
   M.rows=M.rows.filter(r=>r.y<SPH+50);}
-function spMove(M,d){if(M&&M.k==='serp'&&M.on&&!M.done)M.lane=Math.max(0,Math.min(2,M.lane+d));}
-const spHud=M=>`<span>Punti: <strong>${M.score}</strong></span><span>Palloni: <strong>${'●'.repeat(Math.max(0,M.lives))}${'○'.repeat(3-Math.max(0,M.lives))}</strong></span>`;
+const spHud=M=>`<span>Punti: <strong>${M.score}</strong></span><span>Velocità: <strong>×${(spSpeed(M)/150).toFixed(1).replace('.',',')}</strong></span><span>Palloni: <strong>${'●'.repeat(Math.max(0,M.lives))}${'○'.repeat(3-Math.max(0,M.lives))}</strong></span>`;
 function spDraw(M,cv){const c=cv.getContext('2d');if(!c||!c.fillRect)return;const dpr=Math.min(2,window.devicePixelRatio||1),w=+cv.clientWidth||300,W=Math.round(w*dpr);
   if(cv.width!==W){cv.width=W;cv.height=Math.round(W*SPH/300);}const k=cv.width/300;c.setTransform(k,0,0,k,0,0);
   for(let y=-80+M.off;y<SPH;y+=80){c.fillStyle='#0E5A36';c.fillRect(0,y,300,40);c.fillStyle='#0B4E2E';c.fillRect(0,y+40,300,40);}
   c.strokeStyle='rgba(255,255,255,.28)';c.lineWidth=2;c.strokeRect(5,-10,290,SPH+20);
+  {const inz=M.y<SPZ;c.strokeStyle=inz?(M.acc||'#3DFF8F'):'rgba(255,255,255,.3)';c.lineWidth=1.5;c.setLineDash([6,7]);c.beginPath();c.moveTo(8,SPZ);c.lineTo(292,SPZ);c.stroke();c.setLineDash([]);
+    c.font='800 12px system-ui,sans-serif';c.textAlign='left';c.fillStyle=inz?(M.acc||'#3DFF8F'):'rgba(255,255,255,.45)';c.fillText('×2',11,SPZ-6);}
   const man=(x,y,c1,c2)=>{c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(x+2,y+4,19,11,0,0,7);c.fill();c.fillStyle=c1;c.strokeStyle=c2;c.lineWidth=3;c.beginPath();c.ellipse(x,y,18,10,0,0,7);c.fill();c.stroke();c.fillStyle='#2B2320';c.beginPath();c.arc(x,y,7,0,7);c.fill();};
   const oc=M.oc||['#D22F33','#FFFFFF'];
-  for(const r of M.rows){if(r.goal){c.strokeStyle='rgba(255,255,255,.28)';c.lineWidth=2;c.beginPath();c.moveTo(5,r.y-8);c.lineTo(295,r.y-8);c.stroke();c.strokeRect(40,r.y-8,220,120);c.strokeRect(100,r.y-8,100,42);c.beginPath();c.arc(150,r.y+90,34,.224*Math.PI,.776*Math.PI);c.stroke();c.strokeStyle='#FFFFFF';c.lineWidth=4;c.strokeRect(14,r.y-34,272,26);c.strokeStyle='rgba(255,255,255,.3)';c.lineWidth=1;for(let x=30;x<286;x+=16){c.beginPath();c.moveTo(x,r.y-34);c.lineTo(x,r.y-8);c.stroke();}man(SPX[r.kl],r.y,'#F5C518','#111111');}
-    else{for(const l of r.d)man(SPX[l],r.y,oc[0],oc[1]);if(r.coin!=null){c.fillStyle='#F5C518';c.strokeStyle='#FFFFFF';c.lineWidth=2;c.beginPath();c.arc(SPX[r.coin],r.y,8,0,7);c.fill();c.stroke();}}}
-  if(!(M.inv>0&&Math.floor(M.inv*10)%2)){man(M.x,SPY,'#FFFFFF',M.acc||'#3DFF8F');c.fillStyle='#FFFFFF';c.strokeStyle='#111111';c.lineWidth=1.5;c.beginPath();c.arc(M.x+Math.sin(M.dist/16)*7,SPY-19,5.5,0,7);c.fill();c.stroke();}
-  if(M.flash){c.font='800 34px system-ui,sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='rgba(0,0,0,.6)';c.strokeText(M.flash.txt,150,150);c.fillStyle=M.flash.ok?(M.acc||'#3DFF8F'):'#FF6B6B';c.fillText(M.flash.txt,150,150);}}
+  for(const r of M.rows){if(r.goal){c.strokeStyle='rgba(255,255,255,.28)';c.lineWidth=2;c.beginPath();c.moveTo(5,r.y-8);c.lineTo(295,r.y-8);c.stroke();c.strokeRect(40,r.y-8,220,120);c.strokeRect(100,r.y-8,100,42);c.beginPath();c.arc(150,r.y+90,34,.224*Math.PI,.776*Math.PI);c.stroke();c.strokeStyle='#FFFFFF';c.lineWidth=4;c.strokeRect(14,r.y-34,272,26);c.strokeStyle='rgba(255,255,255,.3)';c.lineWidth=1;for(let x=30;x<286;x+=16){c.beginPath();c.moveTo(x,r.y-34);c.lineTo(x,r.y-8);c.stroke();}man(r.kx,r.y,'#F5C518','#111111');}
+    else{for(const x of r.xs)man(x,r.y,oc[0],oc[1]);if(r.coin!=null){c.fillStyle='#F5C518';c.strokeStyle='#FFFFFF';c.lineWidth=2;c.beginPath();c.arc(SPS[r.coin],r.y,8,0,7);c.fill();c.stroke();}}}
+  if(!(M.inv>0&&Math.floor(M.inv*10)%2)){man(M.x,M.y,'#FFFFFF',M.acc||'#3DFF8F');c.fillStyle='#FFFFFF';c.strokeStyle='#111111';c.lineWidth=1.5;c.beginPath();c.arc(M.x+Math.sin(M.dist/16)*7,M.y-19,5.5,0,7);c.fill();c.stroke();}
+  if(M.flash){c.font='800 34px system-ui,sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='rgba(0,0,0,.6)';c.strokeText(M.flash.txt,150,120);c.fillStyle=M.flash.ok?(M.acc||'#3DFF8F'):'#FF6B6B';c.fillText(M.flash.txt,150,120);}}
 function spLoop(M){const raf=window.requestAnimationFrame?f=>window.requestAnimationFrame(f):f=>setTimeout(()=>f(Date.now()),16);let last=0;const run=M.run=(M.run||0)+1;
-  const fr=ts=>{if(ui.gm!==M||M.run!==run||ui.view!=='g-serpentina'||M.done||!M.on)return;const dt=last?Math.min(.05,Math.max(0,(ts-last)/1000)):0;last=ts;spStep(M,dt,Math.random);
+  const fr=ts=>{if(ui.gm!==M||M.run!==run||ui.view!=='g-serpentina'||M.done||!M.on)return;const dt=last?Math.min(.05,Math.max(0,(ts-last)/1000)):0;last=ts;
+    /* a passi brevi, così nemmeno su un telefono lento si può attraversare un difensore tra un disegno e l'altro */
+    for(let left=dt;left>1e-4&&!M.done;left-=1/60)spStep(M,Math.min(left,1/60),Math.random);
     const cv=$('#spC');if(cv&&cv.getContext)try{spDraw(M,cv);}catch(e){}const hud=$('#spH');if(hud){const x=spHud(M);if(M.hud!==x){M.hud=x;hud.innerHTML=x;}}
     if(M.done){M.rec=gBest('serp',M.score);saveDoc('profile');if(M.rec)confetti();render();return;}raf(fr);};raf(fr);}
+function spStop(M){if(M&&M.k==='serp'){M.keys={};M.kx=0;M.ky=0;M.drag=null;}}
 function vGSerpentina(){const top=gTop('Serpentina');
   if(!ui.gm||ui.gm.k!=='serp')ui.gm=spNew();const M=ui.gm,B=(GS().best||{}).serp;
-  if(M.done)return top+gEnd(`${M.score}`,`${M.dod} ${M.dod===1?'difensore saltato':'difensori saltati'} e ${M.goals} gol. ${gJudge(M.score,70)}`,M.rec);
-  if(!M.on)return top+`<div class="panel"><p class="gq">Palla al piede: salta i difensori${M.opp?` ${esc(tN(M.opp,'del'))}`:''} e segna.</p><p class="small muted">Tocca la metà sinistra o la metà destra del campo, oppure le frecce, per cambiare corsia. Ogni difensore saltato vale 1 punto, ogni pallone d’oro 3. Ogni dieci righe arriva la porta: fatti trovare dove il portiere non c’è e fai 10 punti. Hai tre palloni: perso il terzo, la partita finisce. Più vai avanti, più si corre.${B?` Il tuo record: ${B} punti.`:''}</p><button class="btn block" data-act="gm" data-a="sp-go">Via</button></div>`;
-  M.hud=spHud(M);return top+`<div class="ghead" id="spH">${M.hud}</div><canvas id="spC" class="spc" width="300" height="360" role="img" aria-label="Il campo: tu sei in basso, i difensori scendono dall’alto"></canvas>
-  <div class="gopt two" style="margin-top:8px"><button class="gbtn" data-act="gm" data-a="sp-l" aria-label="Sposta a sinistra">◀</button><button class="gbtn" data-act="gm" data-a="sp-r" aria-label="Sposta a destra">▶</button></div>`;}
+  if(M.done)return top+gEnd(`${M.score}`,`${M.dod} ${M.dod===1?'linea di difensori superata':'linee di difensori superate'} e ${M.goals} gol in ${Math.round(M.t)} secondi. ${gJudge(M.score,90)}`,M.rec);
+  if(!M.on)return top+`<div class="panel"><p class="gq">Palla al piede: salta i difensori${M.opp?` ${esc(tN(M.opp,'del'))}`:''} e segna.</p><p class="small muted">Trascina il dito sul campo e il tuo calciatore lo segue in ogni direzione: avanti, indietro, di lato, in diagonale. In alternativa usa le frecce sotto il campo o quelle della tastiera. Ogni linea di difensori superata vale 1 punto, 2 se sei oltre la linea tratteggiata; ogni pallone d’oro 3. Ogni dieci linee arriva la porta: il portiere ti segue, spiazzalo con uno scatto all’ultimo e fai 10 punti. Hai tre palloni e la velocità sale poco alla volta, secondo dopo secondo.${B?` Il tuo record: ${B} punti.`:''}</p><button class="btn block" data-act="gm" data-a="sp-go">Via</button></div>`;
+  M.hud=spHud(M);const pad=(d,l,a)=>`<button class="gbtn" data-spd="${d}" aria-label="${a}" style="touch-action:none">${l}</button>`;
+  return top+`<div class="ghead" id="spH">${M.hud}</div><canvas id="spC" class="spc" width="300" height="360" role="img" aria-label="Il campo: tu sei in basso, i difensori scendono dall’alto"></canvas>
+  <div class="sppad">${pad('l','◀','Vai a sinistra')}${pad('u','▲','Vai avanti')}${pad('d','▼','Torna indietro')}${pad('r','▶','Vai a destra')}</div>`;}
 
 /* ---- Chi manca?: gli undici più presenti di una squadra, con uno coperto. ---- */
 function mancaBuild(){const R=Math.random,by={},out=[],sn=p=>norm(surname(p.n));
@@ -2298,9 +2322,7 @@ async function gameAct(t){const a=t.dataset.a,S=GS(),M=ui.gm;
       else if(!M.ok[i].has(id)){M.err++;M.bad=i;M.msg=`${surname(p.n)} ${!r.f(p)?r.why:c.why}.`;}
       else{M.grid[i]=p.id;M.bad=null;M.msg='';let nx=null;for(let j=1;j<=9;j++){const q=(i+j)%9;if(M.grid[q]==null){nx=q;break;}}M.cell=nx;if(nx==null)bgEnd(M);}
       render();{const el=$('#bq');if(el&&el.focus)el.focus();}break;}
-    case 'sp-go':{if(!M||M.k!=='serp'||M.on||M.done)break;M.on=true;M.oc=M.opp?rigCols(M):null;try{M.acc=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'';}catch(e){}render();spLoop(M);break;}
-    case 'sp-l':spMove(M,-1);break;
-    case 'sp-r':spMove(M,1);break;
+    case 'sp-go':{if(!M||M.k!=='serp'||M.on||M.done)break;M.on=true;spStop(M);M.oc=M.opp?rigCols(M):null;try{M.acc=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'';}catch(e){}render();spLoop(M);break;}
     case 'rand':go(gpick(GAMES,Math.random)[0]);break;
     case 'next':gNext();break;
     case 'again':if(M)clearTimeout(M.tm);ui.gm=null;render();window.scrollTo(0,0);break;
@@ -2566,10 +2588,14 @@ document.addEventListener('change',async e=>{const t=e.target;const tm=team();
   else if(t.id==='statSel'){ui.statPid=t.value;render();}
   else if(t.dataset.actual){const l=(tm.lineups||[]).find(x=>x.g===+t.dataset.actual);const v=num(t.value);if(l){l.actual=isNaN(v)?null:v;await saveDoc('teams');render();}}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheetWrap').hidden)closeSheet();else if(ui.view==='g-serpentina'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){spMove(ui.gm,e.key==='ArrowLeft'?-1:1);e.preventDefault();}});
-/* Serpentina: un tocco sulla metà sinistra o destra del campo sposta di una corsia, senza aspettare il rilascio del dito. */
-document.addEventListener('pointerdown',e=>{const M=ui.gm;if(!M||M.k!=='serp'||!M.on||M.done)return;const cv=e.target&&e.target.closest&&e.target.closest('#spC');if(!cv)return;
-  const r=cv.getBoundingClientRect();spMove(M,e.clientX-r.left<r.width/2?-1:1);if(e.cancelable)e.preventDefault();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheetWrap').hidden)closeSheet();else if(ui.view==='g-serpentina'&&ui.gm&&ui.gm.k==='serp'&&ui.gm.on&&!ui.gm.done&&/^Arrow(Left|Right|Up|Down)$/.test(e.key)){ui.gm.keys[e.key]=true;e.preventDefault();}});
+document.addEventListener('keyup',e=>{const M=ui.gm;if(M&&M.k==='serp'&&M.keys)delete M.keys[e.key];});
+/* Serpentina: il dito trascinato sul campo sposta il calciatore dello stesso tratto, in ogni direzione; le frecce a schermo valgono finché restano premute. */
+document.addEventListener('pointerdown',e=>{const M=ui.gm;if(!M||M.k!=='serp'||!M.on||M.done)return;const t=e.target&&e.target.closest?e.target:null;if(!t)return;
+  const b=t.closest('[data-spd]');if(b){const d=b.dataset.spd;M.kx=d==='l'?-1:d==='r'?1:0;M.ky=d==='u'?-1:d==='d'?1:0;if(e.cancelable)e.preventDefault();return;}
+  const cv=t.closest('#spC');if(!cv)return;const r=cv.getBoundingClientRect();M.drag={id:e.pointerId,x:e.clientX,y:e.clientY,k:300/(r.width||300)};M.tx=M.x;M.ty=M.y;if(e.cancelable)e.preventDefault();});
+document.addEventListener('pointermove',e=>{const M=ui.gm;if(!M||M.k!=='serp'||!M.on||M.done)return;const d=M.drag;if(!d||d.id!==e.pointerId)return;M.tx+=(e.clientX-d.x)*d.k;M.ty+=(e.clientY-d.y)*d.k;d.x=e.clientX;d.y=e.clientY;});
+{const up=e=>{const M=ui.gm;if(!M||M.k!=='serp')return;if(M.drag&&(!e||M.drag.id===e.pointerId))M.drag=null;M.kx=0;M.ky=0;};document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);window.addEventListener('blur',()=>spStop(ui.gm));}
 /* Toccare «Mostra» non deve togliere il cursore dal campo password (sul telefono chiuderebbe la tastiera). */
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('.pwb'))e.preventDefault();});
 

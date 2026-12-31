@@ -6,7 +6,7 @@ const html = fs.readFileSync(path.join(ROOT, 'www/index.html'), 'utf8');
 let src = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
 const tail = 'boot();\n})();';
 if (!src.includes(tail)) throw new Error('coda dello script non trovata');
-src = src.replace(tail, 'globalThis.__T={VIEWS,GAMES,STORIA,GS,dailyPlayer,vfBuild,gday,gpool,allTeams,rigToday,pronKey,pronScore,gStreak,vGioca,vGGiorno,vGVf,vGPron,vGPiu,vGCosta,vGIntruso,vGSquadra,vGRigori,vGNumero,vGOrdine,vGTop5,vGAna,vGContro,vGFinita,vGStoria,vGSchieri,vGPunizione,vGMemory,vGLettere,vGIncroci,vGManca,vGSerpentina,bgNew,bgSolve,bgThemes,spNew,spStep,spSpawn,spMove,LP,GMETA,GDAILY,GICO,GFILT,rigBall,rigGlove,rigCols,teamInfo,surname,gStreak,storiaPick,schieriBuild,route,render,checkUpdate,updBar,D,ui,E,CAP,currentLineup,topXI,vChiGioca,vFormazione,vDashboard,vTattica,vAnalisi,vCalendario,vAdmin,vGuida,vRosa,vCalciatore,dataNotes,confCount,romeOffset,romeParts,openResult,LP,playedRounds,selectedRound,currentRound,rounds,roster,team,EXC,setMode:(m,o)=>{MODE=m;IS_OWNER=o;}};\n})();');
+src = src.replace(tail, 'globalThis.__T={VIEWS,GAMES,STORIA,GS,dailyPlayer,vfBuild,gday,gpool,allTeams,rigToday,pronKey,pronScore,gStreak,vGioca,vGGiorno,vGVf,vGPron,vGPiu,vGCosta,vGIntruso,vGSquadra,vGRigori,vGNumero,vGOrdine,vGTop5,vGAna,vGContro,vGFinita,vGStoria,vGSchieri,vGPunizione,vGMemory,vGLettere,vGIncroci,vGManca,vGSerpentina,bgNew,bgSolve,bgThemes,spNew,spStep,spSpawn,spSpeed,spGap,SPS,SPZ,LP,GMETA,GDAILY,GICO,GFILT,rigBall,rigGlove,rigCols,teamInfo,surname,gStreak,storiaPick,schieriBuild,route,render,checkUpdate,updBar,D,ui,E,CAP,currentLineup,topXI,vChiGioca,vFormazione,vDashboard,vTattica,vAnalisi,vCalendario,vAdmin,vGuida,vRosa,vCalciatore,dataNotes,confCount,romeOffset,romeParts,openResult,LP,playedRounds,selectedRound,currentRound,rounds,roster,team,EXC,setMode:(m,o)=>{MODE=m;IS_OWNER=o;}};\n})();');
 
 const elem = () => new Proxy(function () {}, { get: (t, k) => k === 'classList' ? { toggle() {}, add() {}, remove() {} } : k === Symbol.toPrimitive ? () => '' : elem(), set: () => true, apply: () => elem() });
 const store = {}, listeners = {}, els = {};
@@ -325,28 +325,53 @@ ok(MMa.done && MMa.score === 7 && T.GS().best.manca === 7 && /Record: 7 su 8/.te
 
 // 23. Serpentina
 T.ui.gm = null; T.ui.view = 'g-serpentina'; h = T.vGSerpentina(); let MS = T.ui.gm;
-ok(/data-a="sp-go"/.test(h) && !/<canvas/.test(h) && !MS.on && MS.lives === 3, 'Serpentina: si parte solo toccando «Via»');
-{ let male = 0, porte = 0, doppie = 0; for (let n = 0; n < 200; n++) { const M = T.spNew(); let prev = [0, 1, 2]; for (let i = 0; i < 80; i++) { T.spSpawn(M, Math.random); const r = M.rows[M.rows.length - 1];
-      if (r.goal) { porte++; if (M.nrow % 10 !== 0 || !(r.kl >= 0 && r.kl < 3)) male++; prev = [0, 1, 2]; continue; }
-      const free = [0, 1, 2].filter(l => !r.d.includes(l)); if (!free.length || r.d.length < 1 || r.d.length > 2) male++; if (r.d.length === 2) doppie++;
+ok(/data-a="sp-go"/.test(h) && !/<canvas/.test(h) && !MS.on && MS.lives === 3 && /in ogni direzione/.test(h), 'Serpentina: si parte solo toccando «Via», e le regole spiegano il movimento in ogni direzione');
+// la velocità sale poco alla volta con i secondi di gioco
+{ const v = t => T.spSpeed({ t }); let salti = 0, cala = 0; for (let t = 0; t < 120; t += .1) { const d = v(t + .1) - v(t); if (d > .5) salti++; if (d < 0) cala++; }
+  ok(v(0) === 150 && Math.abs(v(10) - 182) < .01 && Math.abs(v(60) - 342) < .01 && v(200) === 440 && salti === 0 && cala === 0, 'la velocità parte da 150, cresce in modo continuo (182 a 10 secondi, 342 a un minuto) senza scatti e si ferma a 440');
+  ok(Math.abs(T.spGap({ t: 0 }) - 1.25) < 1e-9 && T.spGap({ t: 30 }) < T.spGap({ t: 10 }) && T.spGap({ t: 500 }) === .55, 'anche l’intervallo tra una linea e l’altra si accorcia piano, da 1,25 a 0,55 secondi'); }
+{ let male = 0, porte = 0, quattro = 0, press = 0; for (let n = 0; n < 200; n++) { const M = T.spNew(); let prev = []; for (let i = 0; i < 80; i++) { M.t = i * 1.1; T.spSpawn(M, Math.random); const r = M.rows[M.rows.length - 1];
+      if (r.goal) { porte++; if (M.nrow % 10 !== 0) male++; prev = []; continue; }
+      const free = [0, 1, 2, 3, 4].filter(l => !r.d.includes(l)); if (!free.length || r.d.length < 1 || r.d.length > 4 || r.xs.length !== r.d.length || !r.d.every((l, j) => r.xs[j] === T.SPS[l])) male++; if (r.d.length === 4) quattro++; if (r.ch) { press++; if (r.d.length !== 1 || M.t <= 15) male++; }
       if (!prev.every(f => free.some(l => Math.abs(l - f) <= 1))) male++; if (r.coin != null && !free.includes(r.coin)) male++; prev = free; } }
-  ok(male === 0 && porte === 1600 && doppie > 1000, '16.000 righe generate: c’è sempre un varco raggiungibile con un solo spostamento da qualunque varco della riga prima; una porta ogni dieci righe'); }
-T.spMove(MS, -1); ok(MS.lane === 1, 'prima del via non ci si sposta');
-await act('sp-go'); h = T.vGSerpentina(); ok(MS.on && /<canvas id="spC"/.test(h) && /data-a="sp-l"/.test(h) && /data-a="sp-r"/.test(h) && /Palloni: <strong>●●●/.test(h) && !bad(h), 'in campo: il disegno, le due frecce e tre palloni');
-await act('sp-l'); await act('sp-l'); await act('sp-l'); ok(MS.lane === 0, 'a sinistra non si esce dal campo'); await act('sp-r'); ok(MS.lane === 1, 'la freccia destra riporta al centro');
-for (const f of listeners.keydown || []) f({ key: 'ArrowRight', preventDefault() {} }); ok(MS.lane === 2, 'funzionano anche le frecce della tastiera');
-for (const f of listeners.pointerdown || []) f({ clientX: 10, cancelable: false, target: { closest: q => q === '#spC' ? { getBoundingClientRect: () => ({ left: 0, width: 300 }) } : null } }); ok(MS.lane === 1, 'e il tocco sulla metà sinistra del campo');
-// partita guidata: un giocatore che sceglie sempre un varco non perde mai palloni e segna quando il portiere non è nella sua corsia
-{ const M = T.spNew(); M.on = true; let passi = 0; while (!M.done && M.nrow < 66 && passi++ < 200000) { const prossima = M.rows.filter(r => !r.done).sort((a, b) => b.y - a.y)[0];
-    if (prossima) { const liberi = prossima.goal ? [0, 1, 2].filter(l => l !== prossima.kl) : [0, 1, 2].filter(l => !prossima.d.includes(l)), meta = liberi.includes(M.lane) ? M.lane : liberi.sort((a, b) => Math.abs(a - M.lane) - Math.abs(b - M.lane))[0]; if (meta !== M.lane) T.spMove(M, meta > M.lane ? 1 : -1); }
-    T.spStep(M, 1 / 60, Math.random); }
-  ok(!M.done && M.lives === 3 && M.goals === 6 && M.dod >= 50 && M.score >= M.dod + 60 && M.lv === 6, 'giocando bene per 60 righe: nessun pallone perso, ' + M.dod + ' difensori saltati, 6 gol su 6 porte, ' + M.score + ' punti; la velocità sale di livello'); }
-// partita ferma al centro: prima o poi finisce, e il record viene salvato
+  ok(male === 0 && porte === 1600 && quattro > 300 && press > 300, '16.000 linee generate: c’è sempre un varco, a non più di una posizione da ciascun varco della linea prima; una porta ogni dieci linee; i palloni d’oro stanno nei varchi'); }
+for (const f of listeners.keydown || []) f({ key: 'ArrowRight', preventDefault() {} }); ok(!MS.keys.ArrowRight, 'prima del via i tasti non fanno nulla');
+await act('sp-go'); h = T.vGSerpentina(); ok(MS.on && /<canvas id="spC"/.test(h) && ['l', 'u', 'd', 'r'].every(d => h.includes('data-spd="' + d + '"')) && /Velocità: <strong>×1,0/.test(h) && /Palloni: <strong>●●●/.test(h) && !bad(h), 'in campo: il disegno, quattro frecce, la velocità e tre palloni');
+// movimento: tastiera, frecce a schermo, dito trascinato
+{ const key = (k, giu) => { for (const f of listeners[giu ? 'keydown' : 'keyup'] || []) f({ key: k, preventDefault() {} }); }, passi = (M, sec) => { M.next = 1e9; for (let i = 0; i < Math.round(sec * 60); i++) T.spStep(M, 1 / 60, Math.random); };
+  const x0 = MS.x, y0 = MS.y; key('ArrowRight', true); passi(MS, .2); ok(Math.abs(MS.x - (x0 + 66)) < 1 && MS.y === y0, 'freccia destra tenuta 0,2 secondi: 66 punti a destra'); key('ArrowRight', false);
+  key('ArrowUp', true); passi(MS, .2); ok(Math.abs(MS.y - (y0 - 66)) < 1, 'freccia su: si va avanti'); key('ArrowLeft', true); const a = { x: MS.x, y: MS.y }; passi(MS, .2);
+  ok(Math.abs(Math.hypot(MS.x - a.x, MS.y - a.y) - 66) < 1 && MS.x < a.x && MS.y < a.y, 'due frecce insieme: in diagonale, alla stessa velocità'); key('ArrowUp', false); key('ArrowLeft', false);
+  key('ArrowDown', true); passi(MS, 3); ok(MS.y === 335, 'indietro ci si ferma al bordo del campo'); key('ArrowDown', false); key('ArrowUp', true); passi(MS, 3); ok(MS.y === 140, 'in avanti si arriva fino a metà campo, non oltre'); key('ArrowUp', false);
+  key('ArrowLeft', true); passi(MS, 3); ok(MS.x === 20, 'e di lato non si esce'); key('ArrowLeft', false); const fermo = { x: MS.x, y: MS.y }; passi(MS, .5); ok(MS.x === fermo.x && MS.y === fermo.y, 'rilasciati i tasti il calciatore si ferma');
+  const tocca = (tipo, ev) => { for (const f of listeners[tipo] || []) f(ev); }, su = sel => ({ closest: q => q === sel ? { dataset: { spd: sel === '[data-spd]' ? 'r' : '' }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 150 }) } : null });
+  tocca('pointerdown', { pointerId: 1, clientX: 0, clientY: 0, cancelable: false, target: su('[data-spd]') }); passi(MS, .1); const px = MS.x; tocca('pointerup', { pointerId: 1 }); passi(MS, .2);
+  ok(Math.abs(px - 53) < 1 && MS.x === px && MS.kx === 0, 'la freccia a schermo vale finché resta premuta');
+  tocca('pointerdown', { pointerId: 7, clientX: 100, clientY: 100, cancelable: false, target: su('#spC') }); tocca('pointermove', { pointerId: 7, clientX: 140, clientY: 130 }); tocca('pointermove', { pointerId: 9, clientX: 0, clientY: 0 }); passi(MS, .3);
+  ok(Math.abs(MS.x - (px + 80)) < .01 && Math.abs(MS.y - 200) < .01, 'trascinando il dito di 40 e 30 punti su un campo largo la metà, il calciatore si sposta di 80 e 60: in ogni direzione, e un altro dito non lo disturba');
+  tocca('pointerup', { pointerId: 7 }); tocca('pointermove', { pointerId: 7, clientX: 0, clientY: 0 }); passi(MS, .2); ok(Math.abs(MS.x - (px + 80)) < .01, 'sollevato il dito, il calciatore resta dov’è'); }
+// partita guidata: scegliendo sempre un varco e spiazzando il portiere non si perde mai palla
+{ const M = T.spNew(); M.on = true; let passi = 0, vmax = 0; const lato = new Map();
+  while (!M.done && M.nrow < 86 && passi++ < 400000) { const r = M.rows.filter(x => !x.done).sort((a, b) => b.y - a.y)[0]; let meta = M.x;
+    if (r && r.goal) { if (r.y >= M.y - 30 - T.spSpeed(M) * .3) { if (!lato.has(r)) { const da = M.x >= r.kx ? 1 : -1, qui = Math.max(20, Math.min(280, r.kx + da * 95)); lato.set(r, Math.abs(qui - r.kx) >= 60 ? qui : r.kx - da * 95); } meta = lato.get(r); } }
+    else if (r && r.ch) { if (!lato.has(r)) lato.set(r, r.xs[0] < 150 ? 1 : -1); meta = Math.max(20, Math.min(280, r.xs[0] + lato.get(r) * 110)); }
+    else if (r) { const liberi = [0, 1, 2, 3, 4].filter(l => !r.d.includes(l)).map(l => T.SPS[l]); meta = liberi.sort((a, b) => Math.abs(a - M.x) - Math.abs(b - M.x))[0]; }
+    M.keys = Math.abs(meta - M.x) > 3 ? { [meta > M.x ? 'ArrowRight' : 'ArrowLeft']: true } : {}; T.spStep(M, 1 / 60, Math.random); vmax = Math.max(vmax, T.spSpeed(M)); }
+  ok(!M.done && M.lives === 3 && M.goals === 8 && M.dod >= 70 && M.score >= M.dod + 80 && vmax > 330, 'giocando bene per 85 linee con le sole frecce: nessun pallone perso, ' + M.dod + ' linee superate, 8 gol su 8 porte, ' + M.score + ' punti in ' + Math.round(M.t) + ' secondi; la velocità è arrivata a ' + Math.round(vmax)); }
+// partita ferma al centro: prima o poi finisce
 { const M = T.spNew(); M.on = true; let passi = 0, vite = [3]; while (!M.done && passi++ < 400000) { T.spStep(M, 1 / 60, Math.random); if (M.lives !== vite[vite.length - 1]) vite.push(M.lives); }
-  ok(M.done && M.lives === 0 && vite.join() === '3,2,1,0' && M.score >= 0, 'restando fermi si perdono i tre palloni uno alla volta e la partita finisce (' + M.score + ' punti)');
-  T.ui.gm = M; T.ui.view = 'g-serpentina'; M.score = 37; M.dod = 17; M.goals = 2; h = T.vGSerpentina(); ok(/>37</.test(h) && /17 difensori saltati e 2 gol/.test(h) && /data-a="again"/.test(h), 'schermata finale con punti, difensori saltati e gol'); }
-{ const M = T.spNew(); M.on = true; M.rows = [{ y: 280, d: [1], coin: null }]; M.next = 9999; T.spStep(M, .05, Math.random); const a = M.lives; M.rows.push({ y: 280, d: [1], coin: null }); T.spStep(M, .05, Math.random); ok(a === 2 && M.lives === 2 && M.inv > 0, 'dopo un pallone perso c’è un attimo di tregua: il difensore subito dietro non ne toglie un altro');
-  const N = T.spNew(); N.on = true; N.next = 9999; N.rows = [{ y: 280, d: [0], coin: 1 }, { y: 200, goal: true, kl: 1, kt: 0 }]; T.spStep(N, .05, () => .99); ok(N.score === 4 && N.dod === 1, 'difensore saltato passando sul pallone d’oro: 1 + 3 punti'); }
+  ok(M.done && M.lives === 0 && vite.join() === '3,2,1,0', 'restando fermi si perdono i tre palloni uno alla volta e la partita finisce (' + M.score + ' punti)');
+  T.ui.gm = M; T.ui.view = 'g-serpentina'; M.score = 37; M.dod = 17; M.goals = 2; M.t = 41.4; h = T.vGSerpentina(); ok(/>37</.test(h) && /17 linee di difensori superate e 2 gol in 41 secondi/.test(h) && /data-a="again"/.test(h), 'schermata finale con punti, linee superate, gol e durata'); }
+{ const riga = (y, d, altro) => Object.assign({ y, d, xs: d.map(l => T.SPS[l]), coin: null }, altro);
+  const M = T.spNew(); M.on = true; M.next = 1e9; M.rows = [riga(285, [2])]; T.spStep(M, .02, Math.random); const a = M.lives; M.rows.push(riga(285, [2])); T.spStep(M, .02, Math.random); ok(a === 2 && M.lives === 2 && M.inv > 0, 'dopo un pallone perso c’è un attimo di tregua: il difensore subito dietro non ne toglie un altro');
+  const N = T.spNew(); N.on = true; N.next = 1e9; N.x = N.tx = 90; N.rows = [riga(288, [0, 2], { coin: 1 })]; for (let i = 0; i < 20; i++) T.spStep(N, 1 / 60, Math.random); ok(N.lives === 3 && N.score === 4 && N.dod === 1, 'passando nel varco tra due difensori sopra il pallone d’oro: 1 + 3 punti, nessun contatto');
+  const W = T.spNew(); W.on = true; W.next = 1e9; W.x = W.tx = 60; W.rows = [riga(288, [0, 1])]; T.spStep(W, 1 / 60, Math.random); ok(W.lives === 2, 'tra due difensori affiancati invece non si passa');
+  const Z = T.spNew(); Z.on = true; Z.next = 1e9; Z.y = Z.ty = 180; Z.x = Z.tx = 270; Z.rows = [riga(170, [0])]; for (let i = 0; i < 20; i++) T.spStep(Z, 1 / 60, Math.random); ok(Z.y < T.SPZ && Z.score === 2 && Z.dod === 1, 'oltre la linea tratteggiata una linea superata vale 2 punti');
+  const G = T.spNew(); G.on = true; G.next = 1e9; G.rows = [{ y: 255, goal: true, kx: 150 }]; for (let i = 0; i < 10; i++) T.spStep(G, 1 / 60, Math.random); const P = T.spNew(); P.on = true; P.next = 1e9; P.x = P.tx = 215; P.rows = [{ y: 255, goal: true, kx: 150 }]; for (let i = 0; i < 10; i++) T.spStep(P, 1 / 60, Math.random);
+  ok(G.goals === 0 && G.score === 0 && P.goals === 1 && P.score === 10, 'davanti al portiere è parata, a lato è gol da 10 punti');
+  const K = T.spNew(); K.on = true; K.next = 1e9; K.x = K.tx = 60; K.rows = [{ y: 0, goal: true, kx: 150 }]; for (let i = 0; i < 30; i++) T.spStep(K, 1 / 60, Math.random); const k1 = K.rows[0].kx; K.rows[0].y = K.y - 40; T.spStep(K, 1 / 60, Math.random);
+  ok(k1 < 150 && k1 > 100 && K.rows[0].kx === k1, 'il portiere segue il calciatore finché la porta è lontana e si ferma quando è vicina');
+  const C = T.spNew(); C.on = true; C.next = 1e9; C.t = 20; C.x = C.tx = 270; C.rows = [riga(0, [0], { ch: true })]; for (let i = 0; i < 60; i++) T.spStep(C, 1 / 60, Math.random); ok(C.rows[0].xs[0] > 70 && C.rows[0].xs[0] < 80, 'il difensore che pressa si avvicina piano (45 punti al secondo)'); }
 T.ui.gm = null; T.ui.view = 'gioca';
 
 // 24. Difetti corretti dopo il controllo dei giochi
