@@ -22,6 +22,7 @@ const PROVE = [
   ['Date manuali: app e funzione (Classic)', 'date-app.js', [ROOT, OUT, CAL, 'classic'], passata],
   ['Date manuali: app e funzione (Mantra)', 'date-app.js', [ROOT, OUT, CAL, 'mantra'], passata],
   ['Stagione e password', 'stagione-password.js', [ROOT, CAL], passata],
+  ['Difetti corretti nel resto dell’app', 'difetti.js', [ROOT, OUT, CAL, 'classic'], passata],
   ['Casi difficili e schermate (Classic)', 'schermate.js', [ROOT, OUT, CAL, 'classic'], sonda],
   ['Casi difficili e schermate (Mantra)', 'schermate.js', [ROOT, OUT, CAL, 'mantra'], sonda],
 ];

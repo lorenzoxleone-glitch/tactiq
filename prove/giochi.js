@@ -1,4 +1,4 @@
-// Prova della sezione «Gioca»: i 21 giochi, la sfida e il calciatore del giorno, i rigori, i record.
+// Prova della sezione «Gioca»: i 22 giochi, la sfida e il calciatore del giorno, i rigori, i record.
 // Uso: node giochi.js <cartella tactiq> <cartella per i file di prova> <calendario.json> [classic|mantra]
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ROOT = process.argv[2], OUT = process.argv[3], CALF = process.argv[4], MODE_ = process.argv[5] || 'classic';
@@ -6,7 +6,7 @@ const html = fs.readFileSync(path.join(ROOT, 'www/index.html'), 'utf8');
 let src = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
 const tail = 'boot();\n})();';
 if (!src.includes(tail)) throw new Error('coda dello script non trovata');
-src = src.replace(tail, 'globalThis.__T={VIEWS,GAMES,STORIA,GS,dailyPlayer,vfBuild,gday,gpool,allTeams,rigToday,pronKey,pronScore,gStreak,vGioca,vGGiorno,vGVf,vGPron,vGPiu,vGCosta,vGIntruso,vGSquadra,vGRigori,vGNumero,vGOrdine,vGTop5,vGAna,vGContro,vGFinita,vGStoria,vGSchieri,vGPunizione,vGMemory,vGLettere,vGMercato,vGRiflessi,GMETA,GDAILY,GICO,GFILT,rigBall,rigGlove,teamInfo,gfm,render,checkUpdate,updBar,D,ui,E,CAP,currentLineup,topXI,vChiGioca,vFormazione,vDashboard,vTattica,vAnalisi,vCalendario,vAdmin,vGuida,vRosa,vCalciatore,dataNotes,confCount,romeOffset,romeParts,openResult,LP,playedRounds,selectedRound,currentRound,rounds,roster,team,EXC,setMode:(m,o)=>{MODE=m;IS_OWNER=o;}};\n})();');
+src = src.replace(tail, 'globalThis.__T={VIEWS,GAMES,STORIA,GS,dailyPlayer,vfBuild,gday,gpool,allTeams,rigToday,pronKey,pronScore,gStreak,vGioca,vGGiorno,vGVf,vGPron,vGPiu,vGCosta,vGIntruso,vGSquadra,vGRigori,vGNumero,vGOrdine,vGTop5,vGAna,vGContro,vGFinita,vGStoria,vGSchieri,vGPunizione,vGMemory,vGLettere,vGIncroci,vGManca,vGSerpentina,bgNew,bgSolve,bgThemes,spNew,spStep,spSpawn,spMove,LP,GMETA,GDAILY,GICO,GFILT,rigBall,rigGlove,rigCols,teamInfo,surname,gStreak,storiaPick,schieriBuild,route,render,checkUpdate,updBar,D,ui,E,CAP,currentLineup,topXI,vChiGioca,vFormazione,vDashboard,vTattica,vAnalisi,vCalendario,vAdmin,vGuida,vRosa,vCalciatore,dataNotes,confCount,romeOffset,romeParts,openResult,LP,playedRounds,selectedRound,currentRound,rounds,roster,team,EXC,setMode:(m,o)=>{MODE=m;IS_OWNER=o;}};\n})();');
 
 const elem = () => new Proxy(function () {}, { get: (t, k) => k === 'classList' ? { toggle() {}, add() {}, remove() {} } : k === Symbol.toPrimitive ? () => '' : elem(), set: () => true, apply: () => elem() });
 const store = {}, listeners = {}, els = {};
@@ -57,7 +57,7 @@ let seed = 7; const rr = () => { seed = (seed * 1103515245 + 12345) % 2147483648
 T.D.cal.giornate.forEach(g => g.matches.forEach(m => { if (new Date(m.d).getTime() < day0 - DAY && m.hs == null) { m.hs = Math.floor(rr() * 4); m.as = Math.floor(rr() * 3); } }));
 const giocate = T.D.cal.giornate.reduce((s, g) => s + g.matches.filter(m => m.hs != null).length, 0);
 console.log(`     schermate di gioco: ${V.length}; partite con risultato nella prova: ${giocate}; giornata corrente: ${T.currentRound().n}`);
-ok(V.length === 22, 'la sezione ha 21 giochi più la pagina iniziale');
+ok(V.length === 23, 'la sezione ha 22 giochi più la pagina iniziale');
 
 // 1. Calciatore del giorno (invariato)
 const sec = T.dailyPlayer('2026-12-30'), altri = T.gpool().filter(p => p.id !== sec.id).slice(0, 6);
@@ -135,7 +135,7 @@ let an = 0, vinte = 0, nomi = 0, tiri = 0, colori = 0;
 for (let n = 0; n < 200; n++) { T.ui.gm = null; T.vGRigori(); const M = T.ui.gm, sq = players.filter(p => p.t === M.opp); let guard = 0;
   if (M.opp !== giri[0][0] || !sq.some(p => p.r === 'P' && p.n.indexOf(M.sq.keeper) === 0) || !M.sq.sh.every(s => sq.some(p => p.r !== 'P' && p.n.indexOf(s) === 0))) an++;
   while (!M.over && guard++ < 200) { const pre = T.vGRigori(); if (M.turn === 'save' && !pre.includes('Sul dischetto ' + M.sq.sh[M.cpu.length % M.sq.sh.length])) an++; if (M.turn === 'shoot' && !pre.includes('In porta ' + M.sq.keeper)) an++;
-    { const oc = T.teamInfo(M.opp), bMe = T.rigBall('#FFFFFF', 'var(--accent)'), bOp = T.rigBall(oc.c1, oc.c2), gMe = T.rigGlove('var(--accent)', '#FFFFFF'), gOp = T.rigGlove(oc.c1, oc.c2), cnt = (x, y) => x.split(y).length - 1, mio = M.turn === 'shoot';
+    { const oc = T.rigCols(M), bMe = T.rigBall('#FFFFFF', 'var(--accent)'), bOp = T.rigBall(oc[0], oc[1]), gMe = T.rigGlove('var(--accent)', '#FFFFFF'), gOp = T.rigGlove(oc[0], oc[1]), cnt = (x, y) => x.split(y).length - 1, mio = M.turn === 'shoot';
       if (/⚽|🧤/.test(pre) || cnt(pre, mio ? bMe : bOp) !== 1 || cnt(pre, mio ? gOp : gMe) !== 1 || cnt(pre, mio ? bOp : bMe) || cnt(pre, mio ? gMe : gOp) || !pre.includes(mio ? 'Tiri tu' : 'Tira ')) colori++;
       await act('rig', { z: String(Math.floor(Math.random() * 6)) }); const dopo = T.vGRigori(), L1 = M.last, m1 = L1.turn === 'shoot';
       if (cnt(dopo, m1 ? bMe : bOp) !== 2 || cnt(dopo, m1 ? gOp : gMe) !== 2 || cnt(dopo, m1 ? bOp : bMe) || cnt(dopo, m1 ? gMe : gOp) || (L1.res === 'out') !== /<div class="goal-top">.*<svg/.test(dopo)) colori++; }
@@ -178,7 +178,7 @@ T.ui.gm = null; T.ui.view = 'g-top5'; T.vGTop5(); let M5 = T.ui.gm; const fuori 
 await act('top5', { id: String(fuori.id) }); ok(M5.lives === 2 && T.vGTop5().includes('Non in classifica'), 'un nome sbagliato costa un errore');
 for (const x of M5.q.list) await act('top5', { id: String(x.id) }); h = T.vGTop5(); ok(M5.done && M5.score === 5 && T.GS().best.top5 === 5 && (h.match(/gbtn ok/g) || []).length === 5 && !bad(h), 'trovati tutti e cinque: partita vinta');
 T.ui.gm = null; T.vGTop5(); M5 = T.ui.gm; for (const p of players.filter(p => !p.gone && !M5.q.list.some(x => x.id === p.id)).slice(0, 3)) await act('top5', { id: String(p.id) });
-h = T.vGTop5(); ok(M5.done && M5.score === 0 && M5.q.list.every(x => h.includes(x.n)) && (h.match(/gbtn no/g) || []).length === 5, 'tre errori: partita finita, e la classifica viene svelata');
+h = T.vGTop5(); ok(M5.done && M5.score === 0 && M5.q.list.every(x => h.includes(x.n)) && (h.match(/<div class="gbtn no"/g) || []).length === 5 && (h.match(/<span class="gbtn no"/g) || []).length === 3, 'tre errori: partita finita, la classifica viene svelata e i tre nomi sbagliati restano in rosso');
 
 // 11. Anagramma
 T.ui.gm = null; T.ui.view = 'g-anagramma'; h = T.vGAna(); I = T.ui.gm.items;
@@ -254,14 +254,14 @@ T.D.listone = salvaL; T.D.cal = salvaC; T.EXC.clear();
 T.ui.gm = null; T.ui.view = 'gioca'; T.ui.gf = ''; h = T.vGioca();
 const tess = x => x.match(/<a class="gtile[\s\S]*?<\/a>/g) || [];
 let ts = tess(h); const ids = V.filter(v => v !== 'gioca');
-ok(ts.length === 21 && ids.every(id => ts.filter(t => t.includes('href="#' + id + '"')).length === 1) && !/<h2|<h3/.test(h), 'i 21 giochi stanno in un’unica griglia, senza gruppi separati');
+ok(ts.length === 22 && ids.every(id => ts.filter(t => t.includes('href="#' + id + '"')).length === 1) && !/<h2|<h3/.test(h), 'i 22 giochi stanno in un’unica griglia, senza gruppi separati');
 ok(ts.every(t => /<svg class="gico"[^>]*>.{40,}<\/svg>/.test(t) && /<span class="gtag">[^<]{3,}<\/span>/.test(t)) && ids.every(id => T.GMETA[id] && T.GICO[T.GMETA[id][0]] && /^[qpa]$/.test(T.GMETA[id][2])), 'ogni tessera ha il suo disegno e l’etichetta con il tipo di gioco');
-ok(new Set(ids.map(id => T.GICO[T.GMETA[id][0]])).size === 21, 'i 21 disegni sono tutti diversi');
+ok(new Set(ids.map(id => T.GICO[T.GMETA[id][0]])).size === 22, 'i 22 disegni sono tutti diversi');
 ok(ts.slice(0, 4).every(t => /Ogni giorno/.test(t) && / day/.test(t)) && ts.slice(4).every(t => !/Ogni giorno/.test(t)) && T.GDAILY.length === 4, 'i quattro giochi del giorno sono in cima e si riconoscono');
 ok(/Record: 7 mosse/.test(h) && /Giro: \d+ su 20/.test(h), 'le tessere mostrano record e avanzamento');
 { const n = {}; for (const f of T.GFILT) { await act('filt', { v: f[0] }); const x = T.vGioca(); n[f[0]] = tess(x).length; if ((x.match(/aria-pressed="true"/g) || []).length !== 1) n.err = 1; }
-  ok(!n.err && n[''] === 21 && n.g === 4 && n.q > 0 && n.p > 0 && n.a > 0 && n.q + n.p + n.a === 17, 'i filtri mostrano: tutti 21, ogni giorno ' + n.g + ', quiz ' + n.q + ', parole e nomi ' + n.p + ', abilità ' + n.a);
-  await act('filt', { v: 'boh' }); ok(tess(T.vGioca()).length === 21, 'un filtro sconosciuto mostra tutto'); await act('filt', { v: '' }); }
+  ok(!n.err && n[''] === 22 && n.g === 4 && n.q > 0 && n.p > 0 && n.a > 0 && n.q + n.p + n.a === 22, 'i filtri mostrano: tutti 22, ogni giorno ' + n.g + ', quiz ' + n.q + ', parole e nomi ' + n.p + ', abilità ' + n.a);
+  await act('filt', { v: 'boh' }); ok(tess(T.vGioca()).length === 22, 'un filtro sconosciuto mostra tutto'); await act('filt', { v: '' }); }
 
 // 20. Lettera per lettera
 T.ui.gm = null; T.ui.view = 'g-lettere'; h = T.vGLettere(); const MLt = T.ui.gm;
@@ -279,61 +279,143 @@ await wait(1500); ok(MLt.i === 1 && !MLt.ans && MLt.tried.length === 0 && MLt.er
 for (let i = 2; i < 6; i++) { for (const ch of new Set(MLt.items[i].w)) await act('let', { l: ch }); await wait(1400); }
 ok(MLt.done && MLt.score === 5 && T.GS().best.lettere === 5 && /5\/6/.test(T.vGLettere()) && /Record: 5 su 6/.test(T.vGioca()), 'fine partita: 5 su 6 e record salvato');
 
-// 21. Mercato lampo
-T.ui.gm = null; T.ui.view = 'g-mercato'; h = T.vGMercato(); const MK = T.ui.gm;
-{ let giusti = 0; for (const q of MK.items) { let best = -1, n = 0; for (let a = 0; a < 4; a++) for (let b = a + 1; b < 5; b++) for (let c = b + 1; c < 6; c++) { const tr = [q.ps[a], q.ps[b], q.ps[c]]; if (tr.reduce((x, p) => x + p.qa, 0) > q.B) continue; n++; best = Math.max(best, tr.reduce((x, p) => x + T.gfm(p), 0)); }
-    const bi = q.ps.filter(p => q.best.ids.includes(String(p.id))); if (q.ps.length === 6 && n >= 4 && n <= 16 && bi.length === 3 && bi.reduce((x, p) => x + p.qa, 0) <= q.B && Math.abs(best - q.best.v) < 1e-6) giusti++; }
-  ok(MK.items.length === 5 && giusti === 5 && !bad(h), 'Mercato lampo: cinque round, il trio migliore indicato è davvero il migliore che ci si può permettere'); }
-ok(!/fantamedia ·/.test(h) && /disabled>Conferma|disabled >Conferma/.test(h.replace(/\s+>/g, '>')) , 'prima della conferma si vedono solo i crediti e il pulsante è spento');
-{ const q = MK.items[0]; for (const id of q.best.ids) await act('mk', { id }); const altro = q.ps.find(p => !q.best.ids.includes(String(p.id)));
-  await act('mk', { id: String(altro.id) }); ok(MK.sel.length === 3 && !MK.sel.includes(String(altro.id)), 'non se ne possono scegliere più di tre');
-  await act('mk-ok'); const x = T.vGMercato(); ok(MK.ans && MK.pts === 3 && MK.score === 3 && (x.match(/gbtn col ok/g) || []).length === 3 && /fantamedia ·/.test(x), 'il trio migliore vale 3 punti e viene mostrato in verde con le fantamedie');
-  await act('mk', { id: String(altro.id) }); await act('mk-ok'); ok(MK.score === 3 && MK.sel.length === 3, 'dopo la conferma non si può più cambiare'); await act('next'); }
-{ const q = MK.items[1], cari = q.ps.slice().sort((a, b) => b.qa - a.qa).slice(0, 3); ok(MK.i === 1 && MK.sel.length === 0 && !MK.ans, 'il round successivo riparte da zero');
-  for (const p of cari) await act('mk', { id: String(p.id) }); const sfora = cari.reduce((x, p) => x + p.qa, 0) > q.B; await act('mk-ok');
-  ok(sfora && !MK.ans && /color:var\(--bad\)/.test(T.vGMercato()), 'i tre più cari sforano i crediti: conferma rifiutata e cifra in rosso');
-  for (const p of cari) await act('mk', { id: String(p.id) });
-  let peggio = null; for (let a = 0; a < 4; a++) for (let b = a + 1; b < 5; b++) for (let c = b + 1; c < 6; c++) { const tr = [q.ps[a], q.ps[b], q.ps[c]]; if (tr.reduce((x, p) => x + p.qa, 0) > q.B) continue; const v = tr.reduce((x, p) => x + T.gfm(p), 0); if (!peggio || v < peggio.v) peggio = { v, tr }; }
-  for (const p of peggio.tr) await act('mk', { id: String(p.id) }); await act('mk-ok'); const d = q.best.v - peggio.v, att = d < 1e-9 ? 3 : d <= .5 ? 2 : d <= 1.5 ? 1 : 0;
-  ok(MK.ans && MK.pts === att && MK.score === 3 + att, 'il trio peggiore (distacco ' + d.toFixed(2) + ') vale ' + att + ' punti'); await act('next'); }
-for (let i = 2; i < 5; i++) { for (const id of MK.items[i].best.ids) await act('mk', { id }); await act('mk-ok'); await act('next'); }
-ok(MK.done && MK.score >= 12 && MK.score <= 15 && T.GS().best.mercato === MK.score && T.vGMercato().includes(MK.score + '/15'), 'fine partita: ' + MK.score + ' su 15 e record salvato');
-{ const sl = T.D.listone; T.D.listone = { players: players.map(p => Object.assign({}, p, { st: null })), updatedAt: 'senza statistiche', src: {} }; T.ui.gm = null; const x = T.vGMercato(); ok(/servono le statistiche/.test(x) && !bad(x), 'senza statistiche il gioco lo spiega invece di rompersi'); T.D.listone = sl; T.ui.gm = null; }
+// 21. Incroci
+T.ui.gm = null; T.ui.view = 'g-incroci'; setNow(day0); h = T.vGIncroci(); let MB = T.ui.gm;
+ok(/data-a="bg-go"/.test(h) && !/class="bgg"/.test(h) && !MB.on && MB.rows && MB.cols, 'Incroci: si parte solo toccando «Via», la griglia non si vede prima');
+{ const L = T.LP().filter(p => !p.gone), noti = new Set(T.gpool().map(p => String(p.id))); let male = 0, squadreDueLati = 0, n = 0, temi = new Set(), statistiche = 0;
+  for (; n < 300; n++) { const M = T.bgNew(); if (!M.rows) { male++; continue; } const tr = M.rows.filter(c => c.team).length, tc = M.cols.filter(c => c.team).length; if (tr && tc) squadreDueLati++; if (tr + tc < 2) male++;
+    [...M.rows, ...M.cols].forEach(c => { temi.add(c.k); if (!c.team && c.fam !== 'r' && c.fam !== 'qa') statistiche++; }); if (new Set([...M.rows, ...M.cols].map(c => c.k)).size !== 6) male++;
+    for (let i = 0; i < 9; i++) { const r = M.rows[Math.floor(i / 3)], c = M.cols[i % 3], veri = L.filter(p => r.f(p) && c.f(p)).map(p => String(p.id));
+      if (veri.length < 2 || !veri.some(id => noti.has(id)) || veri.length !== M.ok[i].size || !veri.every(id => M.ok[i].has(id)) || !M.ok[i].has(M.sol[i])) male++; }
+    if (new Set(M.sol).size !== 9) male++; }
+  ok(male === 0 && squadreDueLati === 0, '300 griglie: ogni casella ha almeno due risposte vere (una tra i più noti), ricalcolate a parte; nove calciatori diversi bastano sempre; le squadre stanno su un lato solo');
+  ok(temi.size >= 30 && statistiche > 300, 'i temi variano: ' + temi.size + ' diversi tra squadre, ruoli e numeri della stagione');
+  ok(T.bgSolve([['a'], ['a', 'b'], ['b', 'c']]).join() === 'a,b,c' && T.bgSolve([['a'], ['a'], ['b']]) === null && T.bgSolve([['a', 'b'], ['a'], ['b', 'c']]).join() === 'b,a,c', 'l’abbinamento calciatori-caselle trova la soluzione quando c’è e dice di no quando non c’è'); }
+await act('bg-pick', { id: MB.sol[0] }); ok(MB.grid.every(x => x == null), 'prima del via non si può riempire nulla');
+await act('bg-go'); h = T.vGIncroci(); ok(MB.on && MB.cell === 0 && (h.match(/class="bgl"/g) || []).length === 6 && (h.match(/data-a="bg-cell"/g) || []).length === 9 && /id="bq"/.test(h) && />90<\/strong> s/.test(h) && MB.rows.concat(MB.cols).every(c => h.includes(c.lab.replace(/’/g, '’'))) && !bad(h), 'griglia 3×3 con sei temi, casella scelta, campo di ricerca e 90 secondi');
+{ const sbagliato = T.LP().find(p => !p.gone && !MB.ok[0].has(String(p.id)) && !MB.rows[0].f(p)); await act('bg-pick', { id: String(sbagliato.id) }); h = T.vGIncroci();
+  ok(MB.grid[0] == null && MB.err === 1 && /bgc sel no/.test(h.replace(/\s+/g, ' ')) && h.includes(MB.rows[0].why), 'calciatore sbagliato: casella rossa e il motivo («' + T.surname(sbagliato.n) + ' ' + MB.rows[0].why + '»)');
+  await act('bg-pick', { id: MB.sol[0] }); h = T.vGIncroci(); ok(String(MB.grid[0]) === MB.sol[0] && MB.cell === 1 && /class="bgc ok"/.test(h) && MB.msg === '', 'calciatore giusto: casella verde e si passa da soli alla successiva');
+  await act('bg-cell', { i: '0' }); ok(MB.cell === 1, 'una casella già riempita non si riapre');
+  if (MB.ok[4].has(MB.sol[0])) { await act('bg-cell', { i: '4' }); await act('bg-pick', { id: MB.sol[0] }); ok(MB.grid[4] == null && /già in un’altra casella/.test(MB.msg), 'lo stesso calciatore non vale due volte'); } else { await act('bg-cell', { i: '4' }); await act('bg-pick', { id: MB.sol[0] }); ok(MB.grid[4] == null && MB.err === 2, 'lo stesso calciatore non vale due volte'); }
+  for (let i = 1; i < 6; i++) { await act('bg-cell', { i: String(i) }); await act('bg-pick', { id: MB.sol[i] }); } ok(MB.grid.filter(x => x != null).length === 6 && !MB.done, 'sei caselle riempite, partita ancora aperta');
+  setNow(day0 + 91000); await wait(400); h = T.vGIncroci(); ok(MB.done && MB.score === 6 && T.GS().best.bg === 6 && /6\/9/.test(h) && (h.match(/class="bgc miss"/g) || []).length === 3 && !/class="bgc miss"><span>–</.test(h) && /Record: 6 su 9/.test(T.vGioca()), 'allo scadere dei 90 secondi la partita si chiude da sola: 6 su 9, e le tre caselle vuote mostrano un calciatore che andava bene');
+  await act('bg-pick', { id: MB.sol[7] }); ok(MB.grid[7] == null, 'a tempo scaduto non si aggiunge altro'); }
+setNow(day0); await act('again'); MB = T.ui.gm; await act('bg-go'); setNow(day0 + 60000); for (let i = 0; i < 9; i++) { await act('bg-cell', { i: String(i) }); await act('bg-pick', { id: MB.sol[i] }); }
+h = T.vGIncroci(); ok(MB.done && MB.score === 130 && T.GS().best.bg === 130 && /Incroci!/.test(h) && /30 secondi d’anticipo/.test(h) && /Record: completa, 30 s d’anticipo/.test(T.vGioca()), 'griglia completa a 60 secondi: vale più di qualunque griglia incompleta e ricorda i 30 secondi d’anticipo');
+await act('again'); MB = T.ui.gm; await act('bg-go'); T.ui.view = 'gioca'; setNow(day0 + 200000); await wait(400); ok(!MB.done, 'uscendo dal gioco il tempo si ferma'); T.ui.gm = null; setNow(day0);
+{ const sl = T.D.listone; T.D.listone = { players: players.slice(0, 60).map(p => Object.assign({}, p, { t: 'Inter' })), updatedAt: 'una squadra', src: {} }; T.ui.gm = null; T.ui.view = 'g-incroci'; const x = T.vGIncroci(); ok(/servono più calciatori|serve il listone/.test(x) && !bad(x), 'con una sola squadra nel listone il gioco lo spiega invece di rompersi'); T.D.listone = sl; T.ui.gm = null; }
+T.ui.view = 'g-manca';
 
-// 22. Riflessi
-T.ui.gm = null; T.ui.view = 'g-riflessi'; setNow(day0); h = T.vGRiflessi(); let MRf = T.ui.gm;
-ok(/data-a="rf-go"/.test(h) && !/data-a="rf"/.test(h) && !MRf.on, 'Riflessi: si parte solo toccando «Via»');
-await act('rf', { j: '0' }); ok(MRf.score === 0 && !MRf.on, 'prima del via i tocchi non contano');
-await act('rf-go'); h = T.vGRiflessi(); ok(MRf.on && MRf.pos >= 0 && MRf.pos < 9 && (h.match(/data-a="rf"/g) || []).length === 9 && (h.match(/<svg class="rgi"/g) || []).length === 1 && !bad(h), 'nove caselle e un solo pallone');
-{ let p0 = MRf.pos; await act('rf', { j: String(p0) }); ok(MRf.score === 1 && MRf.pos !== p0, 'pallone preso: un punto e il pallone si sposta');
-  await act('rf', { j: String((MRf.pos + 1) % 9) }); ok(MRf.score === 0 && MRf.miss && /rfx no/.test(T.vGRiflessi()), 'tocco a vuoto: un punto in meno e bordo rosso');
-  await act('rf', { j: String((MRf.pos + 1) % 9) }); ok(MRf.score === 0, 'il punteggio non scende sotto zero');
-  for (let i = 0; i < 3; i++) await act('rf', { j: String(MRf.pos) }); ok(MRf.score === 3 && !MRf.miss, 'tre palloni di fila: 3');
-  p0 = MRf.pos; await wait(1300); ok(MRf.pos !== p0 && MRf.score === 3, 'se non lo tocchi, il pallone si sposta da solo'); }
-setNow(day0 + 20500); await act('rf', { j: String(MRf.pos) }); ok(MRf.score === 3, 'a tempo scaduto i tocchi non contano');
-await wait(1300); ok(MRf.done && T.GS().best.riflessi === 3 && /Nuovo record/.test(T.vGRiflessi()) && /Record: 3 palloni/.test(T.vGioca()), 'dopo venti secondi la partita finisce da sola e salva il record');
-await act('again'); MRf = T.ui.gm; ok(MRf && !MRf.on && !MRf.done && /Il tuo record: 3/.test(T.vGRiflessi()), '«Gioca ancora» riparte dall’inizio');
-await act('rf-go'); T.ui.view = 'gioca'; { const p0 = MRf.pos; await wait(1300); ok(MRf.pos === p0 && !MRf.done, 'uscendo dal gioco il pallone si ferma'); } T.ui.gm = null; setNow(day0);
+// 22. Chi manca?
+h = T.vGManca(); const MMa = T.ui.gm;
+{ const pv = p => p.st && p.st.pv || 0; let giuste = 0;
+  for (const q of MMa.items) { const sq = players.filter(p => p.t === q.t && pv(p) > 0), all = [...q.xi.P, ...q.xi.D, ...q.xi.C, ...q.xi.A], m = all.find(p => String(p.id) === q.m);
+    const top = (r, n) => sq.filter(p => p.r === r).sort((a, b) => pv(b) - pv(a) || (b.qa || 0) - (a.qa || 0)).slice(0, n).map(p => p.id).join();
+    if (q.xi.P.length === 1 && q.xi.D.length === 4 && q.xi.C.length === 3 && q.xi.A.length === 3 && all.every(p => p.t === q.t) && ['P', 'D', 'C', 'A'].every(r => q.xi[r].map(p => p.id).join() === top(r, q.xi[r].length)) && m && m.r !== 'P' &&
+      q.opts.length === 4 && q.opts.filter(p => String(p.id) === q.m).length === 1 && q.opts.every(p => p.r === m.r && (String(p.id) === q.m || (p.t !== q.t && !all.some(x => T.surname(x.n) === T.surname(p.n))))) && new Set(q.opts.map(p => T.surname(p.n))).size === 4) giuste++; }
+  ok(MMa.items.length === 8 && giuste === 8 && new Set(MMa.items.map(q => q.t)).size === 8 && !bad(h), 'Chi manca?: otto squadre diverse, undici davvero i più presenti per ruolo (1-4-3-3), una sola risposta giusta e tre nomi di altre squadre nello stesso ruolo'); }
+{ const q = MMa.items[0], m = [...q.xi.D, ...q.xi.C, ...q.xi.A].find(p => String(p.id) === q.m), pitch = h.slice(h.indexOf('class="xip"'), h.indexOf('class="gopt'));
+  ok((pitch.match(/class="xi /g) || []).length === 11 && (pitch.match(/class="xi q">\?</g) || []).length === 1 && !pitch.includes('>' + T.surname(m.n) + '<') && h.includes(q.t), 'in campo dieci cognomi e un punto di domanda; il nome mancante non si legge');
+  await act('mc', { v: q.m }); h = T.vGManca(); ok(MMa.score === 1 && /class="xi ok">/.test(h) && h.includes('>' + T.surname(m.n) + '<') && (h.match(/gbtn\s+ok/g) || []).length === 1, 'risposta giusta: il cognome compare in verde al suo posto'); await wait(1100); ok(MMa.i === 1 && MMa.ans == null, 'e passa da solo alla squadra successiva'); }
+{ const q = MMa.items[1], w = q.opts.find(p => String(p.id) !== q.m); await act('mc', { v: String(w.id) }); h = T.vGManca(); ok(MMa.score === 1 && /class="xi no">/.test(h) && (h.match(/gbtn\s+no/g) || []).length === 1 && (h.match(/gbtn\s+ok/g) || []).length === 1, 'risposta sbagliata: rosso, e si vede chi era'); await wait(2100); }
+for (let i = 2; i < 8; i++) { await act('mc', { v: MMa.items[i].m }); await wait(1050); }
+ok(MMa.done && MMa.score === 7 && T.GS().best.manca === 7 && /Record: 7 su 8/.test(T.vGioca()), 'fine partita: 7 su 8 e record salvato');
+{ const sl = T.D.listone; T.D.listone = { players: players.map(p => Object.assign({}, p, { st: null })), updatedAt: 'senza statistiche', src: {} }; T.ui.gm = null; const x = T.vGManca(); ok(/servono le presenze/.test(x) && !bad(x), 'senza presenze il gioco lo spiega invece di rompersi'); T.D.listone = sl; T.ui.gm = null; }
 
-// 23. Avviso di nuova versione
+// 23. Serpentina
+T.ui.gm = null; T.ui.view = 'g-serpentina'; h = T.vGSerpentina(); let MS = T.ui.gm;
+ok(/data-a="sp-go"/.test(h) && !/<canvas/.test(h) && !MS.on && MS.lives === 3, 'Serpentina: si parte solo toccando «Via»');
+{ let male = 0, porte = 0, doppie = 0; for (let n = 0; n < 200; n++) { const M = T.spNew(); let prev = [0, 1, 2]; for (let i = 0; i < 80; i++) { T.spSpawn(M, Math.random); const r = M.rows[M.rows.length - 1];
+      if (r.goal) { porte++; if (M.nrow % 10 !== 0 || !(r.kl >= 0 && r.kl < 3)) male++; prev = [0, 1, 2]; continue; }
+      const free = [0, 1, 2].filter(l => !r.d.includes(l)); if (!free.length || r.d.length < 1 || r.d.length > 2) male++; if (r.d.length === 2) doppie++;
+      if (!prev.every(f => free.some(l => Math.abs(l - f) <= 1))) male++; if (r.coin != null && !free.includes(r.coin)) male++; prev = free; } }
+  ok(male === 0 && porte === 1600 && doppie > 1000, '16.000 righe generate: c’è sempre un varco raggiungibile con un solo spostamento da qualunque varco della riga prima; una porta ogni dieci righe'); }
+T.spMove(MS, -1); ok(MS.lane === 1, 'prima del via non ci si sposta');
+await act('sp-go'); h = T.vGSerpentina(); ok(MS.on && /<canvas id="spC"/.test(h) && /data-a="sp-l"/.test(h) && /data-a="sp-r"/.test(h) && /Palloni: <strong>●●●/.test(h) && !bad(h), 'in campo: il disegno, le due frecce e tre palloni');
+await act('sp-l'); await act('sp-l'); await act('sp-l'); ok(MS.lane === 0, 'a sinistra non si esce dal campo'); await act('sp-r'); ok(MS.lane === 1, 'la freccia destra riporta al centro');
+for (const f of listeners.keydown || []) f({ key: 'ArrowRight', preventDefault() {} }); ok(MS.lane === 2, 'funzionano anche le frecce della tastiera');
+for (const f of listeners.pointerdown || []) f({ clientX: 10, cancelable: false, target: { closest: q => q === '#spC' ? { getBoundingClientRect: () => ({ left: 0, width: 300 }) } : null } }); ok(MS.lane === 1, 'e il tocco sulla metà sinistra del campo');
+// partita guidata: un giocatore che sceglie sempre un varco non perde mai palloni e segna quando il portiere non è nella sua corsia
+{ const M = T.spNew(); M.on = true; let passi = 0; while (!M.done && M.nrow < 66 && passi++ < 200000) { const prossima = M.rows.filter(r => !r.done).sort((a, b) => b.y - a.y)[0];
+    if (prossima) { const liberi = prossima.goal ? [0, 1, 2].filter(l => l !== prossima.kl) : [0, 1, 2].filter(l => !prossima.d.includes(l)), meta = liberi.includes(M.lane) ? M.lane : liberi.sort((a, b) => Math.abs(a - M.lane) - Math.abs(b - M.lane))[0]; if (meta !== M.lane) T.spMove(M, meta > M.lane ? 1 : -1); }
+    T.spStep(M, 1 / 60, Math.random); }
+  ok(!M.done && M.lives === 3 && M.goals === 6 && M.dod >= 50 && M.score >= M.dod + 60 && M.lv === 6, 'giocando bene per 60 righe: nessun pallone perso, ' + M.dod + ' difensori saltati, 6 gol su 6 porte, ' + M.score + ' punti; la velocità sale di livello'); }
+// partita ferma al centro: prima o poi finisce, e il record viene salvato
+{ const M = T.spNew(); M.on = true; let passi = 0, vite = [3]; while (!M.done && passi++ < 400000) { T.spStep(M, 1 / 60, Math.random); if (M.lives !== vite[vite.length - 1]) vite.push(M.lives); }
+  ok(M.done && M.lives === 0 && vite.join() === '3,2,1,0' && M.score >= 0, 'restando fermi si perdono i tre palloni uno alla volta e la partita finisce (' + M.score + ' punti)');
+  T.ui.gm = M; T.ui.view = 'g-serpentina'; M.score = 37; M.dod = 17; M.goals = 2; h = T.vGSerpentina(); ok(/>37</.test(h) && /17 difensori saltati e 2 gol/.test(h) && /data-a="again"/.test(h), 'schermata finale con punti, difensori saltati e gol'); }
+{ const M = T.spNew(); M.on = true; M.rows = [{ y: 280, d: [1], coin: null }]; M.next = 9999; T.spStep(M, .05, Math.random); const a = M.lives; M.rows.push({ y: 280, d: [1], coin: null }); T.spStep(M, .05, Math.random); ok(a === 2 && M.lives === 2 && M.inv > 0, 'dopo un pallone perso c’è un attimo di tregua: il difensore subito dietro non ne toglie un altro');
+  const N = T.spNew(); N.on = true; N.next = 9999; N.rows = [{ y: 280, d: [0], coin: 1 }, { y: 200, goal: true, kl: 1, kt: 0 }]; T.spStep(N, .05, () => .99); ok(N.score === 4 && N.dod === 1, 'difensore saltato passando sul pallone d’oro: 1 + 3 punti'); }
+T.ui.gm = null; T.ui.view = 'gioca';
+
+// 24. Difetti corretti dopo il controllo dei giochi
+// rigori: uscire subito dopo un tiro non blocca più la serie
+{ const hold = T.ui.view; T.ui.gm = null; T.ui.view = 'g-rigori'; T.vGRigori(); const M = T.ui.gm; await act('rig', { z: '0' }); ok(M.last && /disabled/.test(T.vGRigori()), 'rigori: dopo il tiro le caselle restano ferme un attimo');
+  T.setMode('db', false); ctx.location.hash = '#gioca'; T.route(); ok(T.ui.gm === M && !M.last && M.turn === 'save', 'uscendo subito dopo il tiro, il tiro viene chiuso e la mano passa');
+  ctx.location.hash = '#g-rigori'; T.route(); const x = T.vGRigori(); ok((x.match(/data-a="rig"/g) || []).length === 6 && !/data-a="rig"[^>]*disabled/.test(x), 'tornando ai rigori si può continuare: sei caselle attive');
+  await wait(2100); ok(M.turn === 'save' && M.me.length === 1 && M.cpu.length === 0, 'il vecchio timer non fa danni');
+  // vittorie di fila: restano anche aprendo un altro gioco
+  T.GS().rigW = 3; T.ui.gm = null; T.vGMemory(); T.ui.gm = null; ok(/Vittorie di fila: 3/.test(T.vGRigori()) && T.ui.gm.wins === 3, 'le vittorie di fila restano anche dopo aver aperto un altro gioco');
+  const M2 = T.ui.gm; M2.me = [true, true, true]; M2.cpu = [false, false, false]; M2.turn = 'shoot'; M2.last = { turn: 'save', z: 0, kz: 0, res: 'save', who: 'x' }; await act('next'); ok(M2.over && M2.won && M2.wins === 4 && T.GS().rigW === 4, 'una vittoria porta la serie a 4, salvata nel profilo');
+  T.ui.gm = null; T.vGRigori(); const M3 = T.ui.gm; M3.me = [false, false, false]; M3.cpu = [true, true, true]; M3.last = { turn: 'save', z: 0, kz: 1, res: 'goal', who: 'x' }; await act('next'); ok(M3.over && !M3.won && T.GS().rigW === 0, 'una sconfitta la azzera');
+  ok(T.rigCols({ opp: 'Sassuolo' })[0] === '#111111' && T.rigCols({ opp: 'Milan' })[0] === T.teamInfo('Milan').c1, 'contro una squadra verde l’avversario usa il secondo colore, per non confondersi con te');
+  T.ui.gm = null; T.ui.view = hold; ctx.location.hash = ''; T.setMode('loading', false); }
+// sfida del giorno: l'avanzamento è salvato, non si ricomincia da capo
+{ T.GS().vf = null; T.ui.gm = null; T.ui.view = 'g-vf'; T.vGVf(); let M = T.ui.gm; const first = M.items.slice(0, 3).map(q => q.q);
+  for (let i = 0; i < 3; i++) { await act('vf', { v: M.items[i].ok ? '0' : '1' }); if (i < 2) await act('next'); }
+  ok(T.GS().vf && T.GS().vf.n === 3 && T.GS().vf.score === 0 && /In corso: 3 risposte su 10/.test(T.vGioca()), 'Sfida del giorno: ogni risposta viene salvata (3 su 10, 0 punti)');
+  T.ui.gm = null; h = T.vGVf(); M = T.ui.gm; ok(M.i === 3 && M.score === 0 && !first.some(q => h.includes(q)) && /Domanda 4 di 10/.test(h), 'uscendo e rientrando si riparte dalla quarta domanda: le prime tre non si possono rifare');
+  for (let i = 3; i < 10; i++) { await act('vf', { v: M.items[i].ok ? '1' : '0' }); if (i < 9) await act('next'); }
+  T.ui.gm = null; h = T.vGVf(); ok(/7\/10/.test(h) && !/data-a="vf"/.test(h) && /Oggi hai fatto 7 su 10/.test(T.vGioca()), 'risposto a tutte e uscito senza «Vedi il risultato»: la sfida è comunque chiusa con 7 su 10');
+  T.GS().vf = { d: T.gday(), score: 6 }; T.ui.gm = null; ok(/6\/10/.test(T.vGVf()), 'una sfida salvata dalla versione precedente resta chiusa'); T.ui.gm = null; }
+// chi schieri: i voti sono quelli della giornata corrente anche se altrove se ne guarda un'altra
+{ const cur = T.currentRound().n, altra = T.rounds().find(g => g.n === cur + 3); T.ui.giornata = altra.n; T.EXC.clear(); let diversi = 0, sbagli = 0;
+  for (let n = 0; n < 20; n++) for (const q of T.schieriBuild()) { T.ui.giornata = cur; const a = T.E(q.a.p).vote, b = T.E(q.b.p).vote; T.ui.giornata = altra.n; if (q.a.e.vote !== a || q.b.e.vote !== b || q.g !== cur) sbagli++; if (T.E(q.a.p).vote !== a) diversi++; }
+  ok(sbagli === 0 && diversi > 0 && T.ui.giornata === altra.n, 'Chi schieri?: con la giornata ' + altra.n + ' scelta altrove, 200 domande usano comunque i voti della giornata ' + cur + ' (e la scelta dell’utente resta com’era)'); T.ui.giornata = null; T.EXC.clear(); }
+// serie del calciatore del giorno: non si azzera la notte del cambio dell'ora
+{ const S = T.GS(), hold = S.streak; const at = iso => setNow(new Date(iso).getTime());
+  at('2027-03-29T00:30:00+02:00'); S.streak = { n: 6, last: '2027-03-28', best: 6 }; const a = T.gStreak(); at('2027-10-31T23:30:00+01:00'); S.streak = { n: 6, last: '2027-10-30', best: 6 }; const b = T.gStreak();
+  at('2027-05-10T12:00:00+02:00'); S.streak = { n: 6, last: '2027-05-08', best: 6 }; const c = T.gStreak(); ok(a === 6 && b === 6 && c === 0, 'la serie resta 6 nelle notti del cambio dell’ora (marzo e ottobre) e si azzera solo saltando un giorno'); S.streak = hold; setNow(day0); }
+// calciatore del giorno: un tocco arrivato dopo mezzanotte non vale per il giorno nuovo
+{ const S = T.GS(), hold = S.day; S.day = null; T.ui.gm = null; T.ui.view = 'g-giorno'; setNow(day0); const ieri = T.gday(); setNow(day0 + DAY); const p = players.find(x => x.id !== T.dailyPlayer(T.gday()).id);
+  await act('guess', { id: String(p.id), d: ieri }); ok(!S.day || S.day.tries.length === 0, 'un nome toccato dopo mezzanotte su una schermata di ieri non consuma un tentativo di oggi');
+  await act('guess', { id: String(p.id), d: T.gday() }); ok(S.day.d === T.gday() && S.day.tries.length === 1, 'toccato sulla schermata di oggi vale'); S.day = hold; setNow(day0); }
+// quiz storico: niente domande che si suggeriscono la risposta; cognomi; italiano
+{ const R = () => Math.random(); let coppie = 0, corte = 0; for (let n = 0; n < 3000; n++) { const it = T.storiaPick(R); if (it.length !== 10) corte++; for (const a of it) for (const b of it) if (a !== b && b[1].length >= 4 && a[0].toLowerCase().includes(b[1].toLowerCase())) coppie++; }
+  ok(coppie === 0 && corte === 0, 'Quiz storico: su 3000 partite nessuna domanda contiene la risposta di un’altra, sempre dieci domande');
+  ok(T.surname('Martinez Jo.') === 'Martinez' && T.surname('Esposito F.P.') === 'Esposito' && T.surname('Esposito Se.') === 'Esposito' && T.surname('Martinez L.') === 'Martinez' && T.surname('De Bruyne') === 'De Bruyne' && T.surname('Thuram K.') === 'Thuram', 'i cognomi perdono anche le iniziali doppie («Jo.», «F.P.»)');
+  ok(!T.STORIA.some(e => /Unica di queste|Primo campionato a girone unico/.test(e[0])), 'le due domande ambigue sono state riscritte'); }
+
+// 25. Avviso di nuova versione
 { const box = o => new Proxy(o, { get: (t, k) => k in t ? t[k] : elem(), set: (t, k, v) => { t[k] = v; return true; } });
   const app = box({ innerHTML: '' }), wrap = box({ hidden: true }), body = box({ innerHTML: '' }); els['#app'] = app; els['#sheetWrap'] = wrap; els['#sheetBody'] = body;
-  let chiamate = 0, tag = 'v1.0.9', rete = true; ctx.TACTIQ_VERSION = '1.0.7'; ctx.TACTIQ_CONFIG.githubRepo = 'prova/tactiq';
-  ctx.fetch = async () => { chiamate++; if (!rete) throw new Error('rete'); return { ok: true, json: async () => ({ tag_name: tag, html_url: 'https://example.org/pagina', assets: [{ name: 'tactiq.apk', browser_download_url: 'https://example.org/tactiq.apk' }] }) }; };
-  T.ui.view = 'dashboard'; T.ui.update = null; await T.checkUpdate(); ok(chiamate === 0 && !T.ui.update, 'fuori dall’app Android (web app) nessun controllo: si aggiorna da sola');
-  ctx.Capacitor = { isNativePlatform: () => true }; rete = false; await T.checkUpdate(); ok(chiamate === 1 && !T.ui.update, 'senza rete nessun avviso e nessun errore');
-  rete = true; await T.checkUpdate(); ok(chiamate === 1, 'dopo un tentativo fallito non insiste subito'); setNow(day0 + 11 * 60e3); await T.checkUpdate();
+  let chiamate = 0, tag = 'v1.0.9', rete = true, web = 'web 1.0.7', urls = []; ctx.TACTIQ_CONFIG.githubRepo = 'prova/tactiq';
+  ctx.fetch = async u => { chiamate++; urls.push(String(u)); if (!rete) throw new Error('rete'); if (/^version\.js/.test(String(u))) return { ok: true, text: async () => "window.TACTIQ_VERSION='" + web + "';\n" };
+    return { ok: true, json: async () => ({ tag_name: tag, html_url: 'https://example.org/pagina', assets: [{ name: 'tactiq.apk', browser_download_url: 'https://example.org/tactiq.apk' }] }) }; };
+  T.setMode('db', false); ctx.location.hash = '#dashboard'; T.ui.view = 'dashboard'; T.ui.update = null; let t0 = day0 + 30 * DAY; setNow(t0);
+  // web app (iPhone e browser)
+  ctx.TACTIQ_VERSION = 'sviluppo'; await T.checkUpdate(); ok(chiamate === 0, 'in sviluppo nessun controllo di versione');
+  ctx.TACTIQ_VERSION = 'web 1.0.7'; await T.checkUpdate(); ok(chiamate === 1 && /^version\.js\?t=/.test(urls[0]) && !T.ui.update, 'web app: rilegge il numero di versione pubblicato; se è lo stesso, nessun avviso');
+  web = 'web 1.0.8'; await T.checkUpdate(); ok(chiamate === 1, 'web app: non ricontrolla a ogni ritorno'); t0 += 31 * 60e3; setNow(t0); await T.checkUpdate();
+  ok(chiamate === 2 && T.ui.update && T.ui.update.web && /class="updbar"/.test(app.innerHTML) && /data-act="reload"[^>]*>Ricarica</.test(app.innerHTML) && wrap.hidden === true, 'web app: dopo mezz’ora trova la versione nuova e mostra la barra con «Ricarica», senza scheda');
+  t0 += 40 * 60e3; setNow(t0); await T.checkUpdate(); ok(chiamate === 2, 'con l’avviso già in vista non chiede altro');
+  // app Android
+  T.ui.update = null; ctx.TACTIQ_VERSION = '1.0.7'; ctx.Capacitor = { isNativePlatform: () => true }; t0 += 4 * 3600e3; setNow(t0); rete = false; chiamate = 0; urls = [];
+  await T.checkUpdate(); ok(chiamate === 1 && /api\.github\.com\/repos\/prova\/tactiq\/releases\/latest/.test(urls[0]) && !T.ui.update, 'app Android: senza rete nessun avviso e nessun errore');
+  rete = true; await T.checkUpdate(); ok(chiamate === 1, 'dopo un tentativo fallito non insiste subito'); t0 += 11 * 60e3; setNow(t0); await T.checkUpdate();
   ok(chiamate === 2 && T.ui.update && T.ui.update.tag === 'v1.0.9' && T.ui.update.url === 'https://example.org/tactiq.apk', 'dopo dieci minuti riprova e trova la 1.0.9');
   ok(/class="updbar"/.test(app.innerHTML) && /versione 1\.0\.9/.test(app.innerHTML) && app.innerHTML.indexOf('updbar') < app.innerHTML.indexOf('<h1'), 'barra verde in cima alla pagina, prima del titolo');
   ok(wrap.hidden === false && /nuova versione/.test(body.innerHTML) && /1\.0\.9/.test(body.innerHTML) && /Tu hai la 1\.0\.7/.test(body.innerHTML) && /href="https:\/\/example\.org\/tactiq\.apk"/.test(body.innerHTML) && store['tactiq-upd'] === 'v1.0.9', 'si apre la scheda che spiega come aggiornare');
   wrap.hidden = true; body.innerHTML = ''; let barre = 0; for (const v of ['dashboard', 'tattica', 'rosa', 'statistiche', 'gioca', 'altro', 'calendario', 'guida']) { if (!T.VIEWS[v]) continue; T.ui.view = v; T.render(); if ((app.innerHTML.match(/class="updbar"/g) || []).length === 1) barre++; else console.log('     senza barra:', v); }
   ok(barre >= 7 && wrap.hidden === true, 'la barra resta su tutte le pagine principali (' + barre + ' controllate) e la scheda non si riapre da sola');
-  T.ui.view = 'g-riflessi'; T.ui.gm = null; T.render(); ok(!/updbar/.test(app.innerHTML), 'durante una partita la barra non disturba'); T.ui.gm = null;
+  T.ui.view = 'g-lettere'; T.ui.gm = null; T.render(); ok(!/updbar/.test(app.innerHTML), 'durante una partita la barra non disturba'); T.ui.gm = null;
   T.ui.view = 'login'; T.render(); ok(!/updbar/.test(app.innerHTML), 'nemmeno nella pagina di accesso');
-  T.ui.view = 'dashboard'; await T.checkUpdate(); ok(chiamate === 2, 'non ricontrolla a ogni ritorno nell’app'); setNow(day0 + 4 * 3600e3); await T.checkUpdate(); ok(chiamate === 3 && wrap.hidden === true, 'dopo tre ore ricontrolla, ma la scheda della stessa versione non torna');
-  tag = 'v1.0.10'; setNow(day0 + 8 * 3600e3); await T.checkUpdate(); ok(T.ui.update.tag === 'v1.0.10' && wrap.hidden === false && /1\.0\.10/.test(body.innerHTML), 'con una versione ancora più nuova la scheda torna una volta');
-  tag = 'v1.0.7'; T.ui.update = null; wrap.hidden = true; setNow(day0 + 12 * 3600e3); await T.checkUpdate(); T.render(); ok(!T.ui.update && !/updbar/.test(app.innerHTML), 'con l’app già aggiornata nessun avviso');
-  delete els['#app']; delete els['#sheetWrap']; delete els['#sheetBody']; delete ctx.Capacitor; T.ui.update = null; T.ui.view = 'gioca'; setNow(day0); }
+  T.ui.view = 'dashboard'; await T.checkUpdate(); ok(chiamate === 2, 'non ricontrolla a ogni ritorno nell’app'); t0 += 4 * 3600e3; setNow(t0); app.innerHTML = 'intatta'; await T.checkUpdate();
+  ok(chiamate === 3 && wrap.hidden === true && app.innerHTML === 'intatta', 'dopo tre ore ricontrolla: stessa versione, quindi niente scheda e pagina non ridisegnata (chi sta scrivendo non perde nulla)');
+  tag = 'v1.0.10'; t0 += 4 * 3600e3; setNow(t0); await T.checkUpdate(); ok(T.ui.update.tag === 'v1.0.10' && wrap.hidden === false && /1\.0\.10/.test(body.innerHTML), 'con una versione ancora più nuova la scheda torna una volta');
+  tag = 'v1.0.7'; T.ui.update = null; wrap.hidden = true; t0 += 4 * 3600e3; setNow(t0); await T.checkUpdate(); T.render(); ok(!T.ui.update && !/updbar/.test(app.innerHTML), 'con l’app già aggiornata nessun avviso');
+  delete els['#app']; delete els['#sheetWrap']; delete els['#sheetBody']; delete ctx.Capacitor; ctx.TACTIQ_VERSION = undefined; T.ui.update = null; T.ui.view = 'gioca'; ctx.location.hash = ''; T.setMode('loading', false); setNow(day0); }
 
 // 18. Tempo scaduto in «Di che squadra è?»
 T.ui.gm = null; T.ui.view = 'g-squadra'; T.vGSquadra(); const Mt = T.ui.gm; setNow(Date.now());
