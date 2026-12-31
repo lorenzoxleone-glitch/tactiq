@@ -152,11 +152,55 @@ p{margin:6px 0}
 .gbtn .big{font:800 24px var(--f-d);font-style:italic}
 .gnum{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--surface-2);font:700 14px var(--f-b)}
 .gq{font-size:19px;font-weight:600;margin:4px 0 2px}
-.gtiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.gtile{display:flex;flex-direction:column;gap:3px;padding:13px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);text-decoration:none;min-height:92px}
+.gtiles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.gtile{display:flex;flex-direction:column;gap:3px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);text-decoration:none;min-height:156px}
 .gtile .t{font:700 16px var(--f-b)}
 .gtile .d{font-size:13px;color:var(--muted)}
-.gtile .r{margin-top:auto;font:600 12px var(--f-b);color:var(--accent)}
+.gtile .r{margin-top:auto;padding-top:4px;font:600 12px var(--f-b);color:var(--accent)}
+.gtile .r.done{color:var(--muted)}
+.gtile.day{border-color:var(--accent)}
+.gtile .gt{display:flex;justify-content:space-between;align-items:flex-start;gap:4px;margin-bottom:4px}
+.gtag{align-self:flex-start;max-width:100%;font:700 10px var(--f-b);letter-spacing:.04em;text-transform:uppercase;padding:3px 7px;border-radius:999px;background:var(--surface-2);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:5px}
+.gtag.dy{font-size:9.5px;padding:3px 6px;background:var(--accent);color:var(--accent-ink);margin:0}
+.gico{width:46px;height:46px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;color:var(--text)}
+.gico .a{stroke:var(--accent)}
+.gico .af{fill:var(--accent);stroke:none}
+.gico .f{fill:currentColor;stroke:none}
+.gico .b{stroke:var(--bad)}
+.gico .o{opacity:.35}
+.gico text{font:800 13px var(--f-b);fill:currentColor;stroke:none;text-anchor:middle}
+.gico text.at{fill:var(--accent)}
+.gfilt{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:6px 0;scrollbar-width:none}
+.gfilt::-webkit-scrollbar{display:none}
+.rgi{width:34px;height:34px;flex:none;vertical-align:middle}
+.goal button .rgi{width:40px;height:40px}
+.goal button .rgi+.rgi{margin-left:-16px}
+.goal-top{display:grid;grid-template-columns:repeat(3,1fr);height:30px;justify-items:center;align-items:end;padding:0 13px}
+.goal-top .rgi{width:28px;height:28px;opacity:.85}
+.rig-turn{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);margin:12px 0 4px;box-shadow:inset 5px 0 0 var(--accent)}
+.rig-turn.opp{box-shadow:inset 5px 0 0 var(--rc,var(--muted))}
+.rig-turn .tx{flex:1;min-width:0;font:700 16px var(--f-b)}
+.rig-turn .tx small{display:block;font:500 13px var(--f-b);color:var(--muted)}
+.lkeys{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:8px 0 12px}
+.lkeys button{appearance:none;min-height:44px;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--text);font:700 17px var(--f-b);cursor:pointer}
+.lkeys button.ok{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.lkeys button.no{border-color:var(--bad);opacity:.35}
+.lkeys button:disabled{cursor:default}
+.lives{display:inline-flex;gap:4px;vertical-align:middle;margin-left:2px}
+.lives i{width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.lives i.x{background:var(--bad);opacity:.55}
+.rfx{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0;border-radius:16px}
+.rfx.no{box-shadow:0 0 0 3px var(--bad)}
+.rfx button{appearance:none;aspect-ratio:1;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);cursor:pointer;display:grid;place-items:center;touch-action:manipulation}
+.rfx button .rgi{width:58%;height:58%}
+.rft{height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden;margin:10px 0}
+.rft i{display:block;height:100%;background:var(--accent);transform-origin:left;animation:rfrun linear forwards}
+@keyframes rfrun{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.updbar{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:0 0 14px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font:600 14px var(--f-b)}
+.updbar span{flex:1;min-width:0}
+.updbar a{flex:none;background:var(--accent-ink);color:var(--accent);border-radius:9px;padding:9px 13px;text-decoration:none;font-weight:700}
+.has-upd .tab[data-tab="altro"]{position:relative}
+.has-upd .tab[data-tab="altro"]::after{content:"";position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg)}
 .chip.ok{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);opacity:1}
 .chip.no{border-color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad);opacity:1}
 .aslots{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:14px 0}
@@ -203,7 +247,7 @@ p{margin:6px 0}
 .dots i.g{background:var(--accent);border-color:var(--accent)}
 .dots i.m{background:var(--bad);border-color:var(--bad)}
 .goal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px;border:5px solid var(--text);border-bottom:4px solid var(--accent);border-radius:10px 10px 0 0;background:repeating-linear-gradient(90deg,var(--surface) 0 12px,var(--surface-2) 12px 24px)}
-.goal button{appearance:none;min-height:78px;border:2px dashed var(--muted);border-radius:10px;background:transparent;color:var(--text);font-size:30px;cursor:pointer}
+.goal button{appearance:none;min-height:78px;border:2px dashed var(--muted);border-radius:10px;background:transparent;color:var(--text);font-size:30px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .goal button:disabled{cursor:default}
 input[type=range]{width:100%;min-height:44px;accent-color:var(--accent);padding:0;border:0;background:transparent}
 .todo{list-style:none;margin:10px 0 2px;padding:0;display:grid;gap:6px;font-size:14px}
@@ -983,7 +1027,7 @@ function vSquadra(){
 /* ===================== Dashboard ===================== */
 function vDashboard(){
   const t=team(),g=currentRound()||selectedRound(),c=counts(),R=roster();
-  let h=`${updBanner()}<h1>${esc(t.name)}</h1><p class="muted">Ciao ${esc(D.profile.nick)}. ${esc(t.league.name||'')}${t.league.name?', ':''}modalità ${t.league.mode==='classic'?'Classic':'Mantra'}.</p>`;
+  let h=`<h1>${esc(t.name)}</h1><p class="muted">Ciao ${esc(D.profile.nick)}. ${esc(t.league.name||'')}${t.league.name?', ':''}modalità ${t.league.mode==='classic'?'Classic':'Mantra'}.</p>`;
   if(!LP().length)h+=listoneNeeded();
   h+=dataNotes();
   if(g){const st=roundState(g);const first=g.matches.slice().sort((a,b)=>kick(a)-kick(b))[0];
@@ -1294,7 +1338,7 @@ function vAdmin(){
   <div class="row"><button class="btn alt" data-act="ap-gen">Generane una</button><button class="btn" data-act="ap-set">Imposta la password</button></div>
   <p class="err" id="apErr" aria-live="polite"></p><p id="apOk" aria-live="polite"></p></div>
   <h2>Aggiornamenti dell’app</h2><div class="panel"><p>Listone, statistiche, infortuni e risultati che modifichi qui arrivano subito a tutti, senza aggiornare l’app.</p>
-  <p class="small muted">Le nuove funzioni e le correzioni arrivano invece come nuova versione: chi apre TACTIQ vede l’avviso “Nuova versione disponibile” e la installa con un tocco. Versione attuale: ${esc(window.TACTIQ_VERSION||'sviluppo')}.</p></div>`;}
+  <p class="small muted">Le nuove funzioni e le correzioni arrivano invece come nuova versione: chi apre l’app Android vede una scheda che spiega come aggiornare, poi una barra verde in cima alle pagine e un pallino sulla voce «Altro» finché non aggiorna. Su iPhone e nel browser TACTIQ si aggiorna da solo. Versione attuale: ${esc(window.TACTIQ_VERSION||'sviluppo')}.</p></div>`;}
 
 /* ===================== Statistiche utenti ===================== */
 function vAdminStats(){
@@ -1408,7 +1452,8 @@ function vGuida(){
   <h4>Perché accanto a un calciatore c’è scritto “gioca al 40%”?</h4><p>Il numero è il suo voto atteso se scende in campo, ma TACTIQ stima che abbia poche probabilità di giocare: per questo lo tiene dietro a chi è più sicuro del posto.</p>
   <h4>Cosa vuol dire “Le statistiche sono ferme alla giornata…”?</h4><p>Che l’amministratore non ha ancora caricato i numeri delle ultime giornate. I consigli funzionano lo stesso, ma si basano su dati vecchi: in questo caso conta ancora di più segnare i tuoi calciatori in “Chi gioca”.</p>
   <h4>Uso TACTIQ su telefono e computer: i dati sono gli stessi?</h4><p>Sì. Ogni modifica viene salvata sul tuo account e l’altro dispositivo la riceve quando torni sull’app. Se cambi la stessa cosa su due dispositivi nello stesso momento, TACTIQ tiene la più recente salvata e ti avvisa, senza cancellare il resto.</p>
-  <h4>Cos’è la sezione Gioca?</h4><p>Sono sfide veloci sulla Serie A, costruite con i dati di TACTIQ. Il <strong>Calciatore del giorno</strong> e la <strong>Sfida del giorno</strong> sono uguali per tutti e cambiano a mezzanotte; con «Condividi il risultato» puoi mandare agli amici com’è andata senza svelare la risposta. Anche ai <strong>Rigori</strong> la squadra da battere cambia ogni giorno: finito il giro di tutte le squadre, l’ordine viene tirato a sorte di nuovo. Nei <strong>Pronostici</strong> scegli 1, X o 2 per le partite della giornata. Gli altri giochi (quiz sui calciatori, sul campionato e di abilità) si possono rifare quante volte vuoi e tengono il tuo record. Quando rispondi, il riquadro diventa verde se è giusto e rosso se è sbagliato.</p>
+  <h4>Cos’è la sezione Gioca?</h4><p>Sono sfide veloci sulla Serie A, costruite con i dati di TACTIQ. Il <strong>Calciatore del giorno</strong> e la <strong>Sfida del giorno</strong> sono uguali per tutti e cambiano a mezzanotte; con «Condividi il risultato» puoi mandare agli amici com’è andata senza svelare la risposta. Anche ai <strong>Rigori</strong> la squadra da battere cambia ogni giorno: finito il giro di tutte le squadre, l’ordine viene tirato a sorte di nuovo. Nei <strong>Pronostici</strong> scegli 1, X o 2 per le partite della giornata. Gli altri giochi (quiz sui calciatori, sul campionato e di abilità) si possono rifare quante volte vuoi e tengono il tuo record. Quando rispondi, il riquadro diventa verde se è giusto e rosso se è sbagliato. Su ogni tessera un disegno e un’etichetta dicono che tipo di gioco è, e con i pulsanti in alto puoi vedere solo quelli che ti interessano. Ai rigori tu sei il verde di TACTIQ, mentre pallone e guanti dell’avversario hanno i colori della sua squadra.</p>
+  <h4>Come capisco che c’è una nuova versione?</h4><p>Sull’app Android, quando esce una versione nuova si apre una scheda con i due passaggi da fare e in cima a ogni pagina resta una barra verde con il pulsante <strong>Aggiorna</strong>; anche la voce «Altro» in basso prende un pallino verde. Tocca «Aggiorna», apri il file scaricato e scegli «Installa»: rosa, leghe e formazioni restano al loro posto. Su iPhone e nel browser non devi fare nulla: TACTIQ si aggiorna da solo a ogni apertura.</p>
   <h4>Funziona senza internet?</h4><p>Puoi aprire TACTIQ e vedere gli ultimi dati scaricati: una striscia in alto ti dice a quando risalgono. Le modifiche fatte senza connessione restano sul dispositivo e vengono salvate da sole appena torna.</p>
   <h4>Una partita è stata rinviata: cosa fa TACTIQ?</h4><p>Considera i calciatori di quelle squadre come assenti per la giornata e non li consiglia. Se la tua lega assegna un voto d’ufficio per le partite rinviate, tienine conto tu.</p>
   <h4>Ho dimenticato la password.</h4><p>Scrivi all’amministratore di TACTIQ: ti imposta una password provvisoria. Accedi con quella e poi cambiala in <strong>Altro → Account e dati → Cambia password</strong>. I tuoi dati non si perdono.</p>
@@ -1527,7 +1572,7 @@ async function saveInj(id){const s=(document.querySelector('input[name="injS"]:c
 
 /* ===================== Altro e account ===================== */
 function vAltro(){
-  return `${updBanner()}<h1>Altro</h1><div class="menu panel">${MODE==='db'&&IS_OWNER?`
+  return `<h1>Altro</h1><div class="menu panel">${MODE==='db'&&IS_OWNER?`
   <a href="#admin"><span><span class="t">Area amministratore</span><br><span class="d">Listone, statistiche, infortuni e risultati per tutti gli utenti</span></span><span class="chev">›</span></a>`:''}
   <a href="#guida"><span><span class="t">Guida a TACTIQ</span><br><span class="d">Tutto quello che c’è da sapere, spiegato in modo semplice</span></span><span class="chev">›</span></a>
   <a href="#squadre"><span><span class="t">Le mie squadre</span><br><span class="d">${teams().length} ${teams().length===1?'squadra':'squadre'}, cambia squadra attiva</span></span><span class="chev">›</span></a>
@@ -1602,21 +1647,61 @@ const GAMES=[
   ['g-storia','Quiz storico','Dieci domande sulla storia del calcio','storia',v=>v+' su 10','s'],
   ['g-schieri','Chi schieri?','Dieci scelte da allenatore','schieri',v=>v+' su 10','s'],
   ['g-punizione','Punizione','Ferma il cursore nella zona verde','pun',v=>v+' gol','a'],
-  ['g-memory','Memory','Sei calciatori e le loro squadre','memory',v=>v+' mosse','a']];
+  ['g-memory','Memory','Sei calciatori e le loro squadre','memory',v=>v+' mosse','a'],
+  ['g-lettere','Lettera per lettera','Sei cognomi nascosti, sei errori l’uno','lettere',v=>v+' su 6','c'],
+  ['g-mercato','Mercato lampo','Tre acquisti con i crediti contati','mercato',v=>v+' su 15','s'],
+  ['g-riflessi','Riflessi','Venti secondi per prendere più palloni','riflessi',v=>v+' palloni','a']];
+/* Com'è fatto ogni gioco: disegno, tipo di gioco (si legge sulla tessera) e famiglia per il filtro
+   (q = quiz, p = parole e nomi, a = abilità). */
+const GMETA={'g-giorno':['giorno','Indizi','p'],'g-vf':['vf','Vero o falso','q'],'g-rigori':['rigori','Tira e para','a'],'g-pron':['pron','1 X 2','q'],
+  'g-piu':['piu','Uno contro uno','q'],'g-costa':['costa','Cursore','q'],'g-numero':['numero','Quattro risposte','q'],'g-ordine':['ordine','Metti in fila','q'],
+  'g-intruso':['intruso','Trova l’estraneo','q'],'g-squadra':['squadra','A tempo','q'],'g-top5':['top5','Scrivi i nomi','p'],'g-anagramma':['ana','Lettere','p'],
+  'g-contro':['contro','Quattro risposte','q'],'g-finita':['finita','Quattro risposte','q'],'g-storia':['storia','Quattro risposte','q'],'g-schieri':['schieri','Uno contro uno','q'],
+  'g-punizione':['pun','Tempismo','a'],'g-memory':['memory','Memoria','a'],'g-lettere':['lettere','Lettere','p'],'g-mercato':['mercato','Strategia','q'],'g-riflessi':['riflessi','Riflessi','a']};
+const GDAILY=['g-giorno','g-vf','g-rigori','g-pron'];
+const GFILT=[['','Tutti'],['g','Ogni giorno'],['q','Quiz'],['p','Parole e nomi'],['a','Abilità']];
+/* I disegni delle tessere: fanno capire a colpo d'occhio come si gioca. */
+const GICO={
+  giorno:'<circle cx="24" cy="16" r="8"/><path d="M8 42c1-9 8-13 16-13s15 4 16 13"/><text x="24" y="21" class="at">?</text>',
+  vf:'<rect x="3" y="12" width="19" height="24" rx="5"/><rect x="26" y="12" width="19" height="24" rx="5"/><path class="a" d="M8 24l3.5 4 6-8"/><path class="b" d="M31 19l9 10M40 19l-9 10"/>',
+  rigori:'<path d="M5 40V10h38v30"/><path class="o" d="M5 20h38M5 30h38M17.7 10v30M30.3 10v30"/><circle class="af" cx="24" cy="33" r="5.5"/>',
+  pron:'<rect x="3" y="14" width="12" height="20" rx="3"/><rect class="a" x="18" y="14" width="12" height="20" rx="3"/><rect x="33" y="14" width="12" height="20" rx="3"/><text x="9" y="29">1</text><text x="24" y="29" class="at">X</text><text x="39" y="29">2</text>',
+  piu:'<rect x="6" y="24" width="13" height="17" rx="3"/><rect class="a" x="29" y="8" width="13" height="33" rx="3"/><path class="o" d="M21 13l5 4-5 4"/>',
+  costa:'<path d="M5 35h38"/><circle class="af" cx="30" cy="35" r="5.5"/><circle cx="24" cy="15" r="9"/><text x="24" y="19.5">Q</text>',
+  numero:'<rect x="4" y="6" width="18" height="16" rx="4"/><rect class="a" x="26" y="6" width="18" height="16" rx="4"/><rect x="4" y="26" width="18" height="16" rx="4"/><rect x="26" y="26" width="18" height="16" rx="4"/><text x="13" y="18.5">7</text><text x="35" y="18.5" class="at">9</text><text x="13" y="38.5">12</text><text x="35" y="38.5">15</text>',
+  ordine:'<path d="M5 10h11M5 20h18M5 30h25M5 40h31"/><path class="a" d="M42 8v17M38 21l4 4 4-4"/>',
+  intruso:'<circle cx="13" cy="13" r="7.5"/><circle cx="35" cy="13" r="7.5"/><circle cx="13" cy="35" r="7.5"/><rect class="af" x="27.5" y="27.5" width="15" height="15" rx="4"/>',
+  squadra:'<path d="M6 7h22v15c0 10-11 16-11 16S6 32 6 22z"/><circle class="a" cx="35" cy="33" r="9.5"/><path class="a" d="M35 27.5V33l3.5 2.5"/>',
+  top5:'<path d="M17 8h26M17 16h26M17 24h26M17 32h19M17 40h13"/><circle class="af" cx="7" cy="8" r="2.6"/><circle class="af" cx="7" cy="16" r="2.6"/><circle class="af" cx="7" cy="24" r="2.6"/><circle class="f o" cx="7" cy="32" r="2.6"/><circle class="f o" cx="7" cy="40" r="2.6"/>',
+  ana:'<rect x="2" y="13" width="13" height="18" rx="3" transform="rotate(-9 8.5 22)"/><rect class="a" x="17.5" y="13" width="13" height="18" rx="3"/><rect x="33" y="13" width="13" height="18" rx="3" transform="rotate(9 39.5 22)"/><text x="8.5" y="26.5" transform="rotate(-9 8.5 22)">O</text><text x="24" y="26.5" class="at">G</text><text x="39.5" y="26.5" transform="rotate(9 39.5 22)">L</text><path class="o" d="M13 40c7 3.5 15 3.5 22 0M32 37.5l3.5 2.5-2.5 3.5"/>',
+  contro:'<path d="M4 8h15v11c0 7-7.5 11-7.5 11S4 26 4 19z"/><path class="a" d="M29 8h15v11c0 7-7.5 11-7.5 11S29 26 29 19z"/><text x="24" y="44" font-size="11">VS</text>',
+  finita:'<rect x="4" y="11" width="40" height="26" rx="5"/><path class="o" d="M24 11v26"/><text x="14" y="30" font-size="17">2</text><text x="34" y="30" font-size="17" class="at">1</text>',
+  storia:'<path d="M15 7h18v9a9 9 0 0 1-18 0z"/><path d="M15 10H8c0 6 3 9 7.5 9.5M33 10h7c0 6-3 9-7.5 9.5"/><path d="M24 25v8"/><path class="a" d="M16 41h16M19 33h10v8H19z"/>',
+  schieri:'<path d="M17 6L5 12l4 9 5-3v23h20V18l5 3 4-9-12-6c-1.5 3-3.5 4-7 4s-5.5-1-7-4z"/><text x="24" y="33" class="at" font-size="14">10</text>',
+  pun:'<rect x="3" y="19" width="42" height="11" rx="5.5"/><rect class="af" x="25" y="19.5" width="11" height="10"/><path d="M16 11v27" stroke-width="3.2"/>',
+  memory:'<rect x="4" y="5" width="11" height="17" rx="3"/><rect class="af" x="18.5" y="5" width="11" height="17" rx="3"/><rect x="33" y="5" width="11" height="17" rx="3"/><rect class="af" x="4" y="26" width="11" height="17" rx="3"/><rect x="18.5" y="26" width="11" height="17" rx="3"/><rect x="33" y="26" width="11" height="17" rx="3"/>',
+  lettere:'<path d="M4 37h8M16 37h8M28 37h8M40 37h5"/><text x="8" y="32" font-size="15">G</text><text x="32" y="32" font-size="15" class="at">L</text><circle class="af" cx="8" cy="10" r="2.6"/><circle class="af" cx="16" cy="10" r="2.6"/><circle class="af" cx="24" cy="10" r="2.6"/><circle class="f o" cx="32" cy="10" r="2.6"/><circle class="f o" cx="40" cy="10" r="2.6"/>',
+  mercato:'<path d="M4 9h5l4 19h20l4-13H12"/><circle cx="17" cy="36" r="3"/><circle cx="31" cy="36" r="3"/><circle class="af" cx="38" cy="8" r="6"/>',
+  riflessi:'<g class="o"><rect x="4" y="4" width="11" height="11" rx="3"/><rect x="18.5" y="4" width="11" height="11" rx="3"/><rect x="33" y="4" width="11" height="11" rx="3"/><rect x="4" y="18.5" width="11" height="11" rx="3"/><rect x="33" y="18.5" width="11" height="11" rx="3"/><rect x="4" y="33" width="11" height="11" rx="3"/><rect x="18.5" y="33" width="11" height="11" rx="3"/><rect x="33" y="33" width="11" height="11" rx="3"/></g><rect class="a" x="18.5" y="18.5" width="11" height="11" rx="3"/><circle class="af" cx="24" cy="24" r="3.2"/>'};
+const gIco=k=>`<svg class="gico" viewBox="0 0 48 48" aria-hidden="true">${GICO[k]||''}</svg>`;
+function gTile(id,title,desc,foot,done){const m=GMETA[id]||[],day=GDAILY.includes(id);
+  return `<a class="gtile ${day?'day':''}" href="#${id}"><span class="gt">${gIco(m[0])}${day?'<span class="gtag dy">Ogni giorno</span>':''}</span><span class="gtag">${m[1]||''}</span><span class="t">${title}</span><span class="d">${desc}</span>${foot?`<span class="r ${done?'done':''}">${foot}</span>`:''}</a>`;}
 
 function vGioca(){
   const S=GS(),B=S.best||{},t=gday(),d=S.day&&S.day.d===t?S.day:null,vf=S.vf&&S.vf.d===t?S.vf:null,c=currentRound(),st=gStreak(),rt=rigToday(),rg=rigTour();
-  const pr=c?Object.keys((S.pron||{})[c.n]||{}).length:0;
-  const it=(h,tt,dd,done)=>`<a href="#${h}"><span><span class="t">${tt}${done?' <span class="mtag">fatto</span>':''}</span><br><span class="d">${dd}</span></span><span class="chev">›</span></a>`;
-  const grp=(k)=>`<div class="gtiles">${GAMES.filter(g=>g[5]===k).map(g=>`<a class="gtile" href="#${g[0]}"><span class="t">${g[1]}</span><span class="d">${g[2]}</span>${B[g[3]]?`<span class="r">Record: ${g[4](B[g[3]])}</span>`:''}</a>`).join('')}</div>`;
+  const pr=c?Object.keys((S.pron||{})[c.n]||{}).length:0,f=GFILT.some(x=>x[0]===ui.gf)?ui.gf:'',beat=!!(rt&&rg.won.includes(rt.team));
+  /* Tutti i giochi nella stessa griglia: prima i quattro che cambiano ogni giorno, poi gli altri. */
+  const all=[
+    ['g-giorno','Calciatore del giorno',d&&d.over?(d.won?`Indovinato al ${d.tries.length}° tentativo`:'Oggi non è andata'):d&&d.tries.length?`In corso: ${d.tries.length} ${d.tries.length===1?'tentativo':'tentativi'} su 6`:'Sei indizi, sei tentativi',d&&d.over?'Fatto: domani ce n’è un altro':st?`Serie: ${st} ${st===1?'giorno':'giorni'} di fila`:'',!!(d&&d.over)],
+    ['g-vf','Sfida del giorno',vf?`Oggi hai fatto ${vf.score} su 10`:'Dieci affermazioni per chi segue davvero',vf?'Fatta: domani si cambia':'',!!vf],
+    ['g-rigori','Rigori',rt?`Oggi contro ${esc(tN(rt.team))}`:'Una squadra diversa ogni giorno',rt?`${beat?'Battuta oggi. ':''}Giro: ${rg.won.length} su ${rt.order.length}`:'',beat],
+    ['g-pron','Pronostici',c?`Giornata ${c.n}: scegli 1, X o 2`:'Tornano con la prossima giornata',c?`${pr} su ${c.matches.length} ${pr===1?'scelta':'scelte'}`:'',false]
+  ].concat(GAMES.map(g=>[g[0],g[1],g[2],B[g[3]]?`Record: ${g[4](B[g[3]])}`:'',false]));
+  const show=all.filter(x=>!f||(f==='g'?GDAILY.includes(x[0]):!GDAILY.includes(x[0])&&(GMETA[x[0]]||[])[2]===f));
   return `<h1>Gioca</h1><p class="muted">Sfide veloci sulla Serie A. ${st?`Serie attuale: <strong>${st} ${st===1?'giorno':'giorni'} di fila</strong> con il calciatore del giorno.`:'Indovina il calciatore del giorno per cominciare una serie.'}</p>${gNeed()}
-  <h2>Ogni giorno, uguali per tutti</h2><div class="menu panel">
-  ${it('g-giorno','Calciatore del giorno',d&&d.over?(d.won?`Indovinato al ${d.tries.length}° tentativo. Domani ce n’è un altro`:'Oggi non è andata. Domani ce n’è un altro'):d&&d.tries.length?`Partita in corso: ${d.tries.length} ${d.tries.length===1?'tentativo':'tentativi'} su 6`:'Sei indizi, sei tentativi',d&&d.over)}
-  ${it('g-vf','Sfida del giorno',vf?`Oggi hai fatto ${vf.score} su 10`:'Dieci vero o falso per chi segue davvero il campionato',!!vf)}
-  ${it('g-rigori','Rigori',rt?`Oggi contro ${esc(tN(rt.team))}. Squadre battute in questo giro: ${rg.won.length} su ${rt.order.length}`:'Una squadra diversa ogni giorno',rt&&rg.won.includes(rt.team))}
-  ${it('g-pron','Pronostici',c?`Giornata ${c.n}: ${pr} ${pr===1?'partita scelta':'partite scelte'} su ${c.matches.length}`:'Tornano con la prossima giornata',false)}</div>
-  <div class="row" style="margin-top:14px"><button class="btn alt block" data-act="gm" data-a="rand">Scegli tu un gioco per me</button></div>
-  <h2>Sui calciatori</h2>${grp('c')}<h2>Sul campionato</h2>${grp('s')}<h2>Di abilità</h2>${grp('a')}`;}
+  <div class="gfilt" role="group" aria-label="Scegli il tipo di gioco">${GFILT.map(x=>`<button class="chip" data-act="gm" data-a="filt" data-v="${x[0]}" aria-pressed="${f===x[0]}">${x[1]}</button>`).join('')}</div>
+  <div class="gtiles">${show.map(x=>gTile(x[0],x[1],x[2],x[3],x[4])).join('')}</div>
+  <div class="row" style="margin-top:14px"><button class="btn alt block" data-act="gm" data-a="rand">Scegli tu un gioco per me</button></div>`;}
 
 /* ---- Calciatore del giorno: scelto dalla data, quindi uguale su ogni telefono senza scaricare nulla. ---- */
 function dailyPlayer(day){let best=null,bh=Infinity;for(const p of gpool().slice(0,140)){const h=h32(day+'|'+p.id);if(h<bh){bh=h;best=p;}}return best;}
@@ -1935,23 +2020,79 @@ function rigCheck(M){const a=M.me.filter(Boolean).length,b=M.cpu.filter(Boolean)
   else if(na===nb&&a!==b)end=true;
   if(end){M.over=true;M.won=a>b;if(M.won){M.wins++;const R=rigTour(),t=rigToday();if(t&&t.team===M.opp&&!R.won.includes(M.opp)){R.won.push(M.opp);M.first=true;if(R.won.length>=t.order.length){M.giro=true;GS().giri=(GS().giri||0)+1;}}}
     M.rec=gBest('rigori',M.wins);saveDoc('profile');if(M.won)confetti();}}
+/* Tu sei il verde di TACTIQ, l'avversario ha i colori della sua squadra: così si vede subito chi tira e chi para. */
+const RIGME=['#FFFFFF','var(--accent)'];
+const rigCols=M=>{const t=teamInfo(M.opp);return [t.c1,t.c2];};
+const rigBall=(c1,c2)=>`<svg class="rgi" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" style="fill:${c1}"/><path d="M20 13.8L25.9 18.1L23.6 25L16.4 25L14.1 18.1zM20 8.6L16.7 6.8L15.1 3.8A17 17 0 0 1 24.9 3.8L23.3 6.8zM30.8 16.5L31.5 12.8L33.8 10.3A17 17 0 0 1 36.9 19.7L33.6 19.1zM26.7 29.2L30.4 28.7L33.5 30.2A17 17 0 0 1 25.5 36L25.1 32.6zM13.3 29.2L14.9 32.6L14.5 36A17 17 0 0 1 6.5 30.2L9.6 28.7zM9.2 16.5L6.4 19.1L3.1 19.7A17 17 0 0 1 6.2 10.3L8.5 12.8z" style="fill:${c2}"/><path d="M20 13.8L20 8.6M23.3 6.8L31.5 12.8M25.9 18.1L30.8 16.5M33.6 19.1L30.4 28.7M23.6 25L26.7 29.2M25.1 32.6L14.9 32.6M16.4 25L13.3 29.2M9.6 28.7L6.4 19.1M14.1 18.1L9.2 16.5M8.5 12.8L16.7 6.8" style="fill:none;stroke:${c2};stroke-width:1.5;stroke-linecap:round"/><circle cx="20" cy="20" r="17" style="fill:none;stroke:var(--text);stroke-width:2"/></svg>`;
+const rigGlove=(c1,c2)=>`<svg class="rgi" viewBox="0 0 40 40" aria-hidden="true"><path d="M9.5 21.5V11a2.5 2.5 0 0 1 5 0V7.5a2.5 2.5 0 0 1 5 0V6.5a2.5 2.5 0 0 1 5 0v2a2.5 2.5 0 0 1 5 0v15.5c0 5-3.5 7.5-9 7.5-4 0-6.5-1.5-8.5-4.5l-5.5-8a2.4 2.4 0 0 1 3.800-2.900z" style="fill:${c1};stroke:var(--text);stroke-width:2;stroke-linejoin:round"/><path d="M14.5 11v8M19.5 8v11M24.5 9v10" style="fill:none;stroke:${c2};stroke-width:1.6;stroke-linecap:round;opacity:.8"/><rect x="12" y="31" width="16" height="6.5" rx="2.5" style="fill:${c2};stroke:var(--text);stroke-width:2"/></svg>`;
 function vGRigori(){const top=gTop('Rigori');
   if(!ui.gm||ui.gm.k!=='rig'||(ui.gm.d!==gday()&&(ui.gm.over||!ui.gm.me.length)))ui.gm=rigNew(ui.gm&&ui.gm.k==='rig'&&ui.gm.won?ui.gm.wins:0);
   const M=ui.gm,a=M.me.filter(Boolean).length,b=M.cpu.filter(Boolean).length,L=M.last,R=rigTour(),t=rigToday();
   const dots=x=>x.map(g=>`<i class="${g?'g':'m'}"></i>`).join('')+'<i></i>'.repeat(Math.max(0,5-x.length));
   let h=top+`<p class="muted">La squadra cambia ogni giorno ed è la stessa per tutti. Oggi tocca ${esc(tN(M.opp,'al'))}.</p>
-  <div class="panel" style="text-align:center"><div class="rig-s"><span>Tu<br><span class="dots">${dots(M.me)}</span></span><b>${a} – ${b}</b><span style="display:flex;flex-direction:column;align-items:center;gap:2px"><span style="display:inline-flex;gap:6px;align-items:center">${crest(M.opp,22)}${esc(M.opp)}</span><span class="dots">${dots(M.cpu)}</span></span></div></div>`;
+  <div class="panel" style="text-align:center"><div class="rig-s"><span style="display:flex;flex-direction:column;align-items:center;gap:2px"><span style="display:inline-flex;gap:6px;align-items:center">${rigBall(RIGME[0],RIGME[1]).replace('class="rgi"','class="rgi" style="width:22px;height:22px"')}Tu</span><span class="dots">${dots(M.me)}</span></span><b>${a} – ${b}</b><span style="display:flex;flex-direction:column;align-items:center;gap:2px"><span style="display:inline-flex;gap:6px;align-items:center">${crest(M.opp,22)}${esc(M.opp)}</span><span class="dots">${dots(M.cpu)}</span></span></div></div>`;
   const tour=t?`<h2>Il giro delle ${t.order.length} squadre</h2><div class="panel"><p class="small muted" style="margin-top:0">Battute in questo giro: <strong style="color:var(--text)">${R.won.length}</strong> su ${t.order.length}. Quando il giro finisce, l’ordine viene tirato a sorte di nuovo.</p><div class="giro">${t.order.map((x,i)=>`<span class="${R.won.includes(x)?'w':''} ${i===t.pos?'now':''}" title="${esc(x)}">${crest(x,26)}</span>`).join('')}</div></div>`:'';
   if(M.over)return h+`<div class="panel accent"><p><strong>${M.won?`Hai battuto ${esc(tN(M.opp))}.`:`Ha vinto ${esc(tN(M.opp))}.`}</strong> ${M.won?(M.giro?'Con questa hai battuto tutte le squadre del giro!':M.first?`Squadre battute in questo giro: ${R.won.length} su ${t?t.order.length:20}.`:`Vittorie di fila: ${M.wins}.`):'Puoi riprovarci subito.'}</p>${M.rec?'<p><strong>Nuovo record di vittorie di fila!</strong></p>':''}
     <div class="row"><button class="btn" data-act="gm" data-a="${M.won?'rig-go':'again'}">${M.won?'Gioca un’altra serie':'Riprova'}</button><a class="btn alt" href="#gioca">Altri giochi</a></div><p class="small muted">Domani si cambia squadra.</p></div>${tour}`;
   const shoot=(L?L.turn:M.turn)==='shoot',good=L&&(L.turn==='shoot'?L.res==='goal':L.res!=='goal');
-  const msg=!L?(shoot?`Tocca a te. In porta c’è ${esc(M.sq.keeper)}: scegli dove tirare.`:`Sul dischetto va ${esc(rigShooter(M))}: scegli dove tuffarti.`)
+  const msg=!L?(shoot?'Scegli dove tirare.':'Scegli dove tuffarti.')
     :L.turn==='shoot'?(L.res==='goal'?`Gol! ${esc(M.sq.keeper)} battuto.`:L.res==='save'?`Parata di ${esc(M.sq.keeper)}!`:'Alto sopra la traversa.')
     :(L.res==='goal'?`Gol di ${esc(L.who)}.`:L.res==='save'?`Hai parato il rigore di ${esc(L.who)}!`:`${esc(L.who)} calcia fuori.`);
-  h+=`<p class="gq" style="margin:12px 0 8px">${msg}</p>
-  <div class="goal ${L?(good?'ok':'no'):''}">${[0,1,2,3,4,5].map(z=>{const ball=L&&L.res!=='out'&&L.z===z,gl=L&&L.kz===z;return `<button data-act="gm" data-a="rig" data-z="${z}" ${L?'disabled':''} aria-label="${shoot?'Tira':'Tuffati'} ${RZ[z]}">${gl?'🧤':''}${ball?'⚽':''}</button>`;}).join('')}</div>
+  const oc=rigCols(M),ballOf=s=>s?rigBall(RIGME[0],RIGME[1]):rigBall(oc[0],oc[1]),gloveOf=s=>s?rigGlove(oc[0],oc[1]):rigGlove(RIGME[1],RIGME[0]);
+  h+=`<div class="rig-turn ${shoot?'me':'opp'}" style="--rc:${esc(oc[0])}">${ballOf(shoot)}<span class="tx">${shoot?'Tiri tu':`Tira ${esc(tN(M.opp))}`}<small>${shoot?`In porta ${esc(M.sq.keeper)}, con i guanti ${esc(tN(M.opp,'del'))}`:`Sul dischetto ${esc(L?L.who:rigShooter(M))}: in porta ci sei tu`}</small></span>${gloveOf(shoot)}</div>
+  <p class="gq" style="margin:10px 0 0">${msg}</p>
+  <div class="goal-top">${[0,1,2].map(c=>`<span>${L&&L.res==='out'&&L.z%3===c?ballOf(shoot):''}</span>`).join('')}</div>
+  <div class="goal ${L?(good?'ok':'no'):''}">${[0,1,2,3,4,5].map(z=>{const ball=L&&L.res!=='out'&&L.z===z,gl=L&&L.kz===z;return `<button data-act="gm" data-a="rig" data-z="${z}" ${L?'disabled':''} aria-label="${shoot?'Tira':'Tuffati'} ${RZ[z]}">${gl?gloveOf(shoot):''}${ball?ballOf(shoot):''}</button>`;}).join('')}</div>
   <p class="small muted">Cinque rigori a testa, poi a oltranza. In alto è più difficile da parare, ma ogni tanto finisce fuori. Vittorie di fila: ${M.wins}${(GS().best||{}).rigori?` (record ${GS().best.rigori})`:''}.</p>${tour}`;
   return h;}
+
+/* ---- Lettera per lettera: il cognome è nascosto e si scopre una lettera alla volta. ---- */
+function letBuild(){const C=gpool().filter(p=>/^[A-Za-zÀ-ÿ]{5,10}$/.test(surname(p.n))&&/^[a-z]{5,10}$/.test(norm(surname(p.n))));
+  return gshuf(C,Math.random).slice(0,6).map(p=>({p,w:norm(surname(p.n)).toUpperCase()}));}
+function vGLettere(){const top=gTop('Lettera per lettera');if(gNeed())return top+gNeed();
+  if(!ui.gm||ui.gm.k!=='lettere')ui.gm={k:'lettere',items:letBuild(),max:6,i:0,score:0,ans:null,tried:[],err:0};
+  const M=ui.gm;if(M.done)return top+gEnd(`${M.score}/${M.items.length}`,gJudge(M.score,M.items.length),M.rec);
+  const q=M.items[M.i];if(!q)return top+gNeed();const tr=M.tried||[],err=M.err||0;
+  return top+gHead(M.i+1,M.items.length,M.score)+gQ('Che cognome è?',`${ROLE[q.p.r].n}${err>=3||M.ans?`, ${esc(q.p.t)}`:''} · errori rimasti <span class="lives" role="img" aria-label="${6-err} su 6">${'<i></i>'.repeat(Math.max(0,6-err))}${'<i class="x"></i>'.repeat(Math.min(6,err))}</span>`)+
+  `<div class="aslots ${M.ans==='ok'?'ok':M.ans==='no'?'no':''}">${q.w.split('').map(ch=>`<span>${M.ans||tr.includes(ch)?ch:''}</span>`).join('')}</div>
+  ${M.ans?'':`<div class="lkeys">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(ch=>`<button data-act="gm" data-a="let" data-l="${ch}" class="${tr.includes(ch)?(q.w.includes(ch)?'ok':'no'):''}" ${tr.includes(ch)?'disabled':''} aria-label="Lettera ${ch}">${ch}</button>`).join('')}</div>
+  <p class="small muted">Sei errori al massimo. Dopo tre errori compare la squadra.</p>`}${M.ans==='no'?`<p class="small muted">Era ${esc(q.p.n)}.</p>`+gNextBtn(M.i+1>=M.items.length):''}`;}
+
+/* ---- Mercato lampo: tre acquisti con i crediti contati, vince il trio con la fantamedia più alta. ---- */
+const gfm=p=>+(p.st&&(p.st.fm||p.st.mv))||0;
+function mkBuild(){const R=Math.random,C=gpool().filter(p=>gst(p,'pv')>=5&&gfm(p)>0),out=[];let g=0;
+  while(out.length<5&&g++<300&&C.length>=6){const ps=gshuf(C,R).slice(0,6),B=Math.round(ps.reduce((x,p)=>x+p.qa,0)/2);let best=null,n=0;
+    for(let a=0;a<4;a++)for(let b=a+1;b<5;b++)for(let c=b+1;c<6;c++){const tr=[ps[a],ps[b],ps[c]];if(tr.reduce((x,p)=>x+p.qa,0)>B)continue;n++;
+      const v=tr.reduce((x,p)=>x+gfm(p),0);if(!best||v>best.v+1e-9)best={v,ids:tr.map(p=>String(p.id))};}
+    /* Serve una scelta vera: più trii possibili, ma non tutti, e fantamedie diverse tra loro. */
+    if(!best||n<4||n>16||new Set(ps.map(p=>f2(gfm(p)))).size<5)continue;
+    out.push({ps,B,best});}
+  return out;}
+function vGMercato(){const top=gTop('Mercato lampo');if(gNeed())return top+gNeed();
+  if(!ui.gm||ui.gm.k!=='mercato')ui.gm={k:'mercato',items:mkBuild(),max:15,i:0,score:0,ans:null,sel:[]};
+  const M=ui.gm;if(M.done)return top+gEnd(`${M.score}/15`,gJudge(M.score,15),M.rec);
+  const q=M.items[M.i];if(!q)return top+`<div class="note">Per questo gioco servono le statistiche dei calciatori: le carica l’amministratore di TACTIQ.</div>`;
+  const sel=M.sel||[],mine=q.ps.filter(p=>sel.includes(String(p.id))),cost=mine.reduce((x,p)=>x+p.qa,0),over=cost>q.B;
+  return top+gHead(M.i+1,M.items.length,M.score)+gQ(`Hai ${q.B} crediti: compra i tre con la fantamedia più alta.`,M.ans?`Il tuo trio: fantamedia totale <strong>${f2(mine.reduce((x,p)=>x+gfm(p),0))}</strong>. Il migliore possibile: <strong>${f2(q.best.v)}</strong>. Punti: <strong>${M.pts}</strong> su 3.`:`Spesi <strong style="color:${over?'var(--bad)':'var(--text)'}">${cost}</strong> di ${q.B} crediti · scelti ${sel.length} di 3`)+
+  `<div class="gopt two">${q.ps.map(p=>{const id=String(p.id),on=sel.includes(id),b=q.best.ids.includes(id);
+    return `<button class="gbtn col ${M.ans?(b?'ok':on?'no':''):on?'sel':''}" data-act="gm" data-a="mk" data-id="${esc(id)}" ${M.ans?'disabled':''} aria-pressed="${on}">${esc(surname(p.n))}<span class="small muted">${ROLE[p.r].n} · ${esc(p.t)}</span><span class="big">${M.ans?f2(gfm(p)):p.qa}</span><span class="small muted">${M.ans?`fantamedia · ${p.qa} crediti`:'crediti'}</span></button>`;}).join('')}</div>
+  ${M.ans?gNextBtn(M.i+1>=M.items.length):`<button class="btn block" data-act="gm" data-a="mk-ok" ${sel.length===3&&!over?'':'disabled'}>Conferma gli acquisti</button><p class="small muted">3 punti per il trio migliore, 2 se ci vai vicino, 1 se non sei lontano. Dopo la conferma il riquadro verde mostra il trio migliore.</p>`}`;}
+
+/* ---- Riflessi: il pallone compare in una casella e va toccato prima che si sposti. ---- */
+const RFT=20000;
+function rfMove(M){let j=Math.floor(Math.random()*9);if(j===M.pos)j=(j+1+Math.floor(Math.random()*8))%9;M.pos=j;M.mv=Date.now();}
+function rfArm(M){clearTimeout(M.tm);const stay=Math.max(520,1150-M.hit*28),due=Math.min(M.end,M.mv+stay);
+  M.tm=setTimeout(()=>{if(ui.gm!==M||ui.view!=='g-riflessi'||M.done)return;
+    if(Date.now()>=M.end){M.done=true;M.rec=gBest('riflessi',M.score);saveDoc('profile');if(M.score>=20)confetti();render();return;}
+    rfMove(M);M.miss=false;rfArm(M);render();},Math.max(0,due-Date.now()));}
+function vGRiflessi(){const top=gTop('Riflessi');
+  if(!ui.gm||ui.gm.k!=='riflessi')ui.gm={k:'riflessi',score:0,hit:0,pos:-1,on:false};
+  const M=ui.gm,best=(GS().best||{}).riflessi;
+  if(M.done)return top+gEnd(`${M.score}`,M.score?`Palloni presi in venti secondi. ${gJudge(M.score,24)}`:'Nemmeno uno: riprova con calma.',M.rec);
+  if(!M.on)return top+`<div class="panel"><p class="gq">Tocca il pallone prima che si sposti.</p><p class="small muted">Hai venti secondi. Ogni pallone vale un punto, ogni tocco a vuoto ne toglie uno. Più ne prendi, più il pallone va veloce.${best?` Il tuo record: ${best}.`:''}</p><button class="btn block" data-act="gm" data-a="rf-go">Via</button></div>`;
+  return top+`<div class="ghead"><span>Palloni: <strong>${M.score}</strong></span><span>${best?`Record ${best}`:'Venti secondi'}</span></div>
+  <div class="rft" role="presentation"><i style="animation-duration:${RFT/1000}s;animation-delay:-${((Date.now()-M.t0)/1000).toFixed(2)}s"></i></div>
+  <div class="rfx ${M.miss?'no':''}">${[0,1,2,3,4,5,6,7,8].map(j=>`<button data-act="gm" data-a="rf" data-j="${j}" aria-label="Casella ${j+1}${j===M.pos?', pallone':''}">${j===M.pos?rigBall(RIGME[0],RIGME[1]):''}</button>`).join('')}</div>`;}
 
 /* ---- Azioni comuni dei giochi ---- */
 const MCK={squadra:q=>q.p.t,contro:q=>q.opp,finita:q=>q.score,storia:q=>q.ok,numero:q=>String(q.v),intruso:q=>q.odd,schieri:q=>q.win};
@@ -1963,7 +2104,7 @@ function gNext(){const M=ui.gm;if(!M)return;clearTimeout(M.tm);
   if(M.k==='piu'){M.i++;piuNext(M);render();return;}
   if(M.k==='rig'){const was=M.last;M.last=null;if(was)M.turn=was.turn==='shoot'?'save':'shoot';rigCheck(M);render();return;}
   if(M.k==='pun'){M.i++;if(M.lives<=0){M.done=true;M.rec=gBest('pun',M.score);saveDoc('profile');if(M.score>=8)confetti();}else punSet(M);render();return;}
-  M.i++;M.ans=null;M.v=null;M.sel=[];M.pick=[];M.hint=false;M.bad=false;if(M.i>=M.items.length)gFinish(M);else if(M.k==='squadra')sqArm();render();}
+  M.i++;M.ans=null;M.v=null;M.sel=[];M.pick=[];M.hint=false;M.bad=false;M.tried=[];M.err=0;if(M.i>=M.items.length)gFinish(M);else if(M.k==='squadra')sqArm();render();}
 async function gameAct(t){const a=t.dataset.a,S=GS(),M=ui.gm;
   switch(a){
     case 'guess':{const st=gDay();if(st.over)break;const p=LP().find(x=>String(x.id)===t.dataset.id);if(!p||st.tries.includes(p.id))break;
@@ -2008,6 +2149,18 @@ async function gameAct(t){const a=t.dataset.a,S=GS(),M=ui.gm;
       else{const who=rigShooter(M),sz=rigCpu(.35,[.42,.14]),res=rigRes(sz,z);M.cpu.push(res==='goal');M.last={turn:'save',z:sz,kz:z,res,who};}
       render();{const L=M.last;clearTimeout(M.tm);M.tm=setTimeout(()=>{if(ui.gm===M&&M.last===L&&ui.view==='g-rigori')gNext();},1900);}break;}
     case 'rig-go':ui.gm=rigNew(M&&M.won?M.wins:0);render();break;
+    case 'filt':ui.gf=String(t.dataset.v||'');render();break;
+    case 'let':{if(!M||M.k!=='lettere'||M.ans||M.done)break;const q=M.items[M.i],ch=String(t.dataset.l||'');M.tried=M.tried||[];if(!q||!/^[A-Z]$/.test(ch)||M.tried.includes(ch))break;M.tried.push(ch);
+      if(!q.w.includes(ch)){M.err=(M.err||0)+1;if(M.err>=6)M.ans='no';}
+      else if(q.w.split('').every(x=>M.tried.includes(x))){M.ans='ok';M.score++;render();gAuto(M,1300);break;}
+      render();break;}
+    case 'mk':{if(!M||M.k!=='mercato'||M.ans||M.done)break;const id=String(t.dataset.id);M.sel=M.sel||[];const j=M.sel.indexOf(id);
+      if(j>=0)M.sel.splice(j,1);else if(M.sel.length<3)M.sel.push(id);else{toast('Ne puoi comprare tre: togline uno per cambiarlo.');break;}render();break;}
+    case 'mk-ok':{if(!M||M.k!=='mercato'||M.ans||M.done)break;const q=M.items[M.i],ps=q?q.ps.filter(p=>(M.sel||[]).includes(String(p.id))):[];if(ps.length!==3||ps.reduce((x,p)=>x+p.qa,0)>q.B)break;
+      const d=q.best.v-ps.reduce((x,p)=>x+gfm(p),0);if(d<1e-9)q.best.ids=ps.map(p=>String(p.id));M.pts=d<1e-9?3:d<=.5?2:d<=1.5?1:0;M.score+=M.pts;M.ans=true;render();break;}
+    case 'rf-go':{if(!M||M.k!=='riflessi'||M.on||M.done)break;M.on=true;M.t0=Date.now();M.end=M.t0+RFT;M.score=0;M.hit=0;M.miss=false;rfMove(M);rfArm(M);render();break;}
+    case 'rf':{if(!M||M.k!=='riflessi'||!M.on||M.done||Date.now()>=M.end)break;
+      if(+t.dataset.j===M.pos){M.score++;M.hit++;M.miss=false;rfMove(M);rfArm(M);}else{M.score=Math.max(0,M.score-1);M.miss=true;}render();break;}
     case 'rand':go(gpick(GAMES,Math.random)[0]);break;
     case 'next':gNext();break;
     case 'again':if(M)clearTimeout(M.tm);ui.gm=null;render();window.scrollTo(0,0);break;
@@ -2273,12 +2426,12 @@ const VIEWS={login:vLogin,registrazione:vRegistrazione,recupero:vRecupero,dashbo
   tattica:vTattica,chigioca:vChiGioca,analisi:vAnalisi,formazione:vFormazione,confronto:vConfronto,rosa:vRosa,calciatore:vCalciatore,mercato:vMercato,listone:vListone,
   statistiche:vStatistiche,'stat-individuali':vStatInd,'stat-squadra':vStatSq,modificatore:vModificatore,simulazione:vSimulazione,altro:vAltro,calendario:vCalendario,account:vAccount,indisponibili:vIndisponibili,guida:vGuida,admin:vAdmin,'admin-stats':vAdminStats,
   gioca:vGioca,'g-giorno':vGGiorno,'g-vf':vGVf,'g-pron':vGPron,'g-piu':vGPiu,'g-costa':vGCosta,'g-intruso':vGIntruso,'g-squadra':vGSquadra,'g-rigori':vGRigori,
-  'g-numero':vGNumero,'g-ordine':vGOrdine,'g-top5':vGTop5,'g-anagramma':vGAna,'g-contro':vGContro,'g-finita':vGFinita,'g-storia':vGStoria,'g-schieri':vGSchieri,'g-punizione':vGPunizione,'g-memory':vGMemory};
+  'g-numero':vGNumero,'g-ordine':vGOrdine,'g-top5':vGTop5,'g-anagramma':vGAna,'g-contro':vGContro,'g-finita':vGFinita,'g-storia':vGStoria,'g-schieri':vGSchieri,'g-punizione':vGPunizione,'g-memory':vGMemory,'g-lettere':vGLettere,'g-mercato':vGMercato,'g-riflessi':vGRiflessi};
 const TABOF={dashboard:'dashboard',tattica:'tattica',chigioca:'tattica',analisi:'tattica',formazione:'tattica',confronto:'tattica',modificatore:'tattica',simulazione:'tattica',
   rosa:'rosa',calciatore:'rosa',mercato:'rosa',statistiche:'statistiche','stat-individuali':'statistiche','stat-squadra':'statistiche',
   gioca:'gioca','g-giorno':'gioca','g-vf':'gioca','g-pron':'gioca','g-piu':'gioca','g-costa':'gioca','g-intruso':'gioca','g-squadra':'gioca','g-rigori':'gioca',
-  'g-numero':'gioca','g-ordine':'gioca','g-top5':'gioca','g-anagramma':'gioca','g-contro':'gioca','g-finita':'gioca','g-storia':'gioca','g-schieri':'gioca','g-punizione':'gioca','g-memory':'gioca'};
-const PUBLIC=['login','registrazione','recupero'],NOTEAM=['aggiungi','lega','listone','altro','account','calendario','squadre','indisponibili','admin','admin-stats','gioca','g-giorno','g-vf','g-pron','g-piu','g-costa','g-intruso','g-squadra','g-rigori','g-numero','g-ordine','g-top5','g-anagramma','g-contro','g-finita','g-storia','g-schieri','g-punizione','g-memory'];
+  'g-numero':'gioca','g-ordine':'gioca','g-top5':'gioca','g-anagramma':'gioca','g-contro':'gioca','g-finita':'gioca','g-storia':'gioca','g-schieri':'gioca','g-punizione':'gioca','g-memory':'gioca','g-lettere':'gioca','g-mercato':'gioca','g-riflessi':'gioca'};
+const PUBLIC=['login','registrazione','recupero'],NOTEAM=['aggiungi','lega','listone','altro','account','calendario','squadre','indisponibili','admin','admin-stats','gioca','g-giorno','g-vf','g-pron','g-piu','g-costa','g-intruso','g-squadra','g-rigori','g-numero','g-ordine','g-top5','g-anagramma','g-contro','g-finita','g-storia','g-schieri','g-punizione','g-memory','g-lettere','g-mercato','g-riflessi'];
 function applyTheme(){const th=(D.profile&&D.profile.theme)||'dark';const r=document.documentElement;if(th==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',th);}
 function gate(v){if(!VIEWS[v])v=D.profile&&!ui.loggedOut?'dashboard':'login';if(v==='guida')return v;
   if(UID&&!D.profile)return 'registrazione';
@@ -2294,7 +2447,8 @@ function render(){
   const pill=$('#teamPill');pill.hidden=!showTabs;if(t)pill.textContent=`${t.name||''}, ${t.league&&t.league.mode==='mantra'?'Mantra':'Classic'}`;
   document.querySelectorAll('.tab').forEach(a=>{const on=(TABOF[v]||'altro')===a.dataset.tab;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   let html;try{html=VIEWS[v]();}catch(err){try{console.error(err);}catch(_){}html=crashView(v,err);}
-  $('#app').innerHTML=html;setSync();
+  document.body.classList.toggle('has-upd',!!ui.update);
+  $('#app').innerHTML=(ui.update&&!PUBLIC.includes(v)&&v.indexOf('g-')!==0?updBar():'')+html;setSync();
   try{if(v==='g-giorno')renderGRes();if(v==='g-top5')renderTRes();if(v==='rosa')renderRList();if(v==='mercato')renderMRes();if(v==='listone')renderLRes();if(v==='simulazione')updateMod();}catch(err){}
   /* Con tutta la stagione in calendario le giornate sono tante: porta in vista quella selezionata. */
   if(v==='calendario'){const c=document.querySelector('.chips .chip[aria-pressed="true"]'),b=c&&c.parentNode;
@@ -2311,6 +2465,7 @@ function route(){
   const changed=v!==ui.view;
   /* Lasciando un gioco a tempo si ferma il suo orologio; lasciando un gioco a round la partita in corso si chiude. */
   if(changed&&ui.gm&&v.indexOf('g-')!==0){clearTimeout(ui.gm.tm);if(ui.gm.k!=='rig')ui.gm=null;}
+  if(changed&&ui.update)setTimeout(updSheet,0);
   ui.view=v;if(changed){ui.arm=null;if(v!=='lega'&&v!=='collega'&&v!=='importato')ui.wiz=v==='aggiungi'?null:ui.wiz;}
   if(!$('#sheetWrap').hidden)closeSheet();render();if(changed)window.scrollTo(0,0);
 }
@@ -2370,11 +2525,23 @@ function iosHint(){const ua=navigator.userAgent||'';const ios=/iPhone|iPad|iPod/
   if(!ios||isNativeApp()||navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))return '';
   return `<div class="note"><strong>Installa TACTIQ sul tuo iPhone.</strong> Apri questa pagina in Safari, tocca il pulsante Condividi e scegli «Aggiungi alla schermata Home». Poi apri TACTIQ dalla nuova icona e accedi da lì.</div>`;}
 /* L'avviso con il nuovo APK serve solo all'app Android: la web app si aggiorna da sola a ogni apertura. */
+let updAt=0;const UPD_EVERY=3*3600e3;
 async function checkUpdate(){if(!isNativeApp())return;const repo=(window.TACTIQ_CONFIG||{}).githubRepo,cur=window.TACTIQ_VERSION;if(!repo||!cur||cur==='sviluppo')return;
-  try{const r=await fetch('https://api.github.com/repos/'+repo+'/releases/latest');if(!r.ok)return;const j=await r.json();
+  if(Date.now()-updAt<UPD_EVERY)return; /* si ricontrolla quando l'app torna in primo piano, al massimo ogni tre ore */
+  updAt=Date.now();const soon=()=>{updAt=Date.now()-UPD_EVERY+10*60e3;}; /* se non riesce, riprova dopo dieci minuti */
+  try{const r=await fetch('https://api.github.com/repos/'+repo+'/releases/latest');if(!r.ok){soon();return;}const j=await r.json();
     const n=x=>parseInt(String(x||'').split('.').pop(),10)||0;
-    if(n(j.tag_name)>n(cur)){const a=(j.assets||[]).find(x=>/\.apk$/i.test(x.name));ui.update={tag:j.tag_name,url:a?a.browser_download_url:j.html_url};render();}}catch(e){}}
-function updBanner(){return ui.update?`<div class="note"><strong>È disponibile una nuova versione di TACTIQ (${esc(ui.update.tag)}).</strong> <a href="${esc(ui.update.url)}">Scaricala e installala</a>: i tuoi dati restano al loro posto.</div>`:'';}
+    if(n(j.tag_name)>n(cur)){const a=(j.assets||[]).find(x=>/\.apk$/i.test(x.name));ui.update={tag:j.tag_name,url:a?a.browser_download_url:j.html_url};render();updSheet();}}catch(e){soon();}}
+/* La nuova versione si deve notare: una barra verde in cima a ogni pagina, un pallino sulla voce «Altro»
+   e, una volta sola per versione, una scheda che spiega cosa fare. */
+const updNum=()=>String(ui.update&&ui.update.tag||'').replace(/^v/i,'');
+function updBar(){return ui.update?`<div class="updbar" role="status"><span>È uscita la versione ${esc(updNum())} di TACTIQ.</span><a href="${esc(ui.update.url)}">Aggiorna</a></div>`:'';}
+function updSheet(){const u=ui.update;if(!u||PUBLIC.includes(ui.view)||String(ui.view||'').indexOf('g-')===0||!$('#sheetWrap').hidden)return;
+  let seen='';try{seen=localStorage.getItem('tactiq-upd')||'';}catch(e){}if(seen===u.tag)return;try{localStorage.setItem('tactiq-upd',u.tag);}catch(e){}
+  openSheet(`<h2>È uscita una nuova versione</h2><p>La versione <strong>${esc(updNum())}</strong> di TACTIQ è pronta da installare. Tu hai la ${esc(window.TACTIQ_VERSION||'')}.</p>
+  <ol style="margin:8px 0;padding-left:20px"><li>Tocca <strong>Scarica l’aggiornamento</strong>.</li><li>Apri il file scaricato e scegli <strong>Installa</strong> o <strong>Aggiorna</strong>.</li></ol>
+  <p class="small muted">Rosa, leghe e formazioni restano al loro posto. Finché non aggiorni, in cima alle pagine resta l’avviso verde.</p>
+  <a class="btn block" href="${esc(u.url)}">Scarica l’aggiornamento</a><button class="btn alt block" data-act="close-sheet" style="margin-top:8px">Più tardi</button>`);}
 async function boot(){
   const cfg=window.TACTIQ_CONFIG||{};MODE='db';D.teams={list:[],active:null};
   if(window.supabase&&cfg.supabaseUrl&&cfg.supabaseKey&&!/INCOLLA/.test(cfg.supabaseUrl+cfg.supabaseKey)){
@@ -2384,7 +2551,7 @@ async function boot(){
     if(se)await afterAuth(se);
     else{const last=LS.get('tactiq-last');if(last&&last.uid&&!isOnline())useCache(last.uid);}}
   setSync();route();checkUpdate();
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshAll(false);});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){refreshAll(false);checkUpdate();}});
   window.addEventListener('online',()=>refreshAll(true));window.addEventListener('offline',setSync);
   setInterval(()=>{if(document.visibilityState!=='hidden')refreshAll(false);},5*60000);
   window.addEventListener('unhandledrejection',e=>{try{console.error(e.reason);}catch(_){}});
