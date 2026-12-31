@@ -55,7 +55,20 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          # Se la compilazione fallisce, l'errore finisce anche tra le note della costruzione:
+          # così si legge dalla pagina pubblica, senza dover entrare per vedere il registro.
+          if ! ./gradlew assembleRelease --no-daemon > ../compila.log 2>&1; then
+            tail -n 300 ../compila.log
+            {
+              grep -m 12 -E "(error:|Error:|ERROR:|OutOfMemory|Could not (resolve|find|GET|download)|Execution failed)" ../compila.log || true
+              echo "-----"
+              grep -m 1 -A 30 "What went wrong" ../compila.log || tail -n 30 ../compila.log
+            } | cut -c1-400 | head -n 60 > ../errore.txt
+            MSG=$(sed -e 's/%/%25/g' ../errore.txt | sed -e ':a' -e 'N' -e '$!ba' -e 's/\r//g' -e 's/\n/%0A/g')
+            echo "::error title=Compilazione fallita::$MSG"
+            exit 1
+          fi
+          tail -n 15 ../compila.log
 
       - name: Firma l'APK
         env:
