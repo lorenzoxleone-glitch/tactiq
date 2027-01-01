@@ -3,11 +3,11 @@
 // Uso: node difetti.js <cartella tactiq> <cartella per i file di prova> <calendario.json> [classic|mantra]
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ROOT = process.argv[2], OUT = process.argv[3], CALF = process.argv[4], MODE_ = process.argv[5] || 'classic';
-const html = fs.readFileSync(path.join(ROOT, 'www/index.html'), 'utf8');
+const { html } = require('./sorgente')(ROOT);
 let src = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
 const tail = 'boot();\n})();';
 if (!src.includes(tail)) throw new Error('coda dello script non trovata');
-src = src.replace(tail, 'globalThis.__T={D,ui,E,CAP,currentLineup,topXI,vChiGioca,vFormazione,vDashboard,vTattica,vAnalisi,vCalendario,vAdmin,vGuida,vRosa,vCalciatore,dataNotes,confCount,romeOffset,romeParts,openResult,LP,playedRounds,selectedRound,currentRound,rounds,roster,team,EXC,pl,renderRList,vModificatore,vAltro,vAggiungi,vStatistiche,demoRoster,buildLineup,moduleDef,modules,slotEligible,untilTxt,VIEWS,TABOF,MROLES,canField,liveSc,isLate,firstMatch,coreMatches,kick,fixTeams,deepClean,safeId,doImport,route,remPlan,remSync,remHours,resetMarc:()=>{MARC=null;},setMode:(m,o)=>{MODE=m;IS_OWNER=o;}};\n})();');
+src = src.replace(tail, 'globalThis.__T={newsHtml,NEWS,gate,applyTheme,checkUpdate,roundVotes,lineupReal,lineupText,adminTodo,whyGood,surname,ex,vLega,vCollega,crashView,repText,repProbe,getMode:()=>[MODE,IS_OWNER],setMode:(m,o)=>{MODE=m;IS_OWNER=o;},setSB:v=>{SB=v;},setUID:v=>{UID=v;},D,ui,E,CAP,currentLineup,topXI,vChiGioca,vFormazione,vDashboard,vTattica,vAnalisi,vCalendario,vAdmin,vGuida,vRosa,vCalciatore,dataNotes,confCount,romeOffset,romeParts,openResult,LP,playedRounds,selectedRound,currentRound,rounds,roster,team,EXC,pl,renderRList,vModificatore,vAltro,vAggiungi,vStatistiche,demoRoster,buildLineup,moduleDef,modules,slotEligible,untilTxt,VIEWS,TABOF,MROLES,canField,liveSc,isLate,firstMatch,coreMatches,kick,fixTeams,deepClean,safeId,doImport,route,remPlan,remSync,remHours,resetMarc:()=>{MARC=null;},setMode:(m,o)=>{MODE=m;IS_OWNER=o;}};\n})();');
 
 const elem = () => new Proxy(function () {}, { get: (t, k) => k === 'classList' ? { toggle() {}, add() {}, remove() {} } : k === Symbol.toPrimitive ? () => '' : elem(), set: () => true, apply: () => elem() });
 const store = {}, listeners = {}, els = {};
@@ -154,7 +154,7 @@ if (lau && jo) {
   ctx.location.hash = ''; T.setMode('loading', false); T.ui.view = 'dashboard'; }
 
 // ---------- 11. Squadra d’esempio ----------
-{ const teams0 = JSON.stringify(T.D.teams); T.ui.view = 'aggiungi'; let h = T.vAggiungi(); ok(/data-act="demo-team"/.test(h), 'tra i modi di cominciare c’è «Prova con una squadra d’esempio»');
+{ const teams0 = JSON.stringify(T.D.teams); T.ui.view = 'aggiungi'; let h = T.vAggiungi(); ok(/data-act="demo-team"/.test(h), 'tra i modi di cominciare c’è la squadra d’esempio');
   const pick = T.demoRoster(500), per = r => pick.filter(p => p.r === r).length, costo = pick.reduce((a, p) => a + (p.qa || 0), 0), top = players.filter(p => p.r === 'A').sort((a, b) => b.qa - a.qa)[0];
   ok(pick.length === 25 && per('P') === 3 && per('D') === 8 && per('C') === 8 && per('A') === 6 && new Set(pick.map(p => p.id)).size === 25 && costo <= 450 && !pick.includes(top), 'la rosa d’esempio: 3 portieri, 8 difensori, 8 centrocampisti, 6 attaccanti, ' + costo + ' crediti, senza il più caro del listone');
   await click('demo-team'); const d = T.D.teams.list[T.D.teams.list.length - 1];
@@ -207,9 +207,10 @@ if (lau && jo) {
   T.ui.view = 'dashboard'; ok(!/data-act="rem-no"/.test(T.vDashboard()), 'dopo la scelta la Dashboard non lo chiede più');
   chiamate = []; await T.remSync(); ok(chiamate.length === 0, 'se non è cambiato nulla il telefono non viene disturbato di nuovo');
   t.lineups = [{ g: 17, ids: [], bench: [] }]; inAttesa = [{ id: 4117 }, { id: 4118 }, { id: 7 }]; chiamate = []; await T.remSync();
-  ok(nomi() === 'getPending,cancel,checkPermissions,createChannel,schedule' && JSON.stringify(ultimo('cancel').notifications) === '[{"id":4117},{"id":4118}]' && ultimo('schedule').notifications[0].body.indexOf('Formazione confermata') === 0, 'confermata la formazione, i vecchi avvisi di TACTIQ vengono tolti (e solo quelli) e il nuovo dice «Formazione confermata»');
+  ok(nomi() === 'getPending,cancel,checkPermissions,createChannel,schedule' && JSON.stringify(ultimo('cancel').notifications) === '[{"id":4117},{"id":4118}]' && ultimo('schedule').notifications.every(n => n.id !== 4117 && n.body.indexOf('Formazione ancora da confermare.') === 0) && ultimo('schedule').notifications[0].id === 4118 && !T.remPlan().some(n => n.extra.g === 17), 'confermata la formazione della 17ª, i vecchi avvisi di TACTIQ vengono tolti (e solo quelli) e per quella giornata non ne arriva più nessuno: si riparte dalla 18ª');
+  t.lineups = []; await T.remSync(); ok(ultimo('schedule').notifications[0].id === 4117, 'tolta la formazione salvata, l’avviso della 17ª torna');
   setNow(T.kick(f) - 3 * 3600e3); chiamate = []; inAttesa = []; await T.remSync(); ok(ultimo('schedule').notifications[0].id === 4118, 'passata l’ora dell’avviso della 17ª, si riparte dalla giornata dopo');
-  setNow(g17); await click('rem', { v: '24' }); ok(store['tactiq-rem'] === '24' && ultimo('schedule').notifications[0].schedule.at === new Date(T.kick(f) - 24 * 3600e3).toISOString() && /^Giornata 17 domani alle /.test(ultimo('schedule').notifications[0].title), 'con «Il giorno prima» l’avviso scatta 24 ore prima');
+  setNow(g17); t.lineups = []; await click('rem', { v: '24' }); ok(store['tactiq-rem'] === '24' && ultimo('schedule').notifications[0].schedule.at === new Date(T.kick(f) - 24 * 3600e3).toISOString() && /^Giornata 17 domani alle /.test(ultimo('schedule').notifications[0].title), 'con «Il giorno prima» l’avviso scatta 24 ore prima');
   chiamate = []; inAttesa = [{ id: 4117 }]; await click('rem', { v: '0' }); ok(store['tactiq-rem'] === '0' && nomi() === 'getPending,cancel' && T.remPlan().length === 0, 'spegnendoli, gli avvisi in attesa vengono tolti e non se ne programmano altri');
   permesso = 'denied'; chiamate = []; inAttesa = []; await click('rem', { v: '2' }); T.ui.view = 'altro';
   ok(store['tactiq-rem'] === '0' && !chiamate.some(c => c[1] === 'schedule') && T.ui.remDenied === true && /Impostazioni → App → TACTIQ → Notifiche/.test(T.vAltro()), 'se Android nega il permesso non si programma nulla e Altro spiega dove attivarlo');
@@ -217,6 +218,145 @@ if (lau && jo) {
   await click('rem', { v: '1' }); ok(store['tactiq-rem'] === '0', 'un valore che non è tra le scelte vale come «spento»');
   permesso = 'granted'; finto.nativePromise = async () => { throw new Error('ponte assente'); }; let rotto = false; try { await T.remSync(true); T.ui.view = 'dashboard'; T.vDashboard(); } catch (e) { rotto = true; } ok(!rotto, 'se il componente non risponde l’app continua a funzionare');
   delete ctx.Capacitor; delete store['tactiq-rem']; delete store['tactiq-rem-sig']; delete store['tactiq-rem-ask']; T.ui.remDenied = false; t.lineups = lu0; setNow(g17); }
+
+// ---------- 15. Primo avvio: dall’iscrizione alla rosa in tre passi ----------
+const giro = () => new Promise(r => setTimeout(r, 0));
+{ const m0 = T.getMode(), salva = T.D.teams; T.D.teams = { list: [], active: null }; T.ui.view = 'aggiungi'; let h = T.vAggiungi(), x = strip(h);
+  ok(/Passo 2 di 3: Squadra/.test(x) && /Aggiungo la mia squadra/.test(x) && !/Devo ancora fare l’asta/.test(x) && !/data-m="nuova"/.test(h) && /Voglio solo dare un’occhiata/.test(x) && (h.match(/data-act="(wiz|demo-team)"/g) || []).length === 2 && !/undefined|NaN/.test(h), 'dopo l’account si sceglie da dove partire, con due sole risposte: la propria squadra o una d’esempio');
+  T.ui.editLeague = false; T.ui.wiz = { method: 'collega' }; T.ui.view = 'lega'; h = T.vLega(); const fuori = h.slice(0, h.indexOf('<details')), dentro = h.slice(h.indexOf('<details'), h.indexOf('</details>'));
+  ok(/<details class="more">/.test(h) && ['tName', 'lBudget'].every(id => fuori.includes('id="' + id + '"')) && /name="lMode"/.test(fuori) && ['lName', 'lPlat', 'lPart', 'lSize', 'lPor', 'rmin0', 'rbon2'].every(id => dentro.includes('id="' + id + '"')) && /name="lMod"/.test(dentro) && /Passo 2 di 3/.test(h) && !/undefined|NaN/.test(h), 'la lega chiede subito solo nome, modalità e crediti: le altre regole stanno in un riquadro, già con i valori più comuni');
+  T.D.teams = salva; T.ui.editLeague = true; h = T.vLega(); ok(!/<details/.test(h) && /id="lName"/.test(h) && /Salva impostazioni/.test(h) && !/Passo \d/.test(h), 'modificando una lega esistente tutte le regole sono in vista'); T.ui.editLeague = false; T.ui.wiz = null;
+  const ros0 = tm().roster; tm().roster = []; T.setMode('db', false); T.ui.view = 'collega'; h = T.vCollega(); x = strip(h);
+  const p1 = h.indexOf('Incolla l’elenco'), p2 = h.indexOf('Carica un file'), p3 = h.indexOf('Uno alla volta');
+  ok(/Passo 3 di 3: Rosa/.test(x) && p1 > 0 && p1 < p2 && p2 < p3 && !/Listone Serie A/.test(h) && !/Non disponibile/.test(h) && /Salta per ora/.test(h) && !/undefined|NaN/.test(h), 'ultimo passo, la rosa: prima «Incolla l’elenco», poi file e ricerca; chi non è amministratore non vede il pannello del listone');
+  T.setMode('db', true); h = T.vCollega(); ok(/Listone Serie A/.test(h) && /data-file="listone"/.test(h), 'l’amministratore continua a vedere il caricamento del listone');
+  tm().roster = ros0; h = T.vCollega(); ok(!/Passo \d/.test(h) && /Ho finito/.test(h), 'con la rosa già caricata la stessa pagina non parla più di passi');
+  ok(/Scegli da dove parti/.test(T.vGuida()) && !/Collega una squadra esistente/.test(T.vGuida()) && !/Devo ancora fare l’asta/.test(T.vGuida()), 'la guida racconta i primi passi con le parole nuove');
+  T.setMode(m0[0], m0[1]); T.ui.view = 'dashboard'; }
+
+// ---------- 16. Segnala un problema ----------
+{ const m0 = T.getMode(); let foglio = ''; els['#sheetBody'] = { set innerHTML(v) { foglio = v; }, get innerHTML() { return foglio; }, querySelector: () => null }; els['#sheetWrap'] = { hidden: true };
+  ctx.TACTIQ_VERSION = '1.0.10'; T.ui.view = 'formazione'; T.ui.lastErr = ''; T.ui.repOff = false;
+  ok(/data-act="report"/.test(T.vAltro()) && /Segnala un problema/.test(T.vAltro()), 'in Altro c’è «Segnala un problema»');
+  await click('report'); ok(/Versione 1\.0\.10/.test(foglio) && /schermata «formazione»/.test(foglio) && /id="repBody"/.test(foglio) && !/rep-send/.test(foglio) && /rep-share/.test(foglio), 'la scheda mostra già versione dell’app, dispositivo e schermata; senza server la si può solo condividere');
+  const tx = T.repText('  La formazione resta vuota  ');
+  ok(tx.split('\n')[0] === 'Segnalazione TACTIQ' && /\nVersione: 1\.0\.10\n/.test(tx) && /\nDispositivo: Browser, schermo /.test(tx) && /\nSchermata: formazione\n/.test(tx) && /\n\nLa formazione resta vuota$/.test(tx), 'il testo della segnalazione comincia con versione, dispositivo e schermata');
+  let mandato = null; ctx.navigator.share = async o => { mandato = o.text; }; els['#repBody'] = { value: 'abc' }; els['#repErr'] = { textContent: '' };
+  await click('rep-share'); ok(mandato === null && /due righe/.test(els['#repErr'].textContent), 'un testo di tre lettere non parte');
+  els['#repBody'].value = 'La formazione resta vuota'; await click('rep-share'); ok(!!mandato && /Versione: 1\.0\.10/.test(mandato) && /La formazione resta vuota/.test(mandato), 'condividendola, il messaggio contiene la versione dell’app');
+  const ch = []; let risposta = { data: 'ok', error: null }; T.setSB({ rpc: async (n, p) => { ch.push([n, p]); return risposta; } }); T.setMode('db', false); T.setUID('u1');
+  await click('report'); ok(/rep-send/.test(foglio) && /nome allenatore e l’email/.test(foglio), 'con il server attivo c’è «Invia all’amministratore», e si dice quali dati arrivano');
+  els['#repErr'].textContent = ''; await click('rep-send'); const inv = (ch[0] || [])[1] || {};
+  ok(ch.length === 1 && ch[0][0] === 'tactiq_report_put' && inv.p_version === '1.0.10' && /^Browser/.test(inv.p_device) && inv.p_view === 'formazione' && inv.p_body === 'La formazione resta vuota' && inv.p_nick === 'Prova', 'l’invio porta testo, versione, dispositivo, schermata e nome allenatore');
+  risposta = { data: 'troppe', error: null }; await click('rep-send'); ok(/cinque segnalazioni/.test(els['#repErr'].textContent), 'oltre cinque al giorno il server le rifiuta e l’app lo spiega');
+  risposta = { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } }; await click('rep-send'); ok(T.ui.repOff === true && /non è ancora attivo/.test(els['#repErr'].textContent), 'se il server non le raccoglie ancora, l’app lo dice e propone il messaggio');
+  await click('report'); ok(!/rep-send/.test(foglio) && /rep-share/.test(foglio), 'e da lì in poi mostra solo la condivisione'); T.ui.repOff = false;
+  ch.length = 0; T.repProbe(); await giro(); await giro(); ok(ch.length === 1 && ch[0][0] === 'tactiq_report_put' && ch[0][1].p_body === '' && T.ui.repOff === true, 'all’accesso l’app chiede al server, con un testo vuoto che non viene salvato, se raccoglie le segnalazioni: se no, l’invio diretto non compare');
+  risposta = { data: 'testo_non_valido', error: null }; T.repProbe(); await giro(); await giro(); ok(T.ui.repOff === false, 'se il server le raccoglie, l’invio diretto resta');
+  const rotta = T.crashView('rosa', new Error('boom')); ok(/data-act="report"/.test(rotta) && T.ui.lastErr === 'rosa: boom' && /Ultimo errore: rosa: boom/.test(T.repText('x')), 'una schermata che non si apre offre «Segnala il problema» e mette l’errore nella segnalazione'); T.ui.lastErr = '';
+  // Area amministratore
+  T.setMode('db', true); T.ui.view = 'admin'; T.ui.reports = undefined; ch.length = 0;
+  risposta = { data: [{ id: 7, at: '2027-01-01T10:00:00Z', nick: 'Gigi', email: 'gigi@example.test', version: '1.0.10', device: 'App Android', view: 'rosa', body: '<b>non va</b>' }], error: null };
+  let h = T.vAdmin(); await giro(); await giro(); h = T.vAdmin();
+  ok(/Segnalazioni degli utenti/.test(h) && ch.some(c => c[0] === 'tactiq_report_list') && /Gigi/.test(h) && /gigi@example\.test/.test(h) && /Versione 1\.0\.10/.test(h) && /&lt;b&gt;non va&lt;\/b&gt;/.test(h) && !/<b>non va/.test(h) && /data-act="rep-del" data-id="7"/.test(h), 'l’amministratore legge le segnalazioni con nome, email, versione e telefono; il testo non può contenere codice');
+  risposta = { data: 'ok', error: null }; ch.length = 0; await click('rep-del', { id: '7' }); ok(ch.length === 0, 'per cancellarne una servono due tocchi');
+  await click('rep-del', { id: '7' }); h = T.vAdmin(); ok(ch.length === 1 && ch[0][0] === 'tactiq_report_del' && ch[0][1].p_id === 7 && /Nessuna segnalazione da leggere/.test(h), 'al secondo tocco sparisce dall’elenco');
+  T.ui.reports = undefined; risposta = { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } }; T.vAdmin(); await giro(); await giro(); ok(/08-sicurezza-recupero-segnalazioni\.sql/.test(T.vAdmin()), 'finché il file SQL non è eseguito, l’Area amministratore dice quale file manca');
+  // ---------- 17. Password corta e codice di recupero: avvisi in Dashboard ----------
+  T.setMode('db', false); T.ui.view = 'dashboard'; T.ui.rc = undefined; T.ui.weakPw = true; h = T.vDashboard();
+  ok(/meno di 8 caratteri/.test(strip(h)) && /nessuno ti blocca/.test(h) && /href="#account"/.test(h) && /data-act="weak-later"/.test(h), 'chi entra con una password corta viene solo invitato a cambiarla');
+  await click('weak-later'); ok(T.ui.weakPw === false && !/meno di 8 caratteri/.test(T.vDashboard()), '«Più tardi» toglie l’invito');
+  delete store['tactiq-rc-ask']; T.ui.rc = { at: null }; h = T.vDashboard(); ok(/codice di recupero/.test(h) && /data-act="rc-later"/.test(h), 'chi non ha un codice di recupero viene invitato a crearlo');
+  await click('rc-later'); ok(store['tactiq-rc-ask'] === '1' && !/rc-later/.test(T.vDashboard()), '«Più tardi» non lo ripropone su questo telefono');
+  delete store['tactiq-rc-ask']; T.ui.rc = { at: '2027-01-01T00:00:00Z' }; const a1 = /rc-later/.test(T.vDashboard()); T.ui.rc = { off: true }; const a2 = /rc-later/.test(T.vDashboard()); T.ui.rc = undefined; T.setSB(null); const a3 = /rc-later/.test(T.vDashboard());
+  ok(!a1 && !a2 && !a3, 'nessun invito se il codice c’è già, se il server non lo offre o se non si sa ancora');
+  T.setSB(null); T.setUID(null); T.setMode(m0[0], m0[1]); delete els['#sheetBody']; delete els['#sheetWrap']; delete els['#repBody']; delete els['#repErr']; delete ctx.navigator.share; ctx.TACTIQ_VERSION = undefined; T.ui.view = 'dashboard'; }
+
+// ---------- 18. Promemoria per l’amministratore: statistiche e bollettino ----------
+{ const m0 = T.getMode(), src0 = T.D.listone.src, st0 = T.D.stato, G16 = T.rounds().find(g => g.n === 16), G17 = T.rounds().find(g => g.n === 17);
+  const fine16 = Math.max(...G16.matches.map(T.kick).filter(x => !isNaN(x))) + 2.25 * 3600e3, via17 = Math.min(...G17.matches.map(T.kick).filter(x => !isNaN(x)));
+  const giorno = ms => new Date(ms).toLocaleDateString('it-IT'), voci = () => T.adminTodo().map(x => x.k).join(',');
+  T.setMode('db', true); T.ui.view = 'dashboard'; T.D.stato = { items: {}, updated: giorno(fine16 + 20 * 3600e3) };
+  T.D.listone.src = { s: { file: 's.xlsx', at: fine16 - 5 * 864e5 } };
+  setNow(fine16 + 2 * 3600e3); ok(voci() === '', 'subito dopo l’ultima partita non si chiede ancora niente: i file con i voti non esistono');
+  setNow(fine16 + 13 * 3600e3); let h = T.vDashboard();
+  ok(voci() === 'stat' && /Mancano le statistiche della giornata 16/.test(h) && /href="#listone">Carica il file/.test(h) && /prima che la giornata finisse/.test(h) && !/undefined|NaN/.test(h), 'dodici ore dopo la fine della 16ª, se le statistiche sono vecchie, la Dashboard dell’amministratore lo dice');
+  ok(/Mancano le statistiche della giornata 16/.test(T.vAdmin()), 'e lo dice anche l’Area amministratore');
+  T.D.listone.src = {}; ok(/Non sono mai state caricate/.test(T.adminTodo()[0].d), 'se non sono mai state caricate lo dice');
+  T.D.listone.src = { s: { file: 's.xlsx', at: fine16 + 3600e3 } }; ok(voci() === '' && !/Mancano le statistiche/.test(T.vDashboard()), 'caricate dopo la fine della giornata: l’avviso sparisce');
+  T.D.listone.src = { s: { file: 's.xlsx', at: fine16 - 5 * 864e5 } }; T.setMode('db', false); ok(voci() === '' && !/Mancano le statistiche/.test(T.vDashboard()), 'gli utenti normali non vedono nessun promemoria');
+  T.setMode('db', true); T.D.listone.src = { s: { file: 's.xlsx', at: fine16 + 3600e3 } };
+  T.D.stato = { items: {}, updated: giorno(via17 - 6 * 864e5) }; setNow(via17 - 60 * 3600e3); ok(voci() === '', 'a più di due giorni dalla giornata il bollettino non viene ancora chiesto');
+  setNow(via17 - 30 * 3600e3); h = T.vDashboard(); ok(voci() === 'inj' && /da controllare prima della giornata 17/.test(h) && /href="#indisponibili">Apri il bollettino/.test(h) && /È fermo al/.test(h), 'a meno di due giorni, con il bollettino fermo da più di tre, la Dashboard lo ricorda');
+  T.D.stato = { items: {}, updated: giorno(via17 - 50 * 3600e3) }; ok(voci() === '', 'bollettino aggiornato da poco: nessun promemoria');
+  T.D.stato = { items: {} }; ok(voci() === 'inj' && /Non è mai stato compilato/.test(T.adminTodo()[0].d), 'bollettino mai compilato: lo dice');
+  T.D.listone.src = src0; T.D.stato = st0; T.setMode(m0[0], m0[1]); setNow(g17); T.EXC.clear(); }
+
+// ---------- 19. Statistiche in ritardo: gol, assist e presenze dai dati ufficiali ----------
+{ setNow(g17); const m0 = T.D.marcatori, p = T.LP().filter(x => !x.gone && x.r === 'A' && x.st && x.st.pv >= 8 && (x.st.gf || 0) >= 2 && T.ex(x).match && T.ex(x).play > 0).sort((a, b) => b.st.gf - a.st.gf)[0];
+  const nome = T.surname(p.n), imposta = (g, a, pm) => { T.D.marcatori = { list: [{ n: 'Nome ' + nome, t: p.t, g, a, r: 0, pm }], storia: [] }; T.resetMarc(); T.EXC.clear(); };
+  T.D.marcatori = null; T.resetMarc(); T.EXC.clear(); const e0 = T.ex(p);
+  imposta(p.st.gf || 0, p.st.ass || 0, p.st.pv); let e = T.ex(p);
+  ok(T.liveSc(p) && !e.live && e.goal === e0.goal && e.assist === e0.assist, 'dati ufficiali uguali al file delle statistiche: i calcoli non cambiano (' + p.n + ')');
+  imposta((p.st.gf || 0) + 3, (p.st.ass || 0) + 1, p.st.pv + 1); e = T.ex(p);
+  ok(e.live && e.live.g === 3 && e.live.a === 1 && e.goal > e0.goal && e.assist > e0.assist && e.vote === e0.vote && e.play === e0.play, 'file rimasto indietro: la probabilità di gol e di assist tiene conto dei 3 gol e dell’assist più recenti; voto e titolarità non cambiano');
+  ok(/3 gol e 1 assist più recenti del file/.test(JSON.stringify(T.whyGood(p))), 'e la spiegazione lo dice');
+  imposta(Math.max(0, (p.st.gf || 0) - 1), (p.st.ass || 0) + 2, p.st.pv); e = T.ex(p);
+  ok(!e.live && e.goal === e0.goal && e.assist === e0.assist, 'dati ufficiali più bassi del file (nome abbinato male o fonte in ritardo): si tiene il file');
+  T.D.marcatori = m0; T.resetMarc(); T.EXC.clear(); }
+
+// ---------- 20. «Com’è andata» dai voti caricati, e formazione da condividere ----------
+{ setNow(g17); T.EXC.clear(); const t = tm(), lu0 = t.lineups, f0 = T.D.forma, L = T.currentLineup(), ids = L.assign.map(p => p.id), panca = L.bench.slice(0, 10).map(p => p.id);
+  const prima = {}, dopo = {}; T.LP().forEach(p => { prima[p.id] = [10, 6]; dopo[p.id] = [10, 6]; });
+  ids.forEach((id, i) => { dopo[id] = [11, (60 + 6.5 + (i === 1 ? 3 : 0)) / 11]; });          // tutti 6,5; il secondo 9,5
+  const fuori = ids[3], ruolo = T.LP().find(p => p.id === fuori).r, sost = panca.find(id => T.LP().find(p => p.id === id).r === ruolo);
+  dopo[fuori] = [10, 6]; if (sost) dopo[sost] = [11, (60 + 7) / 11];                              // il quarto senza voto: entra il primo dello stesso ruolo con 7
+  T.D.forma = { snaps: [{ G: 15, at: 1, s: prima }, { G: 16, at: 2, s: dopo }] };
+  t.lineups = [{ g: 16, module: L.key, ids, bench: panca, predicted: 70, actual: null, at: 1 }];
+  const V = T.roundVotes(16), X = T.lineupReal(t.lineups[0]), atteso = 6.5 * 9 + 9.5 + (sost ? 7 : 0);
+  ok(V && V[ids[0]] === 6.5 && V[ids[1]] === 9.5 && V[fuori] == null && Object.keys(V).length === (sost ? 11 : 10), 'dalle due fotografie delle statistiche si ricava il voto di giornata di ognuno: 6,5, 9,5 con il bonus, nessun voto per chi non ha giocato');
+  ok(X && X.tot === atteso && X.subs === (sost ? 1 : 0) && X.rows.length === 11 && (!sost || (X.rows[3].by && X.rows[3].by.id === sost && X.rows[3].v === 7)), 'il punteggio della formazione somma i titolari e fa entrare dalla panchina il primo dello stesso ruolo con voto: ' + (X && X.tot));
+  T.ui.view = 'dashboard'; let h = T.vDashboard();
+  ok(/Com’è andata la giornata 16\?/.test(h) && /Dai voti caricati risulta/.test(h) && new RegExp('data-act="actual-auto" data-g="16">Usa ' + String(atteso).replace('.', ',')).test(h) && /Voto per voto/.test(h) && (!sost || /entra /.test(h)) && /id="realPts"/.test(h) && !/undefined|NaN/.test(h), 'la Dashboard propone il punteggio calcolato, mostra voto per voto e lascia comunque scriverlo a mano');
+  await click('actual-auto', { g: '16' }); h = T.vDashboard();
+  ok(t.lineups[0].actual === atteso && /Com’è andata la giornata 16</.test(h) && /Stima/.test(h) && /Voto per voto/.test(h), '«Usa questo» lo salva come punteggio reale della giornata');
+  T.D.forma = { snaps: [{ G: 14, at: 1, s: prima }, { G: 16, at: 2, s: dopo }] }; t.lineups[0].actual = null; h = T.vDashboard();
+  ok(T.lineupReal(t.lineups[0]) === null && !/Dai voti caricati/.test(h) && /Scrivi il punteggio reale/.test(h), 'se manca la fotografia della giornata prima non si inventa niente: resta la domanda a mano');
+  T.D.forma = f0; t.lineups = lu0;
+  // formazione da condividere
+  const tx = T.lineupText(), righe = tx.split('\n'); let mandato = null; ctx.navigator.share = async o => { mandato = o.text; };
+  ok(righe[0] === t.name + ' · Giornata 17' && righe[1] === 'Modulo ' + L.key && /^P: /.test(righe[2]) && /\nPanchina: /.test(tx) && /\nPunti attesi: \d+(,\d)?\n/.test(tx) && righe[righe.length - 1] === 'Fatta con TACTIQ' && L.assign.every(p => tx.includes(T.surname(p.n))) && !/undefined|NaN/.test(tx), 'il testo della formazione ha squadra, giornata, modulo, i titolari per ruolo, panchina e punti attesi');
+  T.ui.view = 'formazione'; ok(/data-act="share-lineup"/.test(T.vFormazione()), 'nella pagina della formazione c’è «Condividi la formazione»');
+  await click('share-lineup'); ok(mandato === tx, 'che apre la condivisione del telefono con quel testo'); delete ctx.navigator.share; T.ui.view = 'dashboard'; }
+
+// ---------- 21. Privacy e dati, recupero via email nascosto, tema, versione per gli store ----------
+{ const cfg0 = ctx.TACTIQ_CONFIG, th0 = T.D.profile.theme; let p = T.VIEWS.privacy();
+  ok(['Che cosa viene salvato', 'Che cosa non viene raccolto', 'Dove stanno i dati', 'Chi può vederli', 'Vedere, portare via, cancellare', 'Supabase', 'Elimina account e dati', 'gruppo di amici', 'segnalazione', 'senza più la tua email'].every(x => p.includes(x)) && /href="#account"/.test(p) && !/undefined|NaN/.test(p), 'la pagina «Privacy e dati» dice che cosa si salva, dove, chi lo vede e come cancellarlo');
+  ok(!/@/.test(p) && /scrivi a lui/.test(p), 'senza un contatto in config.js rimanda all’amministratore');
+  ctx.TACTIQ_CONFIG = Object.assign({}, cfg0, { contact: 'admin@example.test <b>' }); p = T.VIEWS.privacy(); ok(/admin@example\.test &lt;b&gt;/.test(p), 'con il contatto in config.js lo mostra (ripulito)');
+  T.setSB({}); const acc = T.VIEWS.login(); T.setSB(null);
+  ok(T.gate('privacy') === 'privacy' && /href="#privacy"/.test(T.vAltro()) && /href="#privacy"/.test(acc), 'si apre da Altro e dalla schermata di accesso, anche senza account');
+  ctx.TACTIQ_CONFIG = cfg0; let r = T.VIEWS.recupero(); ok(!/via email/.test(r) && !/rec-send/.test(r) && /password provvisoria/.test(r), 'in «Password dimenticata» il recupero via email non si vede più');
+  ctx.TACTIQ_CONFIG = Object.assign({}, cfg0, { emailRecovery: true }); r = T.VIEWS.recupero(); ok(/via email/.test(r) && /rec-send/.test(r), 'torna solo con emailRecovery in config.js'); ctx.TACTIQ_CONFIG = cfg0;
+  ok(!/Automatico/.test((T.vAltro().match(/<legend class="f">Tema<\/legend>[\s\S]*?<\/fieldset>/) || [''])[0]) && /Notte/.test(T.vAltro()) && /Chiaro/.test(T.vAltro()), 'il tema si sceglie tra Notte e Chiaro');
+  T.D.profile.theme = 'auto'; ctx.matchMedia = () => ({ matches: true }); T.applyTheme(); const a1 = T.D.profile.theme; T.D.profile.theme = 'auto'; ctx.matchMedia = () => ({ matches: false }); T.applyTheme();
+  ok(a1 === 'light' && T.D.profile.theme === 'dark', 'chi aveva «Automatico» tiene il tema che il suo telefono stava mostrando'); T.D.profile.theme = th0; T.applyTheme();
+  let chiesto = 0; const f0 = ctx.fetch; ctx.fetch = async () => { chiesto++; return { ok: false, json: async () => ({}) }; }; ctx.Capacitor = { isNativePlatform: () => true, nativePromise: async () => ({}) }; ctx.TACTIQ_VERSION = '1.0.1';
+  ctx.TACTIQ_CONFIG = Object.assign({}, cfg0, { githubRepo: 'x/y', store: true }); await T.checkUpdate(); const conStore = chiesto;
+  ctx.TACTIQ_CONFIG = Object.assign({}, cfg0, { githubRepo: 'x/y' }); await T.checkUpdate(); ok(conStore === 0 && chiesto >= 1, 'nella versione per gli store l’app non cerca aggiornamenti su GitHub; in quella di oggi sì');
+  delete ctx.Capacitor; ctx.fetch = f0; ctx.TACTIQ_CONFIG = cfg0; ctx.TACTIQ_VERSION = undefined; }
+
+// ---------- 22. Novità dopo un aggiornamento ----------
+{ const wait = ms => new Promise(r => setTimeout(r, ms)), P = T.D.profile, n0 = P.news, m0 = T.getMode(); let chiamate = 0, elenco = [{ id: 'g1', name: 'Amici', code: 'ABC234', n: 2 }], manca = false;
+  const SB = { rpc: nome => { chiamate++; return Promise.resolve(manca ? { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } } : { data: nome === 'tactiq_group_list' ? elenco : 'ok', error: null }); } };
+  const pulisci = () => { T.ui.grp = undefined; T.ui.bOff = false; T.ui.board = null; };
+  delete P.news; T.setMode('local', false); pulisci(); let d = T.vDashboard();
+  ok(/Novità di questa versione/.test(d) && /Condividi la formazione/.test(d) && !/Classifica tra amici/.test(d) && /data-act="news-ok" data-go="gioca"/.test(d) && !/undefined|NaN/.test(T.newsHtml()), 'dopo l’aggiornamento la Dashboard mostra le novità; senza server non parla dei gruppi');
+  T.setMode('db', false); T.setSB(SB); pulisci(); d = T.newsHtml(); ok(d === '' && chiamate === 1, 'con il server aspetta di sapere se i gruppi ci sono, con una sola richiesta'); await wait(20);
+  d = T.vDashboard(); ok(/Classifica tra amici/.test(d) && /data-go="g-vf"/.test(d) && /Apri la Sfida del giorno/.test(d) && chiamate === 1, 'se i gruppi sono attivi li annuncia e porta alla Sfida del giorno');
+  pulisci(); manca = true; T.newsHtml(); await wait(20); d = T.newsHtml(); ok(/Novità/.test(d) && !/Classifica tra amici/.test(d) && /data-go="gioca"/.test(d), 'se sul server i gruppi non ci sono, non li promette'); manca = false;
+  await click('news-ok', {}); ok(P.news === T.NEWS.id && T.newsHtml() === '' && !/Novità di questa versione/.test(T.vDashboard()), '«Ho capito» la chiude per sempre: resta scritto nel profilo, quindi vale su tutti i dispositivi');
+  T.setSB(null); T.setMode(m0[0], m0[1]); pulisci(); if (n0 === undefined) delete P.news; else P.news = n0; }
 
 console.log(fail ? `\n${fail} CONTROLLI FALLITI` : '\nTutti i controlli superati');
 process.exit(fail ? 1 : 0);

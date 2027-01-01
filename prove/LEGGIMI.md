@@ -18,19 +18,21 @@ Per vedere tutto quello che stampa ogni prova: `node prove/tutte.js --tutto`.
 
 | File | Cosa prova |
 | --- | --- |
-| `giochi.js` | La sezione «Gioca»: i 20 giochi (tra cui Incroci e Serpentina), calciatore e sfida del giorno con la classifica, rigori, record, avviso di nuova versione |
+| `giochi.js` | La sezione «Gioca»: i 20 giochi (tra cui Incroci e Serpentina), calciatore e sfida del giorno con la classifica tra amici (gruppi, codici, inviti), rigori, record, avviso di nuova versione; suoni e vibrazione (con un telefono simulato); risultato di Incroci da condividere senza nomi |
 | `novita.js` | «Chi gioca», avvisi sui dati vecchi, modifica di data, ora e risultato delle partite |
 | `indisponibili.js` | Caricamento degli indisponibili da Excel, CSV ed elenco incollato |
 | `dati.js` | Salvataggi con un Supabase finto e più dispositivi sullo stesso account |
 | `date-funzione.js` | La funzione oraria `tactiq-aggiorna`: date cambiate a mano, e risultato identico a prima quando non ce ne sono |
 | `date-app.js` | Le date cambiate a mano, app e funzione oraria insieme |
-| `stagione-password.js` | Stagione ricavata dalla data o fissata in `config.js`, ripiego sul calendario precedente, password di almeno 8 caratteri |
-| `difetti.js` | Calciatori usciti dal listone, statistiche della stagione scorsa, marcatori con lo stesso cognome, anticipi e recuperi, dati sporchi da backup o server, importazione del backup; Dashboard con i tre riquadri, Modificatore in una pagina, squadra d’esempio, «?» che aprono la guida, formazione Mantra senza buchi evitabili; promemoria prima della giornata (con un telefono simulato) |
+| `stagione-password.js` | Stagione ricavata dalla data o fissata in `config.js`, ripiego sul calendario precedente, password di almeno 8 caratteri senza bloccare chi ne ha una più corta, codice di recupero |
+| `difetti.js` | Calciatori usciti dal listone, statistiche della stagione scorsa, marcatori con lo stesso cognome, anticipi e recuperi, dati sporchi da backup o server, importazione del backup; Dashboard con i tre riquadri, Modificatore in una pagina, squadra d’esempio, «?» che aprono la guida, formazione Mantra senza buchi evitabili; promemoria prima della giornata (con un telefono simulato); primo avvio in tre passi; «Segnala un problema»; promemoria per l'amministratore (statistiche e bollettino); gol e assist ufficiali quando il file delle statistiche è in ritardo; «Com'è andata» dai voti caricati; formazione da condividere; pagina «Privacy e dati»; riquadro «Novità» dopo l'aggiornamento; recupero via email nascosto; versione per gli store |
+| `moduli.js` | L'app divisa in più file: la pagina li carica tutti e nell'ordine giusto, caricati separati partono senza errori, nessun nome è dichiarato due volte |
 | `schermate.js` | Rinvii, listone senza statistiche, schermate senza valori rotti |
 
 ## Come funzionano
 
-Ogni prova carica `www/index.html` in un ambiente finto (niente browser, niente rete), con il listone di
+Ogni prova legge l'app con `prove/sorgente.js`, che ricompone in un'unica pagina `www/index.html`, `www/css/app.css` e i
+file di `www/js/`, e la carica in un ambiente finto (niente browser, niente rete), con il listone di
 `supabase/02-dati-iniziali.sql` e il calendario di `prove/dati/calendario-completo.json`.
 
 Limiti da conoscere:

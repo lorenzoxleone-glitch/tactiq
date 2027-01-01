@@ -2,7 +2,7 @@
 // CSV ed elenco incollato. Uso: node indisponibili.js <cartella tactiq> <cartella out>
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ROOT = process.argv[2], OUT = process.argv[3];
-const html = fs.readFileSync(path.join(ROOT, 'www/index.html'), 'utf8');
+const { html } = require('./sorgente')(ROOT);
 let src = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
 const tail = 'boot();\n})();';
 src = src.replace(tail, 'globalThis.__T={D,ui,E,CAP,LP,EXC,parseInjText,parseInjFile,injPrepare,injApply,injState,findForInj,teamKey,vIndisponibili,handleFile,vGuida,currentLineup,topXI,setMode:(m,o)=>{MODE=m;IS_OWNER=o;}};\n})();');

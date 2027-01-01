@@ -25,6 +25,7 @@ const PROVE = [
   ['Difetti corretti nel resto dell’app', 'difetti.js', [ROOT, OUT, CAL, 'classic'], passata],
   ['Casi difficili e schermate (Classic)', 'schermate.js', [ROOT, OUT, CAL, 'classic'], sonda],
   ['Casi difficili e schermate (Mantra)', 'schermate.js', [ROOT, OUT, CAL, 'mantra'], sonda],
+  ['App divisa in più file', 'moduli.js', [ROOT], passata],
 ];
 
 let fallite = 0, controlli = 0;

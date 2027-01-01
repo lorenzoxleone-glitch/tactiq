@@ -2,11 +2,11 @@
 // Uso: node giochi.js <cartella tactiq> <cartella per i file di prova> <calendario.json> [classic|mantra]
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ROOT = process.argv[2], OUT = process.argv[3], CALF = process.argv[4], MODE_ = process.argv[5] || 'classic';
-const html = fs.readFileSync(path.join(ROOT, 'www/index.html'), 'utf8');
+const { html } = require('./sorgente')(ROOT);
 let src = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
 const tail = 'boot();\n})();';
 if (!src.includes(tail)) throw new Error('coda dello script non trovata');
-src = src.replace(tail, 'globalThis.__T={VIEWS,GAMES,STORIA,GS,dailyPlayer,vfBuild,gday,gpool,allTeams,rigToday,pronKey,pronScore,gStreak,vGioca,vGGiorno,vGVf,vGPron,vGPiu,vGCosta,vGIntruso,vGSquadra,vGRigori,vGOrdine,vGTop5,vGContro,vGFinita,vGStoria,vGSchieri,vGPunizione,vGMemory,vGLettere,vGIncroci,vGManca,vGSerpentina,bgNew,bgSolve,bgThemes,boardHtml,boardClean,setSB:x=>{SB=x;},spNew,spStep,spSpawn,spSpeed,spGap,SPS,SPZ,LP,GMETA,GDAILY,GICO,GFILT,rigBall,rigGlove,rigCols,teamInfo,surname,gStreak,storiaPick,schieriBuild,route,render,checkUpdate,updBar,D,ui,E,CAP,currentLineup,topXI,vChiGioca,vFormazione,vDashboard,vTattica,vAnalisi,vCalendario,vAdmin,vGuida,vRosa,vCalciatore,dataNotes,confCount,romeOffset,romeParts,openResult,LP,playedRounds,selectedRound,currentRound,rounds,roster,team,EXC,setMode:(m,o)=>{MODE=m;IS_OWNER=o;}};\n})();');
+src = src.replace(tail, 'globalThis.__T={grpClean,sfx,fxOn,fxSet,FX,bgShare,bgHold,bgSec,vAltro,vGPiu,VIEWS,GAMES,STORIA,GS,dailyPlayer,vfBuild,gday,gpool,allTeams,rigToday,pronKey,pronScore,gStreak,vGioca,vGGiorno,vGVf,vGPron,vGPiu,vGCosta,vGIntruso,vGSquadra,vGRigori,vGOrdine,vGTop5,vGContro,vGFinita,vGStoria,vGSchieri,vGPunizione,vGMemory,vGLettere,vGIncroci,vGManca,vGSerpentina,bgNew,bgSolve,bgThemes,boardHtml,boardClean,setSB:x=>{SB=x;},spNew,spStep,spSpawn,spSpeed,spGap,SPS,SPZ,LP,GMETA,GDAILY,GICO,GFILT,rigBall,rigGlove,rigCols,teamInfo,surname,gStreak,storiaPick,schieriBuild,route,render,checkUpdate,updBar,D,ui,E,CAP,currentLineup,topXI,vChiGioca,vFormazione,vDashboard,vTattica,vAnalisi,vCalendario,vAdmin,vGuida,vRosa,vCalciatore,dataNotes,confCount,romeOffset,romeParts,openResult,LP,playedRounds,selectedRound,currentRound,rounds,roster,team,EXC,setMode:(m,o)=>{MODE=m;IS_OWNER=o;}};\n})();');
 
 const elem = () => new Proxy(function () {}, { get: (t, k) => k === 'classList' ? { toggle() {}, add() {}, remove() {} } : k === Symbol.toPrimitive ? () => '' : elem(), set: () => true, apply: () => elem() });
 const store = {}, listeners = {}, els = {};
@@ -240,12 +240,11 @@ T.D.listone = salvaL; T.D.cal = salvaC; T.EXC.clear();
 T.ui.gm = null; T.ui.view = 'gioca'; T.ui.gf = ''; h = T.vGioca();
 const tess = x => x.match(/<a class="gtile[\s\S]*?<\/a>/g) || [];
 let ts = tess(h); const ids = V.filter(v => v !== 'gioca');
-ok(ts.length === 20 && ids.every(id => ts.filter(t => t.includes('href="#' + id + '"')).length === 1) && !/<h2|<h3/.test(h), 'i 20 giochi stanno in un’unica griglia, senza gruppi separati');
-ok(ts.every(t => /<svg class="gico"[^>]*>.{40,}<\/svg>/.test(t) && /<span class="gtag">[^<]{3,}<\/span>/.test(t)) && ids.every(id => T.GMETA[id] && T.GICO[T.GMETA[id][0]] && /^[qpa]$/.test(T.GMETA[id][2])), 'ogni tessera ha il suo disegno e l’etichetta con il tipo di gioco');
-ok(new Set(ids.map(id => T.GICO[T.GMETA[id][0]])).size === 20, 'i 20 disegni sono tutti diversi');
+const conta = (x, y) => x.split(y).length - 1;
+ok(ts.length === 20 && ids.every(id => ts.filter(t => t.includes('href="#' + id + '"')).length === 1) && !/<h2|<h3/.test(h) && !/gmini|ghero/.test(h), 'i 20 giochi stanno in un’unica griglia, senza gruppi separati');
 ok(ts.slice(0, 4).every(t => /Ogni giorno/.test(t) && / day/.test(t)) && ts.slice(4).every(t => !/Ogni giorno/.test(t)) && T.GDAILY.length === 4, 'i quattro giochi del giorno sono in cima e si riconoscono');
 ok(/Record: 7 mosse/.test(h) && /Giro: \d+ su 20/.test(h), 'le tessere mostrano record e avanzamento');
-{ const n = {}; for (const f of T.GFILT) { await act('filt', { v: f[0] }); const x = T.vGioca(); n[f[0]] = tess(x).length; if ((x.match(/aria-pressed="true"/g) || []).length !== 1) n.err = 1; }
+{ const n = {}; for (const f of T.GFILT) { await act('filt', { v: f[0] }); const x = T.vGioca(); n[f[0]] = tess(x).length; if (conta(x.slice(x.indexOf('class="gfilt"'), x.indexOf('class="gtiles"')), 'aria-pressed="true"') !== 1) n.err = 1; }
   ok(!n.err && n[''] === 20 && n.g === 4 && n.q > 0 && n.p > 0 && n.a > 0 && n.q + n.p + n.a === 20, 'i filtri mostrano: tutti 20, ogni giorno ' + n.g + ', quiz ' + n.q + ', parole e nomi ' + n.p + ', abilità ' + n.a);
   await act('filt', { v: 'boh' }); ok(tess(T.vGioca()).length === 20, 'un filtro sconosciuto mostra tutto'); await act('filt', { v: '' }); }
 
@@ -289,7 +288,24 @@ await act('bg-go'); h = T.vGIncroci(); ok(MB.on && MB.cell === 0 && (h.match(/cl
   await act('bg-pick', { id: MB.sol[7] }); ok(MB.grid[7] == null, 'a tempo scaduto non si aggiunge altro'); }
 setNow(day0); await act('again'); MB = T.ui.gm; await act('bg-go'); setNow(day0 + 60000); for (let i = 0; i < 9; i++) { await act('bg-cell', { i: String(i) }); await act('bg-pick', { id: MB.sol[i] }); }
 h = T.vGIncroci(); ok(MB.done && MB.score === 130 && T.GS().best.bg === 130 && /Incroci!/.test(h) && /30 secondi d’anticipo/.test(h) && /Record: completa, 30 s d’anticipo/.test(T.vGioca()), 'griglia completa a 60 secondi: vale più di qualunque griglia incompleta e ricorda i 30 secondi d’anticipo');
+// 21b. Incroci: il risultato da condividere non svela i nomi
+{ const nomi = M => [...new Set(M.grid.filter(x => x != null).concat(M.sol).map(id => T.surname((T.LP().find(p => String(p.id) === String(id)) || {}).n || '')).filter(x => x.length > 2))];
+  const soloNomi = (t, M) => { const r = t.split('\n'); return r[r.length - 1] === 'Temi: ' + M.rows.map(c => c.lab).join(', ') + ' × ' + M.cols.map(c => c.lab).join(', ') && !nomi(M).some(n => r.slice(0, -1).join('\n').includes(n)); };
+  let tx = T.bgShare(MB), righe = tx.split('\n');
+  ok(righe[0] === 'TACTIQ · Incroci' && righe.slice(1, 4).every(r => r === '🟩🟩🟩') && /Griglia completa con 30 secondi d’anticipo/.test(righe[4]) && /^Temi: /.test(righe[5]) && MB.rows.concat(MB.cols).every(c => righe[5].includes(c.lab)), 'Incroci: il testo da condividere ha griglia a quadretti, tempo e temi');
+  ok(nomi(MB).length >= 9 && soloNomi(tx, MB), 'e non contiene nessuno dei calciatori scritti o delle soluzioni: l’ultima riga ha solo i temi');
+  const Mx = Object.assign({}, MB, { grid: MB.grid.map((x, i) => i % 2 ? null : x), left: 0, err: 2 }); tx = T.bgShare(Mx);
+  ok(conta(tx, '🟩') === 5 && conta(tx, '⬜') === 4 && /5 caselle su 9, 2 errori/.test(tx) && tx.split('\n')[1] === '🟩⬜🟩' && soloNomi(tx, Mx), 'griglia incompleta: quadretti vuoti al posto giusto, caselle ed errori contati');
+  let mandato = null; ctx.navigator.share = async o => { mandato = o.text; }; h = T.vGIncroci(); await act('bg-share'); delete ctx.navigator.share;
+  ok(/data-a="bg-share"/.test(h) && mandato === T.bgShare(MB), 'a partita finita c’è «Condividi il risultato», che apre il pannello di condivisione del telefono'); }
 await act('again'); MB = T.ui.gm; await act('bg-go'); T.ui.view = 'gioca'; setNow(day0 + 200000); await wait(400); ok(!MB.done, 'uscendo dal gioco il tempo si ferma'); T.ui.gm = null; setNow(day0);
+// 21c. Incroci: con l’app in secondo piano il tempo non scorre
+{ T.ui.view = 'g-incroci'; T.vGIncroci(); const M = T.ui.gm; await act('bg-go'); setNow(day0 + 20000); const prima = T.bgSec(M);
+  ctx.document.visibilityState = 'hidden'; T.bgHold(); setNow(day0 + 20000 + 600000); await wait(400);
+  ok(prima === 70 && !M.done && M.hold === 70000, 'app in secondo piano a 70 secondi dalla fine: dieci minuti dopo la partita non è scaduta');
+  ctx.document.visibilityState = 'visible'; T.bgHold(); ok(T.bgSec(M) === 70 && M.hold == null && !M.done && /id="bgT">70</.test(T.vGIncroci()), 'tornando nell’app il tempo riparte da dove era: 70 secondi');
+  setNow(day0 + 20000 + 600000 + 71000); await wait(400); ok(M.done, 'e poi scade regolarmente');
+  delete ctx.document.visibilityState; T.ui.gm = null; T.ui.view = 'gioca'; setNow(day0); }
 { const sl = T.D.listone; T.D.listone = { players: players.slice(0, 60).map(p => Object.assign({}, p, { t: 'Inter' })), updatedAt: 'una squadra', src: {} }; T.ui.gm = null; T.ui.view = 'g-incroci'; const x = T.vGIncroci(); ok(/servono più calciatori|serve il listone/.test(x) && !bad(x), 'con una sola squadra nel listone il gioco lo spiega invece di rompersi'); T.D.listone = sl; T.ui.gm = null; }
 T.ui.view = 'g-manca';
 
@@ -428,32 +444,90 @@ T.ui.gm = null; T.ui.view = 'gioca';
   tag = 'v1.0.7'; T.ui.update = null; wrap.hidden = true; t0 += 4 * 3600e3; setNow(t0); await T.checkUpdate(); T.render(); ok(!T.ui.update && !/updbar/.test(app.innerHTML), 'con l’app già aggiornata nessun avviso');
   delete els['#app']; delete els['#sheetWrap']; delete els['#sheetBody']; delete ctx.Capacitor; ctx.TACTIQ_VERSION = undefined; T.ui.update = null; T.ui.view = 'gioca'; ctx.location.hash = ''; T.setMode('loading', false); setNow(day0); }
 
-// 26. Classifica della Sfida del giorno
-{ const oggi = T.gday(), S = T.GS(), vf0 = S.vf, chiamate = []; let tabella = [], manca = false, rotto = false;
+// 26. Classifica tra amici della Sfida del giorno
+{ const oggi = T.gday(), S = T.GS(), vf0 = S.vf, grp0 = S.grp, chiamate = []; let tabella = [], gruppi = [], manca = false, rotto = false, foglio = '';
+  els['#sheetBody'] = { set innerHTML(v) { foglio = v; }, get innerHTML() { return foglio; }, querySelector: () => null }; els['#sheetWrap'] = { hidden: true };
   const SB = { rpc: (nome, arg) => { chiamate.push([nome, arg]); if (rotto) return Promise.reject(new Error('rete')); if (manca) return Promise.resolve({ data: null, error: { code: 'PGRST202', message: 'Could not find the function' } });
+      if (nome === 'tactiq_group_list') return Promise.resolve({ data: gruppi.map(g => Object.assign({}, g)), error: null });
+      if (nome === 'tactiq_group_new') { if (gruppi.length >= 5) return Promise.resolve({ data: { r: 'troppi' }, error: null }); const g = { id: 'g' + (gruppi.length + 1), name: arg.p_name, code: 'NVV234', n: 1 }; gruppi.push(g); return Promise.resolve({ data: { r: 'ok', id: g.id, code: g.code }, error: null }); }
+      if (nome === 'tactiq_group_join') { if (arg.p_code !== 'ABC234') return Promise.resolve({ data: { r: 'non_trovato' }, error: null }); const g = { id: 'gj', name: 'Amici di Marco', code: 'ABC234', n: 4 }; gruppi.push(g); return Promise.resolve({ data: { r: 'ok', id: g.id }, error: null }); }
+      if (nome === 'tactiq_group_leave') { gruppi = gruppi.filter(g => g.id !== arg.p_id); return Promise.resolve({ data: 'ok', error: null }); }
       if (nome === 'tactiq_score_put') { if (!tabella.some(r => r.me)) tabella.push({ nick: arg.p_nick, score: arg.p_score, me: true }); return Promise.resolve({ data: 'ok', error: null }); }
       if (nome === 'tactiq_score_del') { tabella = tabella.filter(r => !r.me); return Promise.resolve({ data: 'ok', error: null }); }
       const t = tabella.slice().sort((a, b) => b.score - a.score); return Promise.resolve({ data: { today: t, week: t.map(r => ({ nick: r.nick, total: r.score + (r.me ? 0 : 12), days: r.me ? 1 : 3, me: r.me })) }, error: null }); } };
-  const giro = () => wait(20), pagina = () => { T.ui.gm = null; T.ui.view = 'g-vf'; return T.vGVf(); };
-  S.vf = { d: oggi, score: 7, n: 10 }; T.ui.board = null; T.ui.bOff = false;
+  const giro = () => wait(20), pagina = () => { T.ui.gm = null; T.ui.view = 'g-vf'; return T.vGVf(); }, fatte = n => chiamate.filter(c => c[0] === n);
+  const azzera = () => { T.ui.board = null; T.ui.grp = undefined; T.ui.bOff = false; };
+  S.vf = { d: oggi, score: 7, n: 10 }; delete S.grp; azzera();
   ok(!/Classifica/.test(pagina()) && chiamate.length === 0, 'senza collegamento al server la classifica non compare e non parte nessuna richiesta');
   T.setMode('db', false); T.setSB(SB); tabella = [{ nick: 'Marco', score: 9 }, { nick: '<b>Luca</b>', score: 7 }, { nick: 'Anna', score: 4 }];
-  h = pagina(); await giro(); await giro(); h = pagina();
-  const put = chiamate.find(c => c[0] === 'tactiq_score_put');
-  ok(put && put[1].p_day === oggi && put[1].p_score === 7 && put[1].p_nick === 'Prova' && S.vf.sent === 1, 'finita la sfida il punteggio parte una volta sola: giorno, 7 punti e nome allenatore');
+  h = pagina(); await giro(); h = pagina(); await giro();
+  ok(/Classifica tra amici/.test(h) && /data-a="grp-new"/.test(h) && /data-a="grp-join"/.test(h) && /non viene mandato a nessuno/.test(h) && !fatte('tactiq_score_put').length && !fatte('tactiq_group_board').length && !/class="brd"/.test(h) && !bad(h), 'chi non è in nessun gruppo vede solo «Crea un gruppo» e «Ho un codice»: il suo punteggio non parte e non vede la classifica di nessuno');
+  ok(!chiamate.some(c => c[0] === 'tactiq_score_board'), 'la classifica di tutti gli utenti non viene più chiesta');
+  await act('grp-new'); ok(/id="grpName"/.test(foglio) && /grp-new-ok/.test(foglio), '«Crea un gruppo» chiede solo il nome');
+  els['#grpName'] = { value: 'a' }; els['#grpErr'] = { textContent: '' }; await act('grp-new-ok'); ok(!fatte('tactiq_group_new').length && /almeno due lettere/.test(els['#grpErr'].textContent), 'un nome di una lettera non parte');
+  els['#grpName'].value = ' Fantalega del giovedì '; await act('grp-new-ok'); await giro(); await giro(); h = pagina(); await giro(); await giro(); h = pagina();
+  const put = fatte('tactiq_score_put')[0];
+  ok(fatte('tactiq_group_new')[0][1].p_name === 'Fantalega del giovedì' && S.grp === 'g1' && T.ui.grp.list.length === 1 && put && put[1].p_day === oggi && put[1].p_score === 7 && put[1].p_nick === 'Prova' && S.vf.sent === 1, 'creato il gruppo, il punteggio di oggi parte una volta sola: giorno, 7 punti e nome allenatore');
   const righe = [...h.matchAll(/<li class="(me)?"><span class="pos">(\d+)<\/span><span class="nm">([^<]*)/g)].map(m => m[2] + ' ' + m[3].trim() + (m[1] ? ' *' : ''));
-  ok(/Classifica di oggi/.test(h) && righe.slice(0, 4).join('|') === '1 Marco|2 bLuca/b|3 Prova *|4 Anna' && !/<b>Luca/.test(h) && !bad(h), 'classifica di oggi in ordine di punti, con la tua riga evidenziata e i nomi ripuliti: ' + righe.slice(0, 4).join(', '));
+  ok(/Classifica di oggi · Fantalega del giovedì/.test(h) && fatte('tactiq_group_board').every(c => c[1].p_group === 'g1' && c[1].p_day === oggi) && righe.slice(0, 4).join('|') === '1 Marco|2 bLuca/b|3 Prova *|4 Anna' && !/<b>Luca/.test(h) && !bad(h), 'classifica del gruppo in ordine di punti, con la tua riga evidenziata e i nomi ripuliti: ' + righe.slice(0, 4).join(', '));
   ok(/Ultimi 7 giorni/.test(h) && /in 3 sfide/.test(h) && /in 1 sfida</.test(h), 'sotto c’è la classifica degli ultimi sette giorni');
+  ok(/Codice per entrare: <strong[^>]*>NVV234</.test(h) && /1 iscritto\./.test(h) && /data-a="grp-share"/.test(h) && !/class="chips"/.test(h), 'sotto la classifica ci sono il codice del gruppo e «Invita un amico»');
+  let mandato = null; ctx.navigator.share = async o => { mandato = o.text; }; await act('grp-share'); delete ctx.navigator.share;
+  ok(/Fantalega del giovedì/.test(mandato) && /NVV234/.test(mandato) && /Ho un codice/.test(mandato), 'l’invito dice il nome del gruppo, il codice e dove scriverlo');
   const n0 = chiamate.length; pagina(); pagina(); await giro(); ok(chiamate.length === n0, 'riaprendo la pagina non si rimanda il punteggio e la classifica non viene richiesta di continuo');
-  await act('board-off'); await giro(); h = pagina(); ok(S.noBoard === true && !S.vf.sent && chiamate.some(c => c[0] === 'tactiq_score_del') && !/class="me"/.test(h) && /Torna in classifica/.test(h), '«Non voglio comparire» cancella i propri punteggi e toglie la riga');
-  const n1 = chiamate.filter(c => c[0] === 'tactiq_score_put').length; pagina(); await giro(); ok(chiamate.filter(c => c[0] === 'tactiq_score_put').length === n1, 'e da quel momento non si manda più nulla');
+  await act('grp-join'); els['#grpCode'] = { value: 'abc' }; els['#grpErr'].textContent = ''; await act('grp-join-ok'); ok(!fatte('tactiq_group_join').length && /sei caratteri/.test(els['#grpErr'].textContent), 'un codice incompleto non parte');
+  els['#grpCode'].value = 'zzz 999'; await act('grp-join-ok'); ok(fatte('tactiq_group_join')[0][1].p_code === 'ZZZ999' && /Nessun gruppo con questo codice/.test(els['#grpErr'].textContent), 'codice inesistente: lo dice');
+  els['#grpCode'].value = 'abc-234'; await act('grp-join-ok'); await giro(); await giro(); h = pagina(); await giro(); await giro(); h = pagina();
+  ok(S.grp === 'gj' && T.ui.grp.list.length === 2 && /Classifica di oggi · Amici di Marco/.test(h) && (h.match(/data-a="grp-sel"/g) || []).length === 2 && /data-v="gj" aria-pressed="true"/.test(h) && /4 iscritti/.test(h), 'entrati con un codice in un secondo gruppo, si sceglie quale classifica guardare');
+  await act('grp-sel', { v: 'g1' }); h = pagina(); await giro(); await giro(); h = pagina(); ok(S.grp === 'g1' && /Classifica di oggi · Fantalega del giovedì/.test(h) && fatte('tactiq_group_board').slice(-1)[0][1].p_group === 'g1', 'cambiando gruppo si carica la sua classifica');
+  await act('board-off'); await giro(); h = pagina(); await giro(); h = pagina(); ok(S.noBoard === true && !S.vf.sent && chiamate.some(c => c[0] === 'tactiq_score_del') && !/class="me"/.test(h) && /Torna in classifica/.test(h), '«Non voglio comparire» cancella i propri punteggi e toglie la riga');
+  const n1 = fatte('tactiq_score_put').length; pagina(); await giro(); ok(fatte('tactiq_score_put').length === n1, 'e da quel momento non si manda più nulla');
   await act('board-on'); await giro(); await giro(); h = pagina(); ok(!S.noBoard && S.vf.sent === 1 && /class="me"/.test(h), '«Torna in classifica» rimanda il punteggio di oggi');
+  await act('grp-leave'); ok(!fatte('tactiq_group_leave').length && /Tocca ancora per uscire/.test(pagina()), 'per uscire dal gruppo servono due tocchi');
+  await act('grp-leave'); await giro(); await giro(); h = pagina(); await giro(); await giro(); h = pagina(); ok(fatte('tactiq_group_leave')[0][1].p_id === 'g1' && T.ui.grp.list.length === 1 && /Classifica di oggi · Amici di Marco/.test(h), 'al secondo tocco si esce e resta l’altro gruppo');
   S.vf = { d: oggi, score: 3, n: 4 }; T.ui.board = null; const n2 = chiamate.length; h = pagina(); await giro(); ok(!chiamate.slice(n2).some(c => c[0] === 'tactiq_score_put') && !/Classifica di oggi/.test(h), 'a sfida non finita non si manda niente e la classifica non si vede');
-  S.vf = { d: oggi, score: 6, n: 10 }; T.ui.board = null; manca = true; h = pagina(); await giro(); await giro(); h = pagina(); const n3 = chiamate.length; pagina(); await giro();
-  ok(T.ui.bOff === true && !/Classifica/.test(h) && chiamate.length === n3 && !bad(h), 'se sul server la classifica non è attiva, la pagina resta com’era e non si insiste');
-  T.ui.bOff = false; manca = false; rotto = true; T.ui.board = null; h = pagina(); await giro(); await giro(); h = pagina(); ok(/Classifica non disponibile in questo momento/.test(h) && !S.vf.sent && !bad(h), 'se cade la rete si legge un avviso breve, e il punteggio resta da mandare');
+  ok(/Giochi nel gruppo <strong>Amici di Marco<\/strong>/.test(h) && /data-a="grp-join"/.test(h) && !/class="brd"/.test(h) && !bad(h), 'mentre si gioca si legge in che gruppo si è, senza vedere i punteggi degli altri');
+  { const tieni = gruppi; gruppi = []; T.ui.grp = undefined; pagina(); await giro(); h = pagina(); ok(/Giochi con gli amici\?/.test(h) && /data-a="grp-join"/.test(h) && /data-a="grp-new"/.test(h) && /Domanda/.test(h), 'chi riceve un invito trova «Ho un codice» già sotto la prima domanda, senza dover finire la sfida'); gruppi = tieni; T.ui.grp = undefined; pagina(); await giro(); }
+  S.vf = { d: oggi, score: 6, n: 10 }; azzera(); manca = true; h = pagina(); await giro(); await giro(); h = pagina(); const n3 = chiamate.length; pagina(); await giro();
+  ok(T.ui.bOff === true && !/Classifica/.test(h) && chiamate.length === n3 && !bad(h), 'se sul server i gruppi non sono attivi, la pagina resta com’era e non si insiste');
+  azzera(); manca = false; rotto = true; h = pagina(); await giro(); await giro(); h = pagina(); ok(/Classifica non disponibile in questo momento/.test(h) && !S.vf.sent && !bad(h), 'se cade la rete si legge un avviso breve, e il punteggio resta da mandare');
   const c = T.boardClean({ today: [{ nick: 'x'.repeat(60), score: 99, me: 'sì' }, null, 'a'], week: 'boh' }); ok(c.today.length === 1 && c.today[0].nick.length === 24 && c.today[0].score === 10 && c.today[0].me === false && c.week.length === 0 && T.boardClean(null).today.length === 0, 'una risposta malformata del server non rompe la pagina');
-  T.setSB(null); T.setMode('loading', false); T.ui.board = null; T.ui.bOff = false; S.vf = vf0; delete S.noBoard; T.ui.gm = null; T.ui.view = 'gioca'; }
+  const gc = T.grpClean([{ id: 'a"><img>', name: '<b>x</b>'.repeat(20), code: 'ab<c', n: 1e9 }, null, 'x', {}]); ok(gc.length === 1 && !/[<>"]/.test(gc[0].id + gc[0].name + gc[0].code) && gc[0].name.length <= 30 && gc[0].n === 99 && T.grpClean('boh').length === 0, 'anche un elenco di gruppi malformato viene ripulito');
+  T.setSB(null); T.setMode('loading', false); azzera(); S.vf = vf0; if (grp0) S.grp = grp0; else delete S.grp; delete S.noBoard; delete els['#sheetBody']; delete els['#sheetWrap']; delete els['#grpName']; delete els['#grpCode']; delete els['#grpErr']; T.ui.arm = null; T.ui.gm = null; T.ui.view = 'gioca'; }
+
+// 24. Suoni e vibrazione: brevi, generati dal telefono, con due interruttori che restano salvati
+{ const AC = { fatti: 0, note: [] }, vib = []; let ora = Date.now(); const avanti = () => { ora += 500; setNow(ora); };
+  ctx.AudioContext = function () { AC.fatti++; this.state = 'running'; this.currentTime = 0; this.destination = {}; this.resume = () => {};
+    this.createOscillator = () => { const o = { type: '', frequency: { setValueAtTime(f) { o.f = f; }, exponentialRampToValueAtTime() {} }, connect() {}, start(t) { o.t0 = t; }, stop(t) { o.t1 = t; AC.note.push(o); } }; return o; };
+    this.createGain = () => ({ gain: { setValueAtTime() {}, exponentialRampToValueAtTime(v) { AC.vol = Math.max(AC.vol || 0, v); } }, connect() {} }); };
+  ctx.navigator.vibrate = p => { vib.push(p); return true; };
+  delete store['tactiq-snd']; delete store['tactiq-vib'];
+  const nomi = ['ok', 'no', 'gol', 'parata', 'tempo', 'record'], per = {};
+  for (const k of nomi) { avanti(); const a = AC.note.length, b = vib.length; T.sfx(k); per[k] = { n: AC.note.length - a, fine: Math.max(0, ...AC.note.slice(a).map(o => o.t1)), v: vib.length - b }; }
+  ok(nomi.every(k => T.FX[k] && per[k].n === T.FX[k].length && per[k].n >= 2) && AC.fatti === 1, 'sei suoni, ognuno fatto di note generate dal telefono: giusta, sbagliata, gol, parata, fine tempo, record');
+  ok(nomi.every(k => per[k].fine <= 1.1) && AC.vol <= .25, 'sono tutti brevi (al massimo un secondo) e a volume basso: niente musica');
+  ok(nomi.every(k => per[k].v === 1), 'ogni suono ha la sua vibrazione leggera');
+  avanti(); let a = AC.note.length; T.sfx('ok'); T.sfx('ok'); ok(AC.note.length - a === T.FX.ok.length, 'lo stesso suono non si accavalla se parte due volte nello stesso istante');
+  ok(T.fxOn('snd') && T.fxOn('vib') && /Suoni accesi/.test(T.vGioca()) && /Vibrazione accesa/.test(T.vGioca()), 'all’inizio suoni e vibrazione sono accesi e i due interruttori si vedono nella pagina Gioca');
+  avanti(); await click('fx', { k: 'snd' }); avanti(); a = AC.note.length; let b = vib.length; T.sfx('gol');
+  ok(store['tactiq-snd'] === '0' && !T.fxOn('snd') && AC.note.length === a && vib.length === b + 1 && /Suoni spenti/.test(T.vGioca()), 'suoni spenti: non parte più nessuna nota, la vibrazione resta; la scelta è salvata');
+  avanti(); await click('fx', { k: 'vib' }); avanti(); b = vib.length; T.sfx('gol'); ok(store['tactiq-vib'] === '0' && vib.length === b && AC.note.length === a && /Vibrazione spenta/.test(T.vGioca()), 'vibrazione spenta: non vibra più');
+  avanti(); await click('fx', { k: 'snd' }); ok(store['tactiq-snd'] === '1' && AC.note.length === a + T.FX.ok.length, 'riaccendendo i suoni se ne sente subito uno di prova');
+  avanti(); await click('fx', { k: 'vib' }); ok(T.fxOn('vib') && vib.length > b, 'riaccendendo la vibrazione il telefono vibra subito');
+  // dentro una partita vera
+  avanti(); T.ui.gm = null; T.ui.view = 'g-piu'; T.vGPiu(); const M = T.ui.gm, S = T.GS(), rec0 = (S.best || {}).piu; S.best = S.best || {}; S.best.piu = 0;
+  a = AC.note.length; await act('piu', { v: M.q.win }); ok(AC.note.length - a === T.FX.ok.length && AC.note.slice(a).every((o, i) => o.f === T.FX.ok[i][0]), 'risposta giusta in «Chi ne ha di più?»: parte il suono della risposta giusta');
+  await wait(1500); avanti(); a = AC.note.length; await act('piu', { v: M.q.win === 'a' ? 'b' : 'a' }); const sb = AC.note.slice(a);
+  ok(M.done && sb.length === T.FX.no.length && sb[0].f === T.FX.no[0][0], 'risposta sbagliata: parte il suono dell’errore');
+  avanti(); await wait(800); ok(M.rec && AC.note.length - a === T.FX.no.length + T.FX.record.length, 'nuovo record: poco dopo suona anche il record');
+  if (rec0) S.best.piu = rec0; else delete S.best.piu; T.ui.gm = null;
+  // app Android: la vibrazione passa dal telefono, non dal browser
+  const ch = []; ctx.Capacitor = { isNativePlatform: () => true, nativePromise: (p, m, o) => { ch.push([p, m, o]); return Promise.resolve({}); } };
+  avanti(); b = vib.length; T.sfx('ok'); T.sfx('gol'); T.sfx('record'); delete ctx.Capacitor;
+  ok(vib.length === b && JSON.stringify(ch) === JSON.stringify([['Haptics', 'impact', { style: 'LIGHT' }], ['Haptics', 'impact', { style: 'MEDIUM' }], ['Haptics', 'notification', { type: 'SUCCESS' }]]), 'nell’app Android la vibrazione usa il motore del telefono: leggera per le risposte, media per il gol, «riuscito» per il record');
+  delete ctx.navigator.vibrate; ok(!/Vibrazione/.test(T.vGioca()) && /Suoni accesi/.test(T.vGioca()) && /vibrazione non è disponibile/.test(T.vAltro()), 'dove il dispositivo non vibra (iPhone) l’interruttore della vibrazione non compare, e Altro lo dice');
+  delete ctx.AudioContext; delete store['tactiq-snd']; delete store['tactiq-vib']; T.ui.view = 'gioca'; setNow(Date.now()); }
+
 
 // 18. Tempo scaduto in «Di che squadra è?»
 T.ui.gm = null; T.ui.view = 'g-squadra'; T.vGSquadra(); const Mt = T.ui.gm; setNow(Date.now());

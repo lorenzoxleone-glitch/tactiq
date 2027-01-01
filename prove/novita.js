@@ -2,7 +2,7 @@
 // Uso: node novita.js <cartella tactiq> <cartella per i file di prova> <calendario.json> [classic|mantra]
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ROOT = process.argv[2], OUT = process.argv[3], CALF = process.argv[4], MODE_ = process.argv[5] || 'classic';
-const html = fs.readFileSync(path.join(ROOT, 'www/index.html'), 'utf8');
+const { html } = require('./sorgente')(ROOT);
 let src = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
 const tail = 'boot();\n})();';
 if (!src.includes(tail)) throw new Error('coda dello script non trovata');

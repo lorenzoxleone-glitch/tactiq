@@ -145,6 +145,20 @@ il progetto Supabase andasse ricreato da zero:
 - `supabase/05-statistiche-utenti.sql`: la funzione dietro a "Statistiche utenti" dell'Area amministratore.
   Si esegue nel SQL Editor come gli altri file.
 - `supabase/07-classifica.sql`: la classifica della Sfida del giorno (nome allenatore e punteggio). Va eseguito una volta nel SQL Editor; finché non lo è, la classifica nell'app semplicemente non compare.
+- `supabase/08-sicurezza-recupero-segnalazioni.sql`: tre cose in un file, da eseguire una volta nel SQL Editor.
+  1. **Regole più strette**: ogni utente può scrivere solo i suoi documenti `profile`, `teams` e `listone`, ciascuno di
+     al massimo 2 MB; tolti i permessi che non servono a nessuno.
+  2. **Codice di recupero**: chi lo crea in *Altro > Account e dati* può rifarsi la password da solo, da
+     «Password dimenticata», senza email e senza amministratore. Il server conserva solo l'impronta del codice;
+     cinque tentativi sbagliati lo bloccano per 15 minuti; vale una volta sola.
+  3. **Segnalazioni**: «Segnala un problema» manda il testo, con versione dell'app e tipo di telefono,
+     nell'Area amministratore (al massimo 5 al giorno per utente; si tengono le ultime 500).
+  Finché il file non è eseguito, l'app nasconde il codice di recupero e per le segnalazioni propone di mandarle con un messaggio.
+- `supabase/09-gruppi-amici.sql`: la **classifica tra amici** della Sfida del giorno. Ognuno crea un gruppo e manda il codice
+  di sei caratteri a chi vuole, oppure entra con un codice ricevuto (al massimo 5 gruppi a testa e 50 iscritti per gruppo).
+  Sostituisce la classifica di tutti gli utenti del file 07: la vecchia funzione resta, perché la versione precedente
+  dell'app la chiama ancora, ma da quel momento restituisce solo la riga di chi la chiede. Va eseguito una volta nel
+  SQL Editor, dopo il 07 (e di nuovo se un giorno si riesegue il 07); finché non lo è, nell'app nuova la classifica non compare.
 
 Date cambiate a mano: l'aggiornamento orario prende data e ora di ogni partita dalla fonte ufficiale, ma
 rispetta quelle che l'amministratore cambia dal Calendario. Restano finché la fonte ufficiale non cambia la
@@ -162,6 +176,20 @@ il segreto `SEASON` fa lo stesso per la funzione. Se ne imposti uno, imposta anc
 
 A inizio stagione restano da fare a mano il caricamento del listone nuovo e delle statistiche.
 
+## Dove sta il codice dell'app
+
+La cartella `www` è l'app vera e propria:
+
+- `index.html`: solo la pagina (intestazione, barra in basso) e l'elenco dei file da caricare.
+- `css/app.css`: tutto l'aspetto.
+- `js/`: il codice, in sei file caricati in quest'ordine.
+  `base.js` (funzioni di servizio, archiviazione, squadre, calendario), `motore.js` (punti attesi, formazione, lettura dei file),
+  `schermate.js` (accesso, Dashboard, Centro Tattico, Rosa, Statistiche), `altro.js` (Area amministratore, Guida, bollettino,
+  account, segnalazioni), `giochi.js` (la sezione Gioca, suoni e vibrazione), `avvio.js` (pulsanti, navigazione, avvio).
+
+Non c'è nessun programma di costruzione: i file sono caricati così come sono, nell'APK e nella web app.
+Un file nuovo in `js/` va aggiunto anche all'elenco in fondo a `index.html`.
+
 ## Prove automatiche
 
 Nella cartella `prove` ci sono i controlli automatici dell'app. Si lanciano con `npm test` dalla cartella del
@@ -173,6 +201,26 @@ progetto; i dettagli sono in `prove/LEGGIMI.md`. Non fanno parte dell'app e non 
   Sono notifiche programmate dal telefono stesso, senza server: usano il componente `@capacitor/local-notifications`
   (in `package.json`), l'icona `assets/res/drawable/ic_stat_tactiq.xml` e la voce `plugins.LocalNotifications` di
   `capacitor.config.json`. Android può consegnarle fino a un'ora dopo l'orario scelto. Sull'iPhone (web app) non ci sono.
+
+- **Opzioni in `www/config.js`** (tutte facoltative, già scritte lì come righe spente): `contact` è il recapito mostrato nella
+  pagina «Privacy e dati»; `emailRecovery: true` riaccende il recupero della password via email, da usare solo dopo aver
+  configurato un servizio di posta su Supabase; `store: true` serve per la versione di Google Play e App Store e spegne
+  l'avviso di nuova versione e il download da GitHub.
+
+- **Novità**: dopo un aggiornamento la Dashboard mostra una volta sola, per ogni account, un riquadro con le novità
+  (`NEWS` in `www/js/altro.js`: per annunciarne altre si cambiano `id` e righe). Chi si iscrive adesso non lo vede.
+
+- **Privacy e dati**: la pagina dentro l'app (Altro, e in fondo alla schermata di accesso) descrive che cosa viene salvato,
+  dove e chi lo vede. È scritta a partire da come funziona l'app: prima di una pubblicazione sugli store va fatta
+  rileggere a chi se ne intende.
+
+- **Suoni e vibrazione nei giochi**: i suoni sono note generate dal telefono (nessun file audio, nessuna musica);
+  la vibrazione nell'app Android usa il componente `@capacitor/haptics` (in `package.json`), sull'iPhone non c'è.
+  Si spengono in **Altro** o in fondo alla pagina **Gioca**; la scelta resta salvata sul telefono.
+
+- **Password**: l'app chiede almeno 8 caratteri ovunque si crea o si cambia. Chi ne ha una più corta entra lo stesso
+  e viene solo invitato a cambiarla. Su Supabase il minimo è in *Authentication > Sign In / Providers > Email >
+  Minimum password length*: conviene portarlo a 8, così vale anche per chi non passa dall'app.
 
 - Il file `SEGRETI-tactiq-NON-CONDIVIDERE.txt` contiene le chiavi di firma dell'app. Conservalo
   in un posto sicuro: senza quelle chiavi i telefoni non accettano gli aggiornamenti.

@@ -11,4 +11,10 @@ window.TACTIQ_CONFIG = {
   // Per fissarla a mano togli le due barre e scrivi l'anno in cui comincia il campionato (2026 = stagione 2026/27).
   // Se imposti il segreto SEASON su Supabase, scrivi qui lo stesso anno.
   // , season: 2026
+  // Contatto di chi gestisce questa copia di TACTIQ, mostrato nella pagina «Privacy e dati» (facoltativo).
+  // , contact: "scrivi qui un'email o un altro recapito"
+  // Recupero della password con un codice via email: da accendere solo dopo aver configurato un servizio di posta su Supabase.
+  // , emailRecovery: true
+  // Versione per Google Play e App Store: spegne l'avviso di nuova versione e il download da GitHub.
+  // , store: true
 };
