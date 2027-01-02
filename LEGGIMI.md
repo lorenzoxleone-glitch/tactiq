@@ -159,6 +159,14 @@ il progetto Supabase andasse ricreato da zero:
   Sostituisce la classifica di tutti gli utenti del file 07: la vecchia funzione resta, perché la versione precedente
   dell'app la chiama ancora, ma da quel momento restituisce solo la riga di chi la chiede. Va eseguito una volta nel
   SQL Editor, dopo il 07 (e di nuovo se un giorno si riesegue il 07); finché non lo è, nell'app nuova la classifica non compare.
+- `supabase/10-freno-recupero.sql`: un tetto ai tentativi sul codice di recupero, al massimo 20 al minuto in tutto. Serve
+  perché quella funzione risponde anche a chi non ha fatto l'accesso e ogni tentativo costa al database un calcolo pesante:
+  senza tetto, chi mandasse migliaia di richieste potrebbe rallentare l'app per tutti. Oltre il tetto l'app dice di
+  aspettare un minuto. Va eseguito una volta nel SQL Editor, dopo lo 08 (e di nuovo se un giorno si riesegue lo 08).
+- `supabase/11-giochi-piu-aperti.sql`: i **giochi più aperti**. L’app segna nel profilo di ognuno quante volte apre ciascun
+  gioco; questa funzione somma quei numeri per tutti e li mostra all’amministratore in **Statistiche utenti**: solo
+  totali (aperture e numero di persone per gioco), mai chi. Non tocca nessun dato. Finché non viene eseguito, in quella
+  pagina compare un riquadro che dice quale file manca; il conteggio nei profili parte comunque.
 
 Date cambiate a mano: l'aggiornamento orario prende data e ora di ogni partita dalla fonte ufficiale, ma
 rispetta quelle che l'amministratore cambia dal Calendario. Restano finché la fonte ufficiale non cambia la
@@ -232,3 +240,11 @@ progetto; i dettagli sono in `prove/LEGGIMI.md`. Non fanno parte dell'app e non 
 - Chi apre il link iPhone da un PC o da Android usa TACTIQ nel browser: funziona lo stesso.
 - Prossimi passi possibili: risultati automatici delle partite, pubblicazione su Google Play
   (25 dollari una volta sola), versione iPhone sull'App Store, commento AI.
+
+## Diritti
+
+© 2026–2027 Lorenzo Leone. Tutti i diritti riservati.
+
+Il codice di TACTIQ è visibile in questo archivio ma non è libero: non c'è una licenza che permetta di copiarlo,
+modificarlo o ridistribuirlo. I componenti di terzi in `node_modules` e in `www/vendor` restano dei rispettivi
+autori, con le loro licenze.

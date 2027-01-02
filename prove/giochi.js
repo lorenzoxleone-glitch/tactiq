@@ -6,7 +6,7 @@ const { html } = require('./sorgente')(ROOT);
 let src = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
 const tail = 'boot();\n})();';
 if (!src.includes(tail)) throw new Error('coda dello script non trovata');
-src = src.replace(tail, 'globalThis.__T={grpClean,sfx,fxOn,fxSet,FX,bgShare,bgHold,bgSec,vAltro,vGPiu,VIEWS,GAMES,STORIA,GS,dailyPlayer,vfBuild,gday,gpool,allTeams,rigToday,pronKey,pronScore,gStreak,vGioca,vGGiorno,vGVf,vGPron,vGPiu,vGCosta,vGIntruso,vGSquadra,vGRigori,vGOrdine,vGTop5,vGContro,vGFinita,vGStoria,vGSchieri,vGPunizione,vGMemory,vGLettere,vGIncroci,vGManca,vGSerpentina,bgNew,bgSolve,bgThemes,boardHtml,boardClean,setSB:x=>{SB=x;},spNew,spStep,spSpawn,spSpeed,spGap,SPS,SPZ,LP,GMETA,GDAILY,GICO,GFILT,rigBall,rigGlove,rigCols,teamInfo,surname,gStreak,storiaPick,schieriBuild,route,render,checkUpdate,updBar,D,ui,E,CAP,currentLineup,topXI,vChiGioca,vFormazione,vDashboard,vTattica,vAnalisi,vCalendario,vAdmin,vGuida,vRosa,vCalciatore,dataNotes,confCount,romeOffset,romeParts,openResult,LP,playedRounds,selectedRound,currentRound,rounds,roster,team,EXC,setMode:(m,o)=>{MODE=m;IS_OWNER=o;}};\n})();');
+src = src.replace(tail, 'globalThis.__T={gSeenFlush,vGPalleggi,vGTorello,pgNew,pgStep,pgKick,pgServe,pgG,pgT,PGZ,PGG,PGA,toNew,toStep,toPass,toSpeed,TOP,TOC,gSeen,gTitle,gate,renderCRes,ROLE,grpClean,sfx,fxOn,fxSet,FX,bgShare,bgHold,bgSec,vAltro,vGPiu,VIEWS,GAMES,STORIA,GS,dailyPlayer,vfBuild,gday,gpool,allTeams,rigToday,pronKey,pronScore,gStreak,vGioca,vGGiorno,vGVf,vGPron,vGPiu,vGCosta,vGIntruso,vGSquadra,vGRigori,vGOrdine,vGTop5,vGPartite,partiteBuild,vGStoria,vGPunizione,vGMemory,vGLettere,vGIncroci,vGManca,vGSerpentina,bgNew,bgSolve,bgThemes,boardHtml,boardClean,setSB:x=>{SB=x;},spNew,spStep,spSpawn,spSpeed,spGap,SPS,SPZ,LP,GMETA,GDAILY,GICO,GFILT,rigBall,rigGlove,rigCols,teamInfo,surname,gStreak,storiaPick,route,render,checkUpdate,updBar,D,ui,E,CAP,currentLineup,topXI,vChiGioca,vFormazione,vDashboard,vTattica,vAnalisi,vCalendario,vAdmin,vGuida,vRosa,vCalciatore,dataNotes,confCount,romeOffset,romeParts,openResult,LP,playedRounds,selectedRound,currentRound,rounds,roster,team,EXC,setMode:(m,o)=>{MODE=m;IS_OWNER=o;}};\n})();');
 
 const elem = () => new Proxy(function () {}, { get: (t, k) => k === 'classList' ? { toggle() {}, add() {}, remove() {} } : k === Symbol.toPrimitive ? () => '' : elem(), set: () => true, apply: () => elem() });
 const store = {}, listeners = {}, els = {};
@@ -57,7 +57,7 @@ let seed = 7; const rr = () => { seed = (seed * 1103515245 + 12345) % 2147483648
 T.D.cal.giornate.forEach(g => g.matches.forEach(m => { if (new Date(m.d).getTime() < day0 - DAY && m.hs == null) { m.hs = Math.floor(rr() * 4); m.as = Math.floor(rr() * 3); } }));
 const giocate = T.D.cal.giornate.reduce((s, g) => s + g.matches.filter(m => m.hs != null).length, 0);
 console.log(`     schermate di gioco: ${V.length}; partite con risultato nella prova: ${giocate}; giornata corrente: ${T.currentRound().n}`);
-ok(V.length === 21 && !V.includes('g-numero') && !V.includes('g-anagramma') && V.includes('g-punizione'), 'la sezione ha 20 giochi più la pagina iniziale: tolti Anagramma e Il numero giusto, Punizione è rimasta');
+ok(V.length === 21 && !V.includes('g-schieri') && !V.includes('g-contro') && !V.includes('g-finita') && V.includes('g-partite') && V.includes('g-palleggi') && V.includes('g-torello') && V.includes('g-punizione'), 'la sezione ha 20 giochi più la pagina iniziale: entrati Palleggi e Torello, uniti i due quiz sul calendario, tolto Chi schieri');
 
 // 1. Calciatore del giorno (invariato)
 const sec = T.dailyPlayer('2026-12-30'), altri = T.gpool().filter(p => p.id !== sec.id).slice(0, 6);
@@ -128,7 +128,7 @@ const idx = d => Math.round(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slic
 let start = day0; while (idx(T.gday(start)) % 20 !== 0) start += DAY;
 const giri = [0, 1, 2].map(k => Array.from({ length: 20 }, (_, i) => T.rigToday(T.gday(start + (k * 20 + i) * DAY)).team));
 ok(giri.every(g => new Set(g).size === 20), 'in ogni giro di 20 giorni escono tutte le 20 squadre, una al giorno');
-ok(giri[0].join() !== giri[1].join() && giri[1].join() !== giri[2].join() && giri[0][19] !== giri[1][0] && giri[1][19] !== giri[2][0], 'finito il giro l’ordine cambia, e la stessa squadra non capita due giorni di fila');
+ok(giri[0].join() !== giri[1].join() && giri[1].join() !== giri[2].join() && giri[0][19] !== giri[1][0] && giri[1][19] !== giri[2][0], 'ogni venti giorni l’ordine cambia, e la stessa squadra non capita due giorni di fila');
 ok(T.rigToday('2026-12-30').team === T.rigToday('2026-12-30').team && T.rigToday('2026-12-30').team !== T.rigToday('2026-12-31').team, 'la squadra di oggi è uguale per tutti e domani cambia');
 setNow(start + 10 * 3600e3); T.GS().rig = null; T.GS().giri = 0; T.GS().best.rigori = 0; T.ui.view = 'g-rigori';
 let an = 0, vinte = 0, nomi = 0, tiri = 0, colori = 0;
@@ -151,7 +151,39 @@ ok(T.GS().rig.won.length === 1 && T.GS().rig.won[0] === giri[0][0], 'battere pi�
 const vinci = async () => { T.ui.gm = null; T.vGRigori(); const M = T.ui.gm; M.me = [true, true, true]; M.cpu = [false, false, false]; M.last = { turn: 'save', z: 0, kz: 0, res: 'save', who: M.sq.sh[0] }; await act('next'); return M; };
 let Mx; for (let i = 1; i < 20; i++) { setNow(start + i * DAY + 10 * 3600e3); Mx = await vinci(); if (Mx.opp !== giri[0][i] || !Mx.won) fail++; }
 h = T.vGRigori(); ok(T.GS().rig.won.length === 20 && Mx.giro && T.GS().giri === 1 && /tutte le squadre del giro/.test(h) && (h.match(/class="w /g) || []).length === 20 && !bad(h), 'venti giorni, venti vittorie: il giro è completo e la schermata lo dice');
-setNow(start + 20 * DAY + 10 * 3600e3); T.ui.gm = null; h = T.vGRigori(); ok(T.ui.gm.opp === giri[1][0] && T.GS().rig.won.length === 0 && /Battute in questo giro: <strong[^>]*>0<\/strong> su 20/.test(h), 'il giorno dopo parte un giro nuovo, da zero, con un altro ordine');
+setNow(start + 20 * DAY + 10 * 3600e3); T.ui.gm = null; h = T.vGRigori(); ok(T.ui.gm.opp === giri[1][0] && T.GS().rig.won.length === 0 && /Battute in questo giro: <strong[^>]*>0<\/strong> su 20/.test(h), 'completato il giro, il giorno dopo si riparte da zero');
+// Il giro è personale: cambiare giro di calendario o saltare dei giorni non cancella le squadre battute.
+{ T.GS().rig = null; T.GS().giri = 0; const ora = i => setNow(start + i * DAY + 10 * 3600e3), prima = giri[1].slice(0, 5);
+  for (let i = 0; i < 5; i++) { ora(20 + i); await vinci(); }
+  ora(40); T.ui.gm = null; h = T.vGRigori();
+  ok(T.GS().rig.won.length === 5 && /Battute in questo giro: <strong[^>]*>5<\/strong> su 20/.test(h) && /Restano segnate anche se salti dei giorni/.test(h), 'saltare quindici giorni e passare al giro di calendario successivo non cancella le cinque squadre battute');
+  // sotto la griglia: le squadre che mancano e fra quanti giorni tornano, dalla più vicina
+  const mancano = (hh, g0) => { const out = []; hh.replace(/<strong>([^<]+)<\/strong> (oggi|domani|tra (\d+) giorni)/g, (_, n, q, k) => { out.push([n, q === 'oggi' ? 0 : q === 'domani' ? 1 : +k]); });
+    return out.length && out.every(([n, k], j) => T.rigToday(T.gday(start + (g0 + k) * DAY)).team === n.replace(/&#39;|&apos;/g, '’') && !T.GS().rig.won.includes(n) && (!j || out[j - 1][1] < k)) ? out : null; };
+  let mm = mancano(h, 40); ok(mm && mm.length === 4 && mm[0][1] <= 1 && /Le prossime che ti mancano/.test(h) && / e altre 11\./.test(h), 'sotto la griglia si leggono le prossime squadre che mancano, ognuna con il giorno giusto in cui torna: ' + (mm || []).map(x => x.join(' +')).join(', '));
+  { const salva = T.GS().rig; ora(59); T.GS().rig = { won: [giri[2][19]], d: T.gday(start + 59 * DAY) }; T.ui.gm = null; const h2 = T.vGRigori(), m2 = mancano(h2, 59);
+    ok(m2 && m2.length === 4 && m2[0][1] >= 1, 'l’ultimo giorno di un sorteggio i giorni di attesa si contano sul sorteggio successivo, già noto: ' + (m2 || []).map(x => x.join(' +')).join(', '));
+    T.GS().rig = { won: giri[2].slice(0, 19), d: '2000-01-01' }; T.ui.gm = null; ok(/Ti manca solo: <strong>[^<]+<\/strong> oggi\./.test(T.vGRigori()), 'quando ne resta una lo dice');
+    T.GS().rig = salva; ora(40); T.ui.gm = null; }
+  const atteso = Math.max(...giri[2].map((x, i) => prima.includes(x) ? -1 : i)); let fine = -1, gia = 0, giaAttese = 0, oggi = 0, storto = 0;
+  for (let i = 0; i <= atteso; i++) { ora(40 + i); const sq = giri[2][i], vecchia = prima.includes(sq), n0 = T.GS().rig.won.length;
+    T.ui.gm = null; if (vecchia !== /L’hai già battuta in questo giro: oggi giochi per la serie di vittorie/.test(T.vGRigori())) storto++;
+    if (vecchia) { giaAttese++; if (/Battuta oggi/.test(strip(T.vGioca()))) oggi++; }
+    const M = await vinci(), hh = T.vGRigori(); if (M.opp !== sq || !M.won) storto++;
+    if (vecchia) { if (M.had && !M.first && T.GS().rig.won.length === n0 && /L’avevi già battuta in questo giro/.test(hh)) gia++; }
+    else if (M.had || !M.first || T.GS().rig.won.length !== n0 + 1) storto++;
+    if (!/Battuta oggi/.test(strip(T.vGioca()))) oggi++;
+    if (M.giro) { if (fine < 0) fine = i; else storto++; } }
+  ok(giaAttese > 0 && gia === giaAttese && oggi === 0 && storto === 0, `una squadra già battuta che torna a essere quella del giorno non risulta «battuta oggi» finché non la ribatti, e ribatterla non conta due volte (${giaAttese} casi)`);
+  h = T.vGRigori(); ok(fine === atteso && T.GS().giri === 1 && T.GS().rig.won.length === 20 && /Giro completato: da domani si riparte da zero/.test(h), 'il giro si chiude il giorno in cui batti l’ultima squadra che ti mancava, anche a cavallo di due giri di calendario');
+  ora(41 + atteso); T.ui.gm = null; h = T.vGRigori(); ok(T.GS().rig.won.length === 0 && T.GS().giri === 1 && /<strong[^>]*>0<\/strong> su 20/.test(h) && /Giri completati finora: <strong[^>]*>1<\/strong>\./.test(h), 'il giorno dopo il nuovo giro personale parte da zero, e la schermata ricorda i giri completati');
+  // chi arriva dalla versione col giro a calendario conserva le squadre battute
+  const t0 = T.rigToday(); T.GS().rig = { c: t0.c - 1, won: [giri[0][0], giri[0][1]] }; T.ui.gm = null; T.vGRigori();
+  ok(T.GS().rig.won.length === 2, 'il vecchio salvataggio legato al calendario non viene più azzerato al cambio di giro');
+  T.GS().rig = { c: t0.c, won: [t0.team] }; ok(/Battuta oggi/.test(strip(T.vGioca())), 'chi ha battuto la squadra di oggi con la versione precedente la vede ancora come battuta');
+  T.GS().rig = { won: ['Squadra Inesistente', giri[0][3], giri[0][3], 7] }; T.vGioca(); ok(T.GS().rig.won.join() === giri[0][3], 'squadre sparite dal campionato, doppioni e valori strani escono dal conto');
+  T.GS().rig = 'rotto'; T.vGioca(); ok(Array.isArray(T.GS().rig.won) && !T.GS().rig.won.length, 'un salvataggio del giro rovinato riparte pulito senza errori');
+  T.GS().rig = null; T.GS().giri = 0; }
 ok(/Oggi contro (il |la |l’|lo )/.test(strip(T.vGioca())), 'la pagina Gioca dice contro chi si tira oggi');
 setNow(day0);
 
@@ -176,13 +208,17 @@ T.ui.gm = null; T.vGTop5(); M5 = T.ui.gm; for (const p of players.filter(p => !p
 h = T.vGTop5(); ok(M5.done && M5.score === 0 && M5.q.list.every(x => h.includes(x.n)) && (h.match(/<div class="gbtn no"/g) || []).length === 5 && (h.match(/<span class="gbtn no"/g) || []).length === 3, 'tre errori: partita finita, la classifica viene svelata e i tre nomi sbagliati restano in rosso');
 
 
-// 12. Contro chi gioca? / Com'è finita?
-T.ui.gm = null; T.ui.view = 'g-contro'; h = T.vGContro(); I = T.ui.gm.items;
-ok(I.length === 12 && I.every(q => { const g = T.D.cal.giornate.find(g => g.n === q.g), m = g.matches.find(m => (q.home ? m.h : m.a) === q.tm); return m && (q.home ? m.a : m.h) === q.opp && new Set(q.opts).size === 4 && q.opts.includes(q.opp); }) && !bad(h), 'Contro chi gioca: dodici domande che corrispondono al calendario');
-for (let i = 0; i < 12; i++) { await act('mc', { v: I[i].opp }); if (bad(T.vGContro()) || !noWord(T.vGContro())) fail++; await act('next'); } ok(T.ui.gm.done && T.ui.gm.score === 12, 'dodici su dodici');
-T.ui.gm = null; T.ui.view = 'g-finita'; h = T.vGFinita(); I = T.ui.gm.items;
-ok(I.length === 10 && I.every(q => q.score === q.m.hs + '-' + q.m.as && new Set(q.opts).size === 4 && q.opts.includes(q.score)) && !bad(h), 'Com’è finita: dieci partite giocate, quattro risultati diversi, quello vero c’è');
-for (let i = 0; i < 10; i++) { await act('mc', { v: i < 6 ? I[i].score : I[i].opts.find(o => o !== I[i].score) }); if (bad(T.vGFinita())) fail++; await act('next'); } ok(T.ui.gm.done && T.ui.gm.score === 6, 'sei su dieci');
+// 12. Partite e risultati (i vecchi «Contro chi gioca?» e «Com'è finita?» in un gioco solo)
+T.ui.gm = null; T.ui.view = 'g-partite'; h = T.vGPartite(); I = T.ui.gm.items;
+{ const C = I.filter(q => q.kind === 'c'), F = I.filter(q => q.kind === 'f');
+  ok(I.length === 12 && C.length === 6 && F.length === 6 && C.every(q => { const g = T.D.cal.giornate.find(g => g.n === q.g), m = g.matches.find(m => (q.home ? m.h : m.a) === q.tm); return m && (q.home ? m.a : m.h) === q.opp && q.ok === q.opp && new Set(q.opts).size === 4 && q.opts.includes(q.opp); }) &&
+    F.every(q => q.score === q.m.hs + '-' + q.m.as && q.ok === q.score && new Set(q.opts).size === 4 && q.opts.includes(q.score)) && !bad(h), 'Partite e risultati: dodici domande, sei sugli avversari e sei sui risultati, tutte fedeli al calendario');
+  let storte = 0; for (let n = 0; n < 200; n++) { const X = T.partiteBuild(); if (X.length !== 12) storte++; for (const c of X.filter(q => q.kind === 'c')) if (X.some(f => f.kind === 'f' && f.g === c.g && (f.m.h === c.tm || f.m.a === c.tm))) storte++; }
+  ok(storte === 0, 'in 200 partite nessuna domanda sugli avversari riguarda una partita che compare anche tra i risultati (si svelerebbero a vicenda)'); }
+{ const viste = { c: 0, f: 0 };
+  for (let i = 0; i < 12; i++) { const x = T.vGPartite(); if (I[i].kind === 'c' ? /contro chi gioca\?/.test(x) && !/com’è finita\?/.test(x) : /com’è finita\?/.test(x) && !/contro chi gioca\?/.test(x)) viste[I[i].kind]++;
+    await act('mc', { v: i < 9 ? I[i].ok : I[i].opts.find(o => o !== I[i].ok) }); if (bad(T.vGPartite()) || !noWord(T.vGPartite())) fail++; await act('next'); }
+  ok(T.ui.gm.done && T.ui.gm.score === 9 && viste.c === 6 && viste.f === 6 && T.GS().best.cal === 9 && /Record: 9 su 12/.test(T.vGioca()), 'nove su dodici: ogni domanda ha la sua intestazione e il record è salvato'); }
 
 // 13. Quiz storico
 ok(T.STORIA.length >= 70 && T.STORIA.every(e => e.length === 5 && new Set(e.slice(1)).size === 4 && e.every(x => x && x.trim() === x)) && new Set(T.STORIA.map(e => e[0])).size === T.STORIA.length, `Quiz storico: ${T.STORIA.length} domande, ognuna con quattro risposte diverse`);
@@ -192,11 +228,9 @@ await act('mc', { v: I[0].ok }); await wait(1150); ok(T.ui.gm.i === 1 && T.ui.gm
 await act('mc', { v: I[1].opts.find(o => o !== I[1].ok) }); h = T.vGStoria(); ok(/gbtn  ok/.test(h) && /gbtn  no/.test(h) && noWord(h), 'risposta sbagliata: rossa la tua, verde quella giusta'); await act('next');
 for (let i = 2; i < 10; i++) { await act('mc', { v: I[i].ok }); await act('next'); } ok(T.ui.gm.done && T.ui.gm.score === 9, 'nove su dieci');
 
-// 14. Chi schieri?
-T.ui.gm = null; T.ui.view = 'g-schieri'; T.EXC.clear(); h = T.vGSchieri(); I = T.ui.gm.items;
-ok(I.length === 10 && I.every(q => q.a.p.r === q.b.p.r && q.win === String((q.a.e.vote > q.b.e.vote ? q.a : q.b).p.id) && q.a.e.vote !== q.b.e.vote) && !/voto atteso \d/.test(h) && !bad(h), 'Chi schieri: dieci coppie dello stesso ruolo, il voto resta coperto');
-await act('mc', { v: I[0].win }); h = T.vGSchieri(); ok(/voto atteso \d/.test(h) && /gbtn col ok/.test(h) && !bad(h), 'dopo la scelta compaiono i due voti attesi'); await act('next');
-for (let i = 1; i < 10; i++) { await act('mc', { v: I[i].win }); await act('next'); } ok(T.ui.gm.done && T.ui.gm.score === 10, 'dieci su dieci');
+// 14. Giochi tolti o uniti: i vecchi indirizzi portano nel posto giusto
+ok(T.gate('g-contro') === 'g-partite' && T.gate('g-finita') === 'g-partite' && T.gate('g-schieri') === 'gioca' && !T.VIEWS['g-schieri'] && !T.VIEWS['g-contro'] && !T.GAMES.some(g => /schieri|contro|finita/.test(g[0])) && !/Chi schieri|Contro chi gioca|Com’è finita/.test(T.vGioca()),
+  '«Chi schieri?» non c’è più; i vecchi indirizzi dei due quiz uniti portano a «Partite e risultati»');
 
 // 15. Punizione
 T.ui.gm = null; T.ui.view = 'g-punizione'; h = T.vGPunizione(); let P = T.ui.gm; const z0 = P.zw;
@@ -230,7 +264,7 @@ ok(rotti.length === 0, 'a inizio stagione (nessuna presenza, nessun risultato) t
 const inizio = T.vfBuild('2027-08-20'); ok(inizio.length === 10, 'la sfida del giorno trova dieci domande anche a inizio stagione');
 T.ui.gm = null; T.vGOrdine(); const nO = T.ui.gm.items.length; T.ui.gm = null; T.vGIntruso(); const nI = T.ui.gm.items.length; T.ui.gm = null; T.vGTop5(); const nT = !!T.ui.gm.q;
 ok(nO === 8 && nI === 10 && nT, 'ordine, intruso e primi cinque funzionano con le sole quotazioni');
-T.ui.gm = null; ok(/abbastanza partite giocate/.test(T.vGFinita()), '«Com’è finita?» spiega che servono partite giocate');
+T.ui.gm = null; T.vGPartite(); ok(T.ui.gm.items.length === 12 && T.ui.gm.items.every(q => q.kind === 'c'), 'senza risultati in calendario «Partite e risultati» fa dodici domande sugli avversari');
 T.D.listone = { players: [], updatedAt: 'vuoto', src: {} }; T.EXC.clear();
 rotti = V.filter(v => { T.ui.gm = null; T.ui.view = v; try { return bad(T.VIEWS[v]()); } catch (e) { console.log(v, e.message); return true; } });
 ok(rotti.length === 0, 'senza listone nessuna schermata si rompe' + (rotti.length ? ': ' + rotti : ''));
@@ -309,20 +343,43 @@ await act('again'); MB = T.ui.gm; await act('bg-go'); T.ui.view = 'gioca'; setNo
 { const sl = T.D.listone; T.D.listone = { players: players.slice(0, 60).map(p => Object.assign({}, p, { t: 'Inter' })), updatedAt: 'una squadra', src: {} }; T.ui.gm = null; T.ui.view = 'g-incroci'; const x = T.vGIncroci(); ok(/servono più calciatori|serve il listone/.test(x) && !bad(x), 'con una sola squadra nel listone il gioco lo spiega invece di rompersi'); T.D.listone = sl; T.ui.gm = null; }
 T.ui.view = 'g-manca';
 
-// 22. Chi manca?
-h = T.vGManca(); const MMa = T.ui.gm;
+// 22. Chi manca?: tre caselle vuote per squadra, il cognome si scrive
+T.GS().best.manca = 7; h = T.vGManca(); const MMa = T.ui.gm; els['#cres'] = { innerHTML: '' };
 { const pv = p => p.st && p.st.pv || 0; let giuste = 0;
-  for (const q of MMa.items) { const sq = players.filter(p => p.t === q.t && pv(p) > 0), all = [...q.xi.P, ...q.xi.D, ...q.xi.C, ...q.xi.A], m = all.find(p => String(p.id) === q.m);
+  for (const q of MMa.items) { const sq = players.filter(p => p.t === q.t && pv(p) > 0), all = [...q.xi.P, ...q.xi.D, ...q.xi.C, ...q.xi.A];
     const top = (r, n) => sq.filter(p => p.r === r).sort((a, b) => pv(b) - pv(a) || (b.qa || 0) - (a.qa || 0)).slice(0, n).map(p => p.id).join();
-    if (q.xi.P.length === 1 && q.xi.D.length === 4 && q.xi.C.length === 3 && q.xi.A.length === 3 && all.every(p => p.t === q.t) && ['P', 'D', 'C', 'A'].every(r => q.xi[r].map(p => p.id).join() === top(r, q.xi[r].length)) && m && m.r !== 'P' &&
-      q.opts.length === 4 && q.opts.filter(p => String(p.id) === q.m).length === 1 && q.opts.every(p => p.r === m.r && (String(p.id) === q.m || (p.t !== q.t && !all.some(x => T.surname(x.n) === T.surname(p.n))))) && new Set(q.opts.map(p => T.surname(p.n))).size === 4) giuste++; }
-  ok(MMa.items.length === 8 && giuste === 8 && new Set(MMa.items.map(q => q.t)).size === 8 && !bad(h), 'Chi manca?: otto squadre diverse, undici davvero i più presenti per ruolo (1-4-3-3), una sola risposta giusta e tre nomi di altre squadre nello stesso ruolo'); }
-{ const q = MMa.items[0], m = [...q.xi.D, ...q.xi.C, ...q.xi.A].find(p => String(p.id) === q.m), pitch = h.slice(h.indexOf('class="xip"'), h.indexOf('class="gopt'));
-  ok((pitch.match(/class="xi /g) || []).length === 11 && (pitch.match(/class="xi q">\?</g) || []).length === 1 && !pitch.includes('>' + T.surname(m.n) + '<') && h.includes(q.t), 'in campo dieci cognomi e un punto di domanda; il nome mancante non si legge');
-  await act('mc', { v: q.m }); h = T.vGManca(); ok(MMa.score === 1 && /class="xi ok">/.test(h) && h.includes('>' + T.surname(m.n) + '<') && (h.match(/gbtn\s+ok/g) || []).length === 1, 'risposta giusta: il cognome compare in verde al suo posto'); await wait(1100); ok(MMa.i === 1 && MMa.ans == null, 'e passa da solo alla squadra successiva'); }
-{ const q = MMa.items[1], w = q.opts.find(p => String(p.id) !== q.m); await act('mc', { v: String(w.id) }); h = T.vGManca(); ok(MMa.score === 1 && /class="xi no">/.test(h) && (h.match(/gbtn\s+no/g) || []).length === 1 && (h.match(/gbtn\s+ok/g) || []).length === 1, 'risposta sbagliata: rosso, e si vede chi era'); await wait(2100); }
-for (let i = 2; i < 8; i++) { await act('mc', { v: MMa.items[i].m }); await wait(1050); }
-ok(MMa.done && MMa.score === 7 && T.GS().best.manca === 7 && /Record: 7 su 8/.test(T.vGioca()), 'fine partita: 7 su 8 e record salvato');
+    if (q.xi.P.length === 1 && q.xi.D.length === 4 && q.xi.C.length === 3 && q.xi.A.length === 3 && all.every(p => p.t === q.t) && ['P', 'D', 'C', 'A'].every(r => q.xi[r].map(p => p.id).join() === top(r, q.xi[r].length)) &&
+      q.hide.length === 3 && new Set(q.hide).size === 3 && q.hide.every(id => all.some(p => String(p.id) === id)) && new Set(all.map(p => T.surname(p.n))).size === 11) giuste++; }
+  ok(MMa.items.length === 5 && giuste === 5 && new Set(MMa.items.map(q => q.t)).size === 5 && MMa.max === 15 && !bad(h), 'Chi manca?: cinque squadre diverse, undici davvero i più presenti per ruolo (1-4-3-3), tre assenti ciascuna'); }
+const mAll = q => [...q.xi.A, ...q.xi.C, ...q.xi.D, ...q.xi.P], mHid = q => mAll(q).filter(p => q.hide.includes(String(p.id))), mVis = q => mAll(q).filter(p => !q.hide.includes(String(p.id)));
+const mPick = p => act('mn-pick', { id: String(p.id) });
+{ const q = MMa.items[0], H = mHid(q), vis = mVis(q);
+  ok((h.match(/class="xi[ "]/g) || []).length === 11 && (h.match(/data-a="mn-cell"/g) || []).length === 3 && H.every(p => !h.includes('>' + T.surname(p.n) + '<')) && vis.every(p => h.includes('>' + T.surname(p.n) + '<')) && !/data-a="mc"/.test(h) && /id="cq"/.test(h) && h.includes(q.t),
+    'in campo otto cognomi e tre punti di domanda da toccare; niente elenco di risposte, solo il campo per scrivere');
+  ok(MMa.cell === String(H[0].id) && new RegExp('Casella scelta: ' + T.ROLE[H[0].r].n.toLowerCase() + '\\.').test(h) && (h.match(/class="xi q sel"/g) || []).length === 1, 'la prima casella vuota è già scelta, e si legge di che ruolo è');
+  // la ricerca: niente squadra accanto al nome, niente calciatori già in campo
+  T.ui.cq = T.surname(H[0].n).slice(0, 4); T.renderCRes(); let r = els['#cres'].innerHTML;
+  ok(r.includes('data-a="mn-pick" data-id="' + H[0].id + '"') && !/muted small/.test(r) && !r.includes('>' + q.t + '<') && !bad(r), 'scrivendo le prime lettere compare il calciatore, senza la squadra accanto (sarebbe un suggerimento)');
+  T.ui.cq = T.surname(vis[0].n); T.renderCRes(); ok(!els['#cres'].innerHTML.includes('data-id="' + vis[0].id + '"'), 'chi è già in campo non compare tra i risultati');
+  T.ui.cq = 'x'; T.renderCRes(); ok(els['#cres'].innerHTML === '', 'con una lettera sola non compare nulla');
+  await mPick(H[0]); h = T.vGManca(); ok(MMa.score === 1 && MMa.found.length === 1 && MMa.cell === String(H[1].id) && (h.match(/class="xi ok"/g) || []).length === 1 && h.includes('>' + T.surname(H[0].n) + '<') && T.ui.cq === '', 'nome giusto: il cognome compare in verde al suo posto e si passa alla casella vuota successiva');
+  await act('mn-cell', { id: String(H[2].id) }); ok(MMa.cell === String(H[2].id), 'toccando un’altra casella vuota si sceglie quella');
+  await act('mn-cell', { id: String(vis[0].id) }); await act('mn-cell', { id: String(H[0].id) }); ok(MMa.cell === String(H[2].id), 'le caselle piene e quelle già indovinate non si scelgono');
+  await mPick(H[1]); h = T.vGManca(); ok(MMa.score === 2 && MMa.err === 0 && /c’è: era in un’altra casella/.test(h) && MMa.cell === String(H[2].id), 'un assente scritto nella casella sbagliata vale lo stesso, e l’app lo dice');
+  await mPick(H[1]); ok(MMa.score === 2, 'lo stesso nome non conta due volte');
+  await mPick(H[2]); h = T.vGManca(); ok(MMa.score === 3 && MMa.ans === 'fine' && (h.match(/class="xi ok"/g) || []).length === 3 && !/id="cq"/.test(h) && /data-a="next"/.test(h) && !bad(h), 'trovati tutti e tre: campo completo e pulsante per andare avanti');
+  await act('next'); }
+{ const q = MMa.items[1], H = mHid(q), altri = players.filter(p => p.t !== q.t && !p.gone).slice(0, 4); h = T.vGManca();
+  ok(MMa.i === 1 && MMa.found.length === 0 && MMa.err === 0 && MMa.wrong.length === 0 && MMa.cell === String(H[0].id) && /Squadra 2 di 5/.test(h) && /Errori rimasti: <strong>3<\/strong>/.test(h), 'squadra successiva: si riparte con tre errori e la prima casella scelta');
+  await mPick(altri[0]); await mPick(altri[0]); h = T.vGManca(); ok(MMa.err === 1 && MMa.ans == null && /Errori rimasti: <strong>2<\/strong>/.test(h) && /Non è tra i tre che mancano/.test(h) && h.includes(T.surname(altri[0].n)), 'nome sbagliato: un errore (una volta sola) e il cognome resta segnato in rosso');
+  T.ui.cq = T.surname(altri[0].n); T.renderCRes(); ok(!els['#cres'].innerHTML.includes('data-id="' + altri[0].id + '"'), 'un nome già sbagliato non viene riproposto');
+  await mPick(altri[1]); await mPick(altri[2]); h = T.vGManca();
+  ok(MMa.err === 3 && MMa.ans === 'fine' && MMa.score === 3 && (h.match(/class="xi no"/g) || []).length === 3 && H.every(p => h.includes('>' + T.surname(p.n) + '<')) && /Tre errori/.test(h) && !/id="cq"/.test(h), 'tre errori: la squadra si chiude e i tre che mancavano compaiono in rosso');
+  await mPick(H[0]); ok(MMa.score === 3, 'a squadra chiusa non si aggiungono punti'); await act('next'); }
+{ const q = MMa.items[2], H = mHid(q); await mPick(H[1]); await act('mn-skip'); h = T.vGManca();
+  ok(MMa.ans === 'fine' && MMa.score === 4 && (h.match(/class="xi ok"/g) || []).length === 1 && (h.match(/class="xi no"/g) || []).length === 2, '«Non li so» mostra chi manca: verde quello trovato, rossi gli altri due'); await act('next'); }
+for (let i = 3; i < 5; i++) { for (const p of mHid(MMa.items[i])) await mPick(p); await act('next'); }
+h = T.vGManca(); ok(MMa.done && MMa.score === 10 && /10\/15/.test(h) && T.GS().best.manca3 === 10 && T.GS().best.manca === 7 && /Record: 10 su 15/.test(T.vGioca()), 'fine partita: 10 su 15, record nuovo salvato a parte da quello della vecchia versione del gioco');
 { const sl = T.D.listone; T.D.listone = { players: players.map(p => Object.assign({}, p, { st: null })), updatedAt: 'senza statistiche', src: {} }; T.ui.gm = null; const x = T.vGManca(); ok(/servono le presenze/.test(x) && !bad(x), 'senza presenze il gioco lo spiega invece di rompersi'); T.D.listone = sl; T.ui.gm = null; }
 
 // 23. Serpentina
@@ -376,6 +433,94 @@ await act('sp-go'); h = T.vGSerpentina(); ok(MS.on && /<canvas id="spC"/.test(h)
   const C = T.spNew(); C.on = true; C.next = 1e9; C.t = 20; C.x = C.tx = 270; C.rows = [riga(0, [0], { ch: true })]; for (let i = 0; i < 60; i++) T.spStep(C, 1 / 60, Math.random); ok(C.rows[0].xs[0] > 70 && C.rows[0].xs[0] < 80, 'il difensore che pressa si avvicina piano (45 punti al secondo)'); }
 T.ui.gm = null; T.ui.view = 'gioca';
 
+// 23b. Palleggi
+{ let s2 = 5; const r2 = () => { s2 = (s2 * 1103515245 + 12345) % 2147483648; return s2 / 2147483648; }; const giu = (M, n) => { for (let i = 0; i < n && !M.done; i++) T.pgStep(M, 1 / 60, r2); };
+  T.ui.gm = null; T.ui.view = 'g-palleggi'; h = T.vGPalleggi(); let M = T.ui.gm;
+  ok(/data-a="pg-go"/.test(h) && !/<canvas/.test(h) && /tre palloni/.test(h) && !bad(h), 'Palleggi: prima la spiegazione e il pulsante Via');
+  await act('pg-go'); M.run++; h = T.vGPalleggi(); ok(M.on && /<canvas id="pgC"/.test(h) && !/data-a="pg-key"/.test(h) && M.vy < 0 && M.lives === 3 && !bad(h), 'al via compare il campo e il pallone parte da terra verso l’alto');
+  ok(T.pgKick(M, M.x, M.y, r2) === false && M.n === 0 && M.miss > 0 && M.bad, 'toccarlo mentre sale non vale, e compare la × del tocco fuori tempo');
+  let top = 999; while (M.vy <= 0) { T.pgStep(M, 1 / 60, r2); top = Math.min(top, M.y); } ok(top > 70 && top < 110, 'la prima alzata arriva in alto ma resta nel campo (quota ' + Math.round(top) + ')');
+  ok(M.y < T.PGA && !(M.miss > 0) && T.pgKick(M, M.x, M.y, r2) === false && M.n === 0 && M.miss > 0, 'mentre scende ma è ancora sopra la fascia chiara il tocco non vale');
+  while (M.y < 165) T.pgStep(M, 1 / 60, r2);
+  ok(!(M.miss > 0) && T.pgKick(M, M.x + 80, M.y, r2) === false && M.n === 0 && M.miss > 0 && T.pgKick(M, M.x, M.y, r2) === false, 'un tocco a vuoto non fa punti e per un attimo non si può ritoccare: niente raffiche');
+  giu(M, 6); ok(M.miss > 0 && M.miss < .25, 'il blocco dopo un tocco a vuoto dura solo un attimo'); M.miss = 0; ok(T.pgKick(M, M.x + 20, M.y, r2) === true && M.n === 1 && M.score === 1 && M.streak === 1 && M.vy < 0 && M.vx < 0, 'tocco giusto mentre scende: un punto, il pallone risale e, colpito a destra, scappa a sinistra');
+  while (M.vy <= 0) T.pgStep(M, 1 / 60, r2); while (M.y <= T.PGZ) T.pgStep(M, 1 / 60, r2); ok(T.pgKick(M, M.x, M.y, r2) === true && M.score === 3 && M.flash && M.flash.txt === '×2', 'preso sotto la linea tratteggiata vale doppio');
+  let fuori = 0, cadute = 0; const l0 = M.lives; for (let i = 0; i < 400 && M.lives === l0; i++) { T.pgStep(M, 1 / 60, r2); if (M.x < 15 || M.x > 285) fuori++; }
+  ok(M.lives === 2 && M.streak === 0 && M.wait > 0 && fuori === 0 && M.best === 2, 'se tocca terra si perde un pallone e la serie riparte da zero; il pallone non esce mai dai lati');
+  giu(M, 60); ok(M.wait <= 0 && M.vy < 0 && M.y < T.PGG, 'dopo un attimo il pallone riparte');
+  giu(M, 2000); ok(M.done && M.lives === 0, 'tre palloni a terra: partita finita');
+  // un giocatore preciso va avanti a lungo, uno impreciso no: la difficoltà cresce con i palleggi
+  const gioca = (jt, ex) => { const X = T.pgNew(); X.on = true; T.pgServe(X, r2); let t = 0; while (!X.done && t < 900) { T.pgStep(X, 1 / 60, r2); t += 1 / 60; if (X.vy > 0 && !(X.wait > 0) && X.y > 200 && !(X.miss > 0)) T.pgKick(X, X.x + (r2() - .5) * 2 * ex, X.y + X.vy * (r2() - .5) * 2 * jt, r2); } return X.n; };
+  const med = (jt, ex) => { const a = []; for (let i = 0; i < 25; i++) a.push(gioca(jt, ex)); return a.sort((x, y) => x - y)[12]; }, bravo = med(.045, 12), medio = med(.06, 15), scarso = med(.09, 22);
+  ok(scarso >= 3 && scarso < medio && medio < bravo && medio >= 15 && medio <= 90, `difficoltà che cresce: palleggi a partita (mediana) ${scarso} con mira incerta, ${medio} con mira media, ${bravo} con mira buona`);
+  ok(T.pgT({ n: 0 }) === 44 && T.pgT({ n: 200 }) === 27 && T.pgG({ n: 0 }) === 820 && T.pgG({ n: 500 }) === 2000, 'bersaglio e gravità partono larghi e hanno un limite');
+  // tocchi a raffica sul pallone, senza guardare: non portano lontano, e il pallone non esce mai dall'alto
+  { let alto = 999, peggio = 0; for (const ogni of [.05, .1, .2, .32]) for (let k = 0; k < 15; k++) { const X = T.pgNew(); X.on = true; T.pgServe(X, r2); let t = 0, next = 0; while (!X.done && t < 900) { T.pgStep(X, 1 / 60, r2); t += 1 / 60; alto = Math.min(alto, X.y); if (t >= next) { next = t + ogni; T.pgKick(X, X.x, X.y, r2); } } peggio = Math.max(peggio, X.done ? X.n : 9999); }
+    ok(peggio < bravo * 2 && peggio < 150 && alto >= 25, `toccare a raffica non conviene (al massimo ${peggio} palleggi in 60 partite) e il pallone resta sempre nel campo (quota più alta ${Math.round(alto)})`); }
+  // il ciclo vero: l'ultimo pallone tocca terra, il record viene salvato e compare la schermata finale
+  T.ui.gm = null; T.GS().best.pal = 0; T.vGPalleggi(); M = T.ui.gm; await act('pg-go'); M.lives = 1; M.score = 7; M.n = 6; M.best = 4; M.y = T.PGG - 16; M.vy = 300; M.vx = 0;
+  let now = day0; for (let i = 0; i < 6 && !M.done; i++) { now += 40; setNow(now); await wait(25); } setNow(day0);
+  h = T.vGPalleggi(); ok(M.done && T.GS().best.pal === 7 && />7</.test(h) && /6 palleggi, la serie più lunga è di 4/.test(h) && /data-a="again"/.test(h) && /Record: 7 punti/.test(T.vGioca()) && !bad(h), 'a partita finita il record è salvato e la schermata dice palleggi e serie più lunga');
+  T.ui.gm = null; }
+
+// 23c. Torello
+{ let s3 = 9; const r3 = () => { s3 = (s3 * 1103515245 + 12345) % 2147483648; return s3 / 2147483648; }; const vai = (M, n) => { for (let i = 0; i < n && !M.done; i++) T.toStep(M, 1 / 60, r3); };
+  T.ui.gm = null; T.ui.view = 'g-torello'; h = T.vGTorello(); let M = T.ui.gm;
+  ok(/data-a="to-go"/.test(h) && !/<canvas/.test(h) && /tre palloni/.test(h) && !bad(h), 'Torello: prima la spiegazione e il pulsante Via');
+  await act('to-go'); M.run++; h = T.vGTorello(); ok(M.on && M.h >= 0 && M.h < 5 && M.frz > 0 && /<canvas id="toC"/.test(h) && (h.match(/data-a="to-pass"/g) || []).length === 5 && M.d.length === 1 && !bad(h), 'al via: cinque compagni, un difensore al centro, un attimo di respiro prima che parta');
+  ok(T.TOP.length === 5 && T.TOP.every(p => Math.abs(Math.hypot(p.x - T.TOC.x, p.y - T.TOC.y) - 122) < .01 && p.x > 25 && p.x < 275 && p.y > 25 && p.y < 335), 'i cinque compagni stanno in cerchio, dentro il campo');
+  ok(T.toPass(M, (M.h + 1) % 5) === false, 'finché il difensore non parte non si passa'); vai(M, 40);
+  ok(M.frz <= 0 && T.toPass(M, M.h) === false && T.toPass(M, 7) === false, 'non si passa a sé stessi né a chi non c’è');
+  const a = M.h, vic = (a + 1) % 5, poi = (a + 2) % 5; ok(T.toPass(M, vic) === true && M.ball && !M.ball.far && T.toPass(M, poi) === false && M.ball.to === vic && M.want === poi, 'passaggio al vicino: il pallone parte; un tocco dato mentre viaggia non lo devia, resta in attesa');
+  vai(M, 17); ok(!M.ball && M.h === vic && M.n === 1 && M.score === 1 && M.ctl > 0, 'arrivato: un punto, ora la palla ce l’ha lui, che ha bisogno di un attimo per controllarla');
+  M.d[0].x = T.TOP[(a + 4) % 5].x; M.d[0].y = T.TOP[(a + 4) % 5].y; vai(M, 8); ok(M.ball && M.ball.from === vic && M.ball.to === poi && M.want == null, 'finito il controllo parte da solo il passaggio in attesa: toccare a raffica non fa guadagnare tempo');
+  vai(M, 30); ok(!M.ball && M.h === poi && M.n === 2 && M.score === 2 && M.lives === 3 && !(M.ctl > 0), 'e arriva a destinazione');
+  // passaggio lungo con il difensore lontano dalla traiettoria: due punti
+  { const from = M.h, to = (from + 2) % 5, via = T.TOP[(from + 4) % 5]; M.d[0].x = via.x; M.d[0].y = via.y; ok(T.toPass(M, to) === true && M.ball.far, 'a un compagno lontano il passaggio è lungo'); vai(M, 40); ok(M.h === to && M.n === 3 && M.score === 4, 'riuscito: vale due punti'); }
+  // difensore sulla traiettoria: intercettato
+  { const from = M.h, to = (from + 2) % 5, A = T.TOP[from], B = T.TOP[to]; M.d[0].x = (A.x + B.x) / 2; M.d[0].y = (A.y + B.y) / 2; T.toPass(M, to); vai(M, 40);
+    ok(M.lives === 2 && !M.ball && M.frz > 0 && M.flash && M.flash.txt === 'Intercettato' && M.score === 4 && M.want == null && Math.hypot(M.d[0].x - T.TOC.x, M.d[0].y - T.TOC.y) < 20, 'se il difensore è sulla traiettoria il passaggio viene intercettato: un pallone in meno, lui torna al centro'); }
+  // tenere palla troppo a lungo: arriva e la porta via
+  vai(M, 600); ok(M.lives === 1 && M.flash && M.flash.txt === 'Palla persa' || M.done, 'chi tiene palla senza passare la perde');
+  vai(M, 2000); ok(M.done && M.lives === 0, 'tre palloni persi: partita finita');
+  // il secondo difensore
+  { const X = T.toNew(); X.on = true; X.h = 0; X.n = 14; X.d[0].x = T.TOP[3].x; X.d[0].y = T.TOP[3].y; T.toPass(X, 1); for (let i = 0; i < 30; i++) T.toStep(X, 1 / 60, r3);
+    ok(X.n === 15 && X.d.length === 2 && X.flash && /due/.test(X.flash.txt), 'dal quindicesimo passaggio i difensori sono due'); }
+  ok(T.toSpeed({ n: 0 }) === 96 && T.toSpeed({ n: 10 }) > T.toSpeed({ n: 0 }) && T.toSpeed({ n: 95 }) === 419 && T.toSpeed({ n: 96 }) === 420.5 && T.toSpeed({ n: 999 }) === 560, 'il difensore accelera a ogni passaggio, fino a correre quanto il pallone');
+  // partite simulate: chi decide in fretta va più avanti, nessuno va avanti all'infinito, e il passaggio lungo può riuscire
+  const partita = (react, lungo) => { const X = T.toNew(); X.on = true; X.h = Math.floor(r3() * 5); X.frz = .6; let hold = 0, t = 0, rt = react * (.8 + r3() * .4), lunghi = 0;
+    while (!X.done && t < 600) { const n0 = X.n, era = X.ball; T.toStep(X, 1 / 60, r3); t += 1 / 60; if (era && era.far && X.n > n0) lunghi++; if (X.ball || X.frz > 0) { hold = 0; continue; } hold += 1 / 60; if (hold < rt) continue;
+      const dist = i => Math.min(...X.d.map(d => Math.hypot(d.x - T.TOP[i].x, d.y - T.TOP[i].y))), c = [0, 1, 2, 3, 4].filter(i => i !== X.h && (Math.abs(i - X.h) % 5 === 2 || Math.abs(i - X.h) % 5 === 3) === lungo);
+      T.toPass(X, c.sort((x, y) => dist(y) - dist(x))[0]); hold = 0; rt = react * (.8 + r3() * .4); }
+    return { n: X.n, t, lunghi }; };
+  const medP = (react, lungo) => { const g = []; for (let i = 0; i < 25; i++) g.push(partita(react, lungo)); return { n: g.map(x => x.n).sort((x, y) => x - y)[12], tmax: Math.max(...g.map(x => x.t)), lunghi: g.reduce((s, x) => s + x.lunghi, 0) }; };
+  const svelto = medP(.25, false), medio = medP(.4, false), lento = medP(.6, false), lunghi = medP(.35, true), fulmine = medP(0, false);
+  ok(lento.n >= 5 && lento.n < medio.n && medio.n < svelto.n && medio.n >= 15 && medio.n <= 80, `difficoltà che cresce: passaggi a partita (mediana) ${lento.n} decidendo lenti, ${medio.n} a ritmo normale, ${svelto.n} svelti`);
+  ok(fulmine.tmax < 120 && svelto.tmax < 120 && fulmine.n > svelto.n && fulmine.n < 200, `nessuna partita va avanti all’infinito, nemmeno passando a raffica senza mai sbagliare (${fulmine.n} passaggi, ${Math.round(fulmine.tmax)} secondi al massimo)`);
+  ok(lunghi.lunghi >= 100, `il passaggio lungo può riuscire: ${lunghi.lunghi} riusciti in 25 partite giocate solo così`);
+  // il ciclo vero: l'ultimo pallone perso chiude la partita e salva il record
+  T.ui.gm = null; T.GS().best.tor = 0; T.vGTorello(); M = T.ui.gm; await act('to-go'); M.frz = 0; M.lives = 1; M.score = 21; M.n = 17; M.t = 30.2; M.d[0].x = T.TOP[M.h].x + 26; M.d[0].y = T.TOP[M.h].y;
+  let now = day0; for (let i = 0; i < 8 && !M.done; i++) { now += 40; setNow(now); await wait(25); } setNow(day0);
+  h = T.vGTorello(); ok(M.done && T.GS().best.tor === 21 && />21</.test(h) && /17 passaggi riusciti in 30 secondi/.test(h) && /Record: 21 punti/.test(T.vGioca()) && !bad(h), 'a partita finita il record è salvato e la schermata dice passaggi e secondi');
+  T.ui.gm = null; }
+
+// 23d. Quante volte si apre ogni gioco
+{ const S = T.GS(); delete S.n; const hold = T.ui.view;
+  T.gSeen('g-palleggi'); T.gSeen('g-palleggi'); T.gSeen('g-vf'); T.gSeen('gioca'); T.gSeen('dashboard'); T.gSeen('g-inventato');
+  ok(S.n['g-palleggi'] === 2 && S.n['g-vf'] === 1 && Object.keys(S.n).length === 2, 'si contano solo le aperture dei giochi veri, una per volta');
+  T.setMode('db', false); T.ui.view = 'gioca'; ctx.location.hash = '#g-torello'; T.route(); ctx.location.hash = '#g-torello'; T.route(); ok(S.n['g-torello'] === 1, 'aprire un gioco lo conta una volta; ridisegnare la stessa pagina no');
+  T.ui.gm = { k: 'tor', done: true }; await act('again'); ok(S.n['g-torello'] === 2, '«Gioca ancora» conta come un’altra partita');
+  ctx.location.hash = '#g-contro'; T.route(); ok(T.ui.view === 'g-partite' && S.n['g-partite'] === 1 && !S.n['g-contro'], 'un vecchio indirizzo viene contato sul gioco in cui porta');
+  S.n = 'rotto'; T.gSeen('g-vf'); ok(S.n['g-vf'] === 1, 'un conteggio rovinato riparte pulito');
+  { const chiave = 'tactiq2-profile', letto = () => { try { return JSON.stringify(JSON.parse(store[chiave])).includes('"g-memory":1'); } catch (e) { return false; } };
+    T.setMode('local', false); T.gSeenFlush(); delete S.n; T.gSeen('g-memory'); const prima = letto();
+    ctx.document.visibilityState = 'visible'; for (const f of listeners.visibilitychange || []) f(); const visibile = letto();
+    ctx.document.visibilityState = 'hidden'; for (const f of listeners.visibilitychange || []) f(); const dopo = letto();
+    ok(chiave && !prima && !visibile && dopo && T.gSeenFlush() === false, 'l’apertura si salva dopo qualche secondo, ma se l’app viene messa da parte prima si salva subito: non se ne perde nessuna');
+    delete ctx.document.visibilityState; T.setMode('db', false); }
+  ok(T.gTitle('g-palleggi') === 'Palleggi' && T.gTitle('g-vf') === 'Sfida del giorno' && /tolto/.test(T.gTitle('g-schieri')) && T.gTitle('g-boh') === 'g-boh', 'ogni gioco ha il suo nome per le statistiche, anche quelli che non ci sono più');
+  T.ui.gm = null; T.ui.view = hold; ctx.location.hash = ''; T.setMode('loading', false); }
+
 // 24. Difetti corretti dopo il controllo dei giochi
 // rigori: uscire subito dopo un tiro non blocca più la serie
 { const hold = T.ui.view; T.ui.gm = null; T.ui.view = 'g-rigori'; T.vGRigori(); const M = T.ui.gm; await act('rig', { z: '0' }); ok(M.last && /disabled/.test(T.vGRigori()), 'rigori: dopo il tiro le caselle restano ferme un attimo');
@@ -396,10 +541,6 @@ T.ui.gm = null; T.ui.view = 'gioca';
   for (let i = 3; i < 10; i++) { await act('vf', { v: M.items[i].ok ? '1' : '0' }); if (i < 9) await act('next'); }
   T.ui.gm = null; h = T.vGVf(); ok(/7\/10/.test(h) && !/data-a="vf"/.test(h) && /Oggi hai fatto 7 su 10/.test(T.vGioca()), 'risposto a tutte e uscito senza «Vedi il risultato»: la sfida è comunque chiusa con 7 su 10');
   T.GS().vf = { d: T.gday(), score: 6 }; T.ui.gm = null; ok(/6\/10/.test(T.vGVf()), 'una sfida salvata dalla versione precedente resta chiusa'); T.ui.gm = null; }
-// chi schieri: i voti sono quelli della giornata corrente anche se altrove se ne guarda un'altra
-{ const cur = T.currentRound().n, altra = T.rounds().find(g => g.n === cur + 3); T.ui.giornata = altra.n; T.EXC.clear(); let diversi = 0, sbagli = 0;
-  for (let n = 0; n < 20; n++) for (const q of T.schieriBuild()) { T.ui.giornata = cur; const a = T.E(q.a.p).vote, b = T.E(q.b.p).vote; T.ui.giornata = altra.n; if (q.a.e.vote !== a || q.b.e.vote !== b || q.g !== cur) sbagli++; if (T.E(q.a.p).vote !== a) diversi++; }
-  ok(sbagli === 0 && diversi > 0 && T.ui.giornata === altra.n, 'Chi schieri?: con la giornata ' + altra.n + ' scelta altrove, 200 domande usano comunque i voti della giornata ' + cur + ' (e la scelta dell’utente resta com’era)'); T.ui.giornata = null; T.EXC.clear(); }
 // serie del calciatore del giorno: non si azzera la notte del cambio dell'ora
 { const S = T.GS(), hold = S.streak; const at = iso => setNow(new Date(iso).getTime());
   at('2027-03-29T00:30:00+02:00'); S.streak = { n: 6, last: '2027-03-28', best: 6 }; const a = T.gStreak(); at('2027-10-31T23:30:00+01:00'); S.streak = { n: 6, last: '2027-10-30', best: 6 }; const b = T.gStreak();

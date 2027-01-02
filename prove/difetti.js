@@ -109,10 +109,11 @@ if (lau && jo) {
 
 // ---------- 6. Importazione di un backup ----------
 { const teams0 = JSON.stringify(T.D.teams), lis0 = T.D.listone; T.D.listone = Object.assign({}, lis0, { shared: true });
-  const bk = { app: 'TACTIQ', profile: { nick: '<b>Mario</b>' + 'x'.repeat(60), theme: 'rosa', g: { best: { piu: '7', ana: 'tanti', serp: 44 }, giri: 'x' } }, teams: JSON.parse(teams0), listone: { players: [{ id: 'falso', n: 'Falso', t: 'Inter', r: 'A', qa: 999 }] } };
+  const bk = { app: 'TACTIQ', profile: { nick: '<b>Mario</b>' + 'x'.repeat(60), theme: 'rosa', g: { best: { piu: '7', ana: 'tanti', serp: 44 }, giri: 'x', n: { 'g-palleggi': '12', 'g-vf': 3.9, 'g-torello': -2, 'g-memory': 1e9, '<b>': 5, 'altro': 4, 'g-x': 'boh' } } }, teams: JSON.parse(teams0), listone: { players: [{ id: 'falso', n: 'Falso', t: 'Inter', r: 'A', qa: 999 }] } };
   await T.doImport(JSON.stringify(bk));
   ok(T.D.profile.nick.length === 30 && !/[<>]/.test(T.D.profile.nick) && T.D.profile.theme === 'dark', 'il nome del profilo importato è ripulito e accorciato, il tema riportato a uno valido');
   ok(T.D.profile.g.best.piu === 7 && !('ana' in T.D.profile.g.best) && T.D.profile.g.best.serp === 44 && T.D.profile.g.giri === 0, 'i record importati sono solo numeri');
+  ok(JSON.stringify(T.D.profile.g.n) === JSON.stringify({ 'g-palleggi': 12, 'g-vf': 3, 'g-memory': 99999 }), 'il conteggio delle aperture importato tiene solo nomi di gioco validi e numeri interi positivi, con un tetto');
   ok(T.D.listone.shared === true && T.LP().length === players.length, 'il listone condiviso da TACTIQ non viene sostituito da quello del backup');
   const prima = JSON.stringify(T.D.teams); await T.doImport('{"app":"Altro"}'); await T.doImport('non è json'); ok(JSON.stringify(T.D.teams) === prima, 'un file che non è un backup di TACTIQ non cambia nulla');
   T.D.listone = lis0; T.D.teams = JSON.parse(teams0); T.D.profile = { nick: 'Prova', theme: 'dark' }; T.EXC.clear(); }
@@ -351,12 +352,45 @@ const giro = () => new Promise(r => setTimeout(r, 0));
   const SB = { rpc: nome => { chiamate++; return Promise.resolve(manca ? { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } } : { data: nome === 'tactiq_group_list' ? elenco : 'ok', error: null }); } };
   const pulisci = () => { T.ui.grp = undefined; T.ui.bOff = false; T.ui.board = null; };
   delete P.news; T.setMode('local', false); pulisci(); let d = T.vDashboard();
-  ok(/Novità di questa versione/.test(d) && /Condividi la formazione/.test(d) && !/Classifica tra amici/.test(d) && /data-act="news-ok" data-go="gioca"/.test(d) && !/undefined|NaN/.test(T.newsHtml()), 'dopo l’aggiornamento la Dashboard mostra le novità; senza server non parla dei gruppi');
+  ok(/Novità di questa versione/.test(d) && /<strong>Rigori<\/strong>/.test(d) && /Condividi la formazione/.test(d) && !/Classifica tra amici/.test(d) && /data-act="news-ok" data-go="gioca"/.test(d) && !/undefined|NaN/.test(T.newsHtml()), 'dopo l’aggiornamento la Dashboard mostra le novità; senza server non parla dei gruppi');
   T.setMode('db', false); T.setSB(SB); pulisci(); d = T.newsHtml(); ok(d === '' && chiamate === 1, 'con il server aspetta di sapere se i gruppi ci sono, con una sola richiesta'); await wait(20);
   d = T.vDashboard(); ok(/Classifica tra amici/.test(d) && /data-go="g-vf"/.test(d) && /Apri la Sfida del giorno/.test(d) && chiamate === 1, 'se i gruppi sono attivi li annuncia e porta alla Sfida del giorno');
   pulisci(); manca = true; T.newsHtml(); await wait(20); d = T.newsHtml(); ok(/Novità/.test(d) && !/Classifica tra amici/.test(d) && /data-go="gioca"/.test(d), 'se sul server i gruppi non ci sono, non li promette'); manca = false;
+  // chi aveva già letto le novità della versione precedente vede solo quella nuova, subito e senza chiedere nulla al server
+  pulisci(); P.news = T.NEWS.prev; chiamate = 0; d = T.vDashboard();
+  ok(T.NEWS.prev && T.NEWS.prev !== T.NEWS.id && /Novità di questa versione/.test(d) && /<strong>Rigori<\/strong>/.test(d) && /<strong>Palleggi<\/strong> e <strong>Torello<\/strong>/.test(d) && /<strong>Chi manca\?<\/strong>/.test(d) && /<strong>Partite e risultati<\/strong>/.test(d) && !/Condividi la formazione|Classifica tra amici/.test(d) && /data-act="news-ok" data-go="gioca"/.test(d) && (T.newsHtml().match(/<li>/g) || []).length === 4 && chiamate === 0, 'chi ha già letto le novità precedenti vede solo le quattro di questa versione (giochi nuovi, Chi manca?, quiz uniti, Rigori), con il pulsante che porta a Gioca');
+  delete P.news; pulisci(); T.newsHtml(); await wait(20);
+  ok(/© 2026–2027 Lorenzo Leone\. Tutti i diritti riservati\./.test(T.vAltro()), 'in fondo ad Altro c’è la riga sui diritti');
   await click('news-ok', {}); ok(P.news === T.NEWS.id && T.newsHtml() === '' && !/Novità di questa versione/.test(T.vDashboard()), '«Ho capito» la chiude per sempre: resta scritto nel profilo, quindi vale su tutti i dispositivi');
   T.setSB(null); T.setMode(m0[0], m0[1]); pulisci(); if (n0 === undefined) delete P.news; else P.news = n0; }
+
+// ---------- 23. Termini d'uso ----------
+{ const cfg0 = ctx.TACTIQ_CONFIG; let p = T.VIEWS.termini();
+  ok(['Che cos’è TACTIQ', 'indipendente', 'Chi può usarla', '14 anni', 'Il tuo account', 'Come comportarsi', 'Stime e giochi', 'così com’è', 'Diritti', 'Lorenzo Leone', 'Modifiche e contatti', 'href="#privacy"', 'Segnala un problema'].every(x => p.includes(x)) && !/undefined|NaN/.test(p),
+    'Termini d’uso: che cos’è l’app, chi può usarla, account, comportamento, stime, limiti, diritti, contatti');
+  ctx.TACTIQ_CONFIG = Object.assign({}, cfg0, { contact: 'admin@example.test <b>' }); p = T.VIEWS.termini(); ok(/admin@example\.test &lt;b&gt;/.test(p) && !/Segnala un problema/.test(p), 'con il contatto in config.js lo mostra (ripulito)'); ctx.TACTIQ_CONFIG = cfg0;
+  T.setSB({}); const acc = T.VIEWS.login(), P0 = T.D.profile; T.D.profile = null; const reg = T.VIEWS.registrazione(); T.D.profile = P0; T.setSB(null);
+  ok(T.gate('termini') === 'termini' && /href="#termini"/.test(T.vAltro()) && /href="#termini"/.test(acc) && /Ho letto <a href="#privacy">Privacy e dati<\/a> e i <a href="#termini">Termini d’uso<\/a>/.test(reg), 'si aprono da Altro, dalla schermata di accesso e dalla registrazione, anche senza account');
+  const pr = T.VIEWS.privacy(); ok(/quante volte apri ciascun gioco/.test(pr) && /quante volte viene aperto ogni gioco da tutti insieme/.test(pr), 'la pagina della privacy dichiara il conteggio delle aperture dei giochi e che l’amministratore ne vede solo il totale'); }
+
+// ---------- 24. Giochi più aperti (Statistiche utenti) ----------
+{ const wait = ms => new Promise(r => setTimeout(r, ms)), m0 = T.getMode(), v0 = T.ui.view; let modo = 'ok'; const chi = [], quante = () => chi.filter(n => n === 'tactiq_game_stats').length;
+  const dati = { giochi: [{ k: 'g-torello', n: 40, u: 3 }, { k: 'g-palleggi', n: 90, u: 5 }, { k: 'g-schieri', n: 2, u: 1 }, { k: '<b>x', n: 5, u: 1 }, { k: 'g-vf', n: 'tanti', u: 1 }, { k: 'g-palleggi', n: 7, u: 1 }, { k: 'g-memory', n: 1, u: 0 }, null], giocatori: 6, at: 'x' };
+  const stat = { utenti: 3, attivi7: 2, attivi30: 3, nuovi7: 1, squadre: 2, formazioni: 4, classic: 1, mantra: 1, settimane: [], perGiornata: [], at: '2027-01-02T10:00:00Z' };
+  T.setSB({ rpc: n => { chi.push(n); return Promise.resolve(n === 'tactiq_stats' ? { data: stat, error: null } : modo === 'ok' ? { data: dati, error: null } : modo === 'manca' ? { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } } : { data: null, error: { message: 'rete giù' } }); } });
+  const apri = async () => { T.VIEWS['admin-stats'](); await wait(20); T.VIEWS['admin-stats'](); await wait(20); return T.VIEWS['admin-stats'](); };
+  T.setMode('db', false); T.ui.view = 'admin-stats'; T.ui.stats = null; T.ui.gstats = null; let h = T.VIEWS['admin-stats']();
+  ok(/riservata all’amministratore/.test(h) && chi.length === 0, 'chi non è amministratore non vede nulla e non parte nessuna richiesta');
+  T.setMode('db', true); h = await apri(); const gs = h.slice(h.indexOf('Giochi più aperti'));
+  ok(/Giochi più aperti/.test(h) && gs.indexOf('>Palleggi<') > 0 && gs.indexOf('>Palleggi<') < gs.indexOf('>Torello<') && /<strong>90<\/strong> · 5 persone/.test(gs) && /<strong>1<\/strong> · 1 persona</.test(gs) && (gs.match(/class="gsr"/g) || []).length === 4 && quante() === 1 && !/undefined|NaN/.test(h),
+    'l’amministratore vede i giochi dal più aperto, con aperture e persone; la richiesta parte una volta sola');
+  ok(/Chi schieri\? \(tolto\)/.test(gs) && !/<b>x|tanti/.test(gs) && !/<strong>7<\/strong>/.test(gs), 'i giochi che non ci sono più hanno comunque un nome; righe rovinate o doppie vengono scartate');
+  ok(/Mai aperti finora: [^<]*Serpentina/.test(gs) && !/Mai aperti finora: [^<]*Palleggi/.test(gs), 'sotto c’è l’elenco dei giochi mai aperti');
+  await click('stats-reload', {}); await wait(20); ok(quante() === 2 && T.ui.gstats && T.ui.gstats.list.length === 4, '«Aggiorna» ricarica anche questo riquadro');
+  T.ui.stats = null; T.ui.gstats = null; modo = 'manca'; h = await apri(); ok(/11-giochi-piu-aperti\.sql/.test(h) && /iscritti/.test(h), 'se la funzione non è installata il riquadro dice quale file eseguire, e il resto delle statistiche si vede lo stesso');
+  T.ui.gstats = null; modo = 'rete'; h = await apri(); ok(/Non sono riuscito a caricarli/.test(h), 'senza rete lo dice, senza nominare file da installare');
+  T.ui.gstats = null; modo = 'ok'; dati.giochi = []; h = await apri(); ok(/Ancora nessuna apertura contata/.test(h), 'senza aperture contate lo spiega');
+  T.setSB(null); T.setMode(m0[0], m0[1]); T.ui.view = v0; T.ui.stats = null; T.ui.gstats = null; }
 
 console.log(fail ? `\n${fail} CONTROLLI FALLITI` : '\nTutti i controlli superati');
 process.exit(fail ? 1 : 0);

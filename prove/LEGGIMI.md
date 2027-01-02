@@ -18,7 +18,7 @@ Per vedere tutto quello che stampa ogni prova: `node prove/tutte.js --tutto`.
 
 | File | Cosa prova |
 | --- | --- |
-| `giochi.js` | La sezione «Gioca»: i 20 giochi (tra cui Incroci e Serpentina), calciatore e sfida del giorno con la classifica tra amici (gruppi, codici, inviti), rigori, record, avviso di nuova versione; suoni e vibrazione (con un telefono simulato); risultato di Incroci da condividere senza nomi |
+| `giochi.js` | La sezione «Gioca»: i 20 giochi (tra cui Incroci, Serpentina, Palleggi e Torello, con partite simulate per controllare che la difficoltà cresca), il conteggio delle aperture, calciatore e sfida del giorno con la classifica tra amici (gruppi, codici, inviti), rigori, record, avviso di nuova versione; suoni e vibrazione (con un telefono simulato); risultato di Incroci da condividere senza nomi |
 | `novita.js` | «Chi gioca», avvisi sui dati vecchi, modifica di data, ora e risultato delle partite |
 | `indisponibili.js` | Caricamento degli indisponibili da Excel, CSV ed elenco incollato |
 | `dati.js` | Salvataggi con un Supabase finto e più dispositivi sullo stesso account |

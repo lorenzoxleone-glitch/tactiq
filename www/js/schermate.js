@@ -40,11 +40,11 @@ function vLogin(){
   <p class="err" id="authErr" aria-live="polite"></p><button class="btn block" data-act="login">Accedi</button></div>
   <div class="row"><a class="btn alt" href="#registrazione">Crea un account TACTIQ</a><a class="btn alt" href="#recupero">Password dimenticata</a></div>
   <a class="btn alt block" href="#guida" style="margin-top:10px">Come funziona TACTIQ</a>
-  <p class="small muted" style="text-align:center;margin-top:16px">Qualcosa non va? <button class="lnk" data-act="report">Segnala un problema</button> · <a href="#privacy">Privacy e dati</a> · Versione ${esc(repVer())}</p>`;}
+  <p class="small muted" style="text-align:center;margin-top:16px">Qualcosa non va? <button class="lnk" data-act="report">Segnala un problema</button> · <a href="#privacy">Privacy e dati</a> · <a href="#termini">Termini d’uso</a> · Versione ${esc(repVer())}</p>`;}
 function vRegistrazione(){
   if(D.profile)return `<h1>Account già creato</h1><p>Sei registrato come <strong>${esc(D.profile.nick)}</strong>.</p><div class="row"><a class="btn" href="#dashboard">Continua</a></div>`;
   const nickTerms=`<label class="f" for="nick">Nome allenatore</label><input id="nick" type="text" maxlength="24" autocomplete="nickname" placeholder="Come vuoi farti chiamare">
-  <label class="check"><input type="checkbox" id="terms"><span>Ho capito che TACTIQ salva rosa, leghe e formazioni nel mio spazio privato, visibile solo a me, e che le stime sono indicative. TACTIQ non mi chiederà mai la password di altri siti. <a href="#privacy">Privacy e dati</a></span></label>`;
+  <label class="check"><input type="checkbox" id="terms"><span>Ho capito che TACTIQ salva rosa, leghe e formazioni nel mio spazio privato, visibile solo a me, e che le stime sono indicative. TACTIQ non mi chiederà mai la password di altri siti. Ho letto <a href="#privacy">Privacy e dati</a> e i <a href="#termini">Termini d’uso</a>.</span></label>`;
   if(UID)return `<h1>Completa il profilo</h1>${steps(1)}<div class="panel">${nickTerms}<p class="err" id="authErr" aria-live="polite"></p><button class="btn block" data-act="register">Continua</button></div>`;
   return `${back('login','Accedi')}<h1>Crea il tuo account</h1>${steps(1)}
   <div class="panel"><label class="f" for="rEmail" style="margin-top:0">Email</label><input id="rEmail" type="email" autocomplete="email" inputmode="email">

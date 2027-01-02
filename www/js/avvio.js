@@ -143,7 +143,7 @@ document.addEventListener('click',async e=>{
       if(pass.length<PASS_MIN){er.textContent=`La nuova password deve avere almeno ${PASS_MIN} caratteri.`;break;}
       t.disabled=true;let r;try{r=await SB.rpc('tactiq_recovery_use',{p_email:email,p_code:code,p_password:pass});}catch(e){r={error:e};}t.disabled=false;
       if(r.error){er.textContent=boardGone(r.error)?'Il recupero con codice non è attivo: chiedi una password provvisoria all’amministratore.':itErr(r.error);break;}
-      if(r.data!=='ok'){er.textContent=r.data==='bloccato'?'Troppi tentativi sbagliati: per questo account il recupero riparte tra 15 minuti.':r.data==='password_non_valida'?`La nuova password deve avere tra ${PASS_MIN} e 72 caratteri.`:'Email o codice non corretti. Controlla entrambi: il codice vale una volta sola.';break;}
+      if(r.data!=='ok'){er.textContent=r.data==='bloccato'?'Troppi tentativi sbagliati: per questo account il recupero riparte tra 15 minuti.':r.data==='affollato'?'Troppe richieste di recupero in questo momento: aspetta un minuto e riprova.':r.data==='password_non_valida'?`La nuova password deve avere tra ${PASS_MIN} e 72 caratteri.`:'Email o codice non corretti. Controlla entrambi: il codice vale una volta sola.';break;}
       er.textContent='';ui.rEmail=email;try{localStorage.removeItem('tactiq-rc-ask');}catch(e){}
       const s2=await SB.auth.signInWithPassword({email,password:pass});if(s2.error){ui.authMsg='Password cambiata: ora accedi con quella nuova.';go('login');break;}
       if(!(await afterAuth(s2.data.session)))break;toast('Password cambiata. Il codice è stato usato: creane uno nuovo da Altro → Account e dati.');go(!D.profile?'registrazione':!team()?'aggiungi':'dashboard');break;}
@@ -219,7 +219,7 @@ document.addEventListener('click',async e=>{
         await loadShared();await loadCal();EXC.clear();toast(`Aggiornato: ${j.partiteConRisultato} risultati, ${j.marcatori} marcatori`);}
       catch(err){toast('Aggiornamento non riuscito: '+(err.message||'controlla la configurazione della funzione su Supabase'));}
       ui.syncing=false;render();break;}
-    case 'stats-reload':ui.stats=null;render();break;
+    case 'stats-reload':ui.stats=null;ui.gstats=null;render();break;
     case 'edit-inj':openInj(id);break;
     case 'save-inj':saveInj(id);break;
     case 'cal-g':ui.calG=+t.dataset.n;render();break;
@@ -273,7 +273,7 @@ async function doImport(text){
   try{const o=JSON.parse(text);if(!o||o.app!=='TACTIQ'||!o.teams||!Array.isArray(o.teams.list))throw 0;
     const tm=fixTeams(o.teams);if(o.teams.list.length&&!tm.list.length)throw 0;
     if(o.profile&&typeof o.profile==='object'&&o.profile.nick){deepClean(o.profile);o.profile.nick=String(o.profile.nick).slice(0,30);if(!['dark','light','auto'].includes(o.profile.theme))o.profile.theme='dark';
-      const g=o.profile.g;if(g&&typeof g==='object'){if(g.best&&typeof g.best==='object'){for(const k of Object.keys(g.best))if(!isFinite(+g.best[k]))delete g.best[k];else g.best[k]=+g.best[k];}else delete g.best;['giri','rigW'].forEach(k=>{if(g[k]!=null)g[k]=+g[k]||0;});}else delete o.profile.g;
+      const g=o.profile.g;if(g&&typeof g==='object'){if(g.best&&typeof g.best==='object'){for(const k of Object.keys(g.best))if(!isFinite(+g.best[k]))delete g.best[k];else g.best[k]=+g.best[k];}else delete g.best;['giri','rigW'].forEach(k=>{if(g[k]!=null)g[k]=+g[k]||0;});if(g.n!=null){const n={};if(typeof g.n==='object'&&!Array.isArray(g.n))for(const k of Object.keys(g.n))if(/^g-[a-z0-9]{1,20}$/.test(k)&&+g.n[k]>0)n[k]=Math.min(99999,Math.floor(+g.n[k]));g.n=n;}}else delete o.profile.g;
       D.profile=o.profile;}D.teams=tm;
     if(o.listone&&Array.isArray(o.listone.players)&&!(D.listone&&D.listone.shared))D.listone=o.listone;EXC.clear();LMAP=null;
     await Promise.all([saveDoc('profile'),saveDoc('teams')].concat(D.listone&&D.listone.shared?[]:[saveDoc('listone')]));closeSheet();toast('Backup importato');ui.loggedOut=false;go(D.profile?(team()?'dashboard':'aggiungi'):'registrazione');}
@@ -288,6 +288,7 @@ document.addEventListener('input',e=>{const t=e.target;
   else if(t.id==='gq'){ui.gq=t.value;renderGRes();}
   else if(t.id==='bq'){ui.bq=t.value;renderBRes();}
   else if(t.id==='tq'){ui.tq=t.value;renderTRes();}
+  else if(t.id==='cq'){ui.cq=t.value;renderCRes();}
   else if(t.id==='gcs'){if(ui.gm)ui.gm.v=+t.value;const o=$('#gcv');if(o)o.textContent=t.value;}
   else if(t.id==='injPaste'){ui.injText=t.value;}
   else if(t.id==='lmax'){ui.lmax=t.value;renderLRes();}
@@ -316,25 +317,32 @@ document.addEventListener('pointerdown',e=>{const M=ui.gm;if(!M||M.k!=='serp'||!
   const cv=t.closest('#spC');if(!cv)return;const r=cv.getBoundingClientRect();M.drag={id:e.pointerId,x:e.clientX,y:e.clientY,k:300/(r.width||300)};M.tx=M.x;M.ty=M.y;if(e.cancelable)e.preventDefault();});
 document.addEventListener('pointermove',e=>{const M=ui.gm;if(!M||M.k!=='serp'||!M.on||M.done)return;const d=M.drag;if(!d||d.id!==e.pointerId)return;M.tx+=(e.clientX-d.x)*d.k;M.ty+=(e.clientY-d.y)*d.k;d.x=e.clientX;d.y=e.clientY;});
 {const up=e=>{const M=ui.gm;if(!M||M.k!=='serp')return;if(M.drag&&(!e||M.drag.id===e.pointerId))M.drag=null;M.kx=0;M.ky=0;};document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);window.addEventListener('blur',()=>spStop(ui.gm));}
+/* Palleggi e Torello: un tocco sul campo vale dove cade il dito. Nel Torello si passa anche con i tasti da 1 a 5. */
+document.addEventListener('pointerdown',e=>{const M=ui.gm;if(!M||!M.on||M.done||(M.k!=='pal'&&M.k!=='tor'))return;const t=e.target&&e.target.closest?e.target:null,cv=t&&t.closest(M.k==='pal'?'#pgC':'#toC');if(!cv)return;
+  fxWake();const p=gPoint(cv,e,M.k==='pal'?PGH:TOH);if(e.cancelable)e.preventDefault();
+  if(M.k==='pal'){pgKick(M,p.x,p.y,Math.random);return;}
+  let best=-1,bd=46*46;TOP.forEach((q,i)=>{const d=(q.x-p.x)*(q.x-p.x)+(q.y-p.y)*(q.y-p.y);if(i!==M.h&&d<bd){bd=d;best=i;}});if(best>=0)toPass(M,best);});
+document.addEventListener('keydown',e=>{const M=ui.gm;if(!M||!M.on||M.done)return;
+  if(M.k==='tor'&&ui.view==='g-torello'&&/^[1-5]$/.test(e.key)){toPass(M,+e.key-1);e.preventDefault();}});
 /* Toccare «Mostra» non deve togliere il cursore dal campo password (sul telefono chiuderebbe la tastiera). */
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('.pwb'))e.preventDefault();});
 
 /* ===================== Navigazione ===================== */
-const VIEWS={login:vLogin,registrazione:vRegistrazione,recupero:vRecupero,privacy:vPrivacy,dashboard:vDashboard,squadre:vSquadre,aggiungi:vAggiungi,lega:vLega,collega:vCollega,importato:vImportato,squadra:vSquadra,
+const VIEWS={login:vLogin,registrazione:vRegistrazione,recupero:vRecupero,privacy:vPrivacy,termini:vTermini,dashboard:vDashboard,squadre:vSquadre,aggiungi:vAggiungi,lega:vLega,collega:vCollega,importato:vImportato,squadra:vSquadra,
   tattica:vTattica,chigioca:vChiGioca,analisi:vAnalisi,formazione:vFormazione,confronto:vConfronto,rosa:vRosa,calciatore:vCalciatore,mercato:vMercato,listone:vListone,
   statistiche:vStatistiche,'stat-individuali':vStatInd,'stat-squadra':vStatSq,modificatore:vModificatore,simulazione:vModificatore,altro:vAltro,calendario:vCalendario,account:vAccount,indisponibili:vIndisponibili,guida:vGuida,admin:vAdmin,'admin-stats':vAdminStats,
   gioca:vGioca,'g-giorno':vGGiorno,'g-vf':vGVf,'g-pron':vGPron,'g-piu':vGPiu,'g-costa':vGCosta,'g-intruso':vGIntruso,'g-squadra':vGSquadra,'g-rigori':vGRigori,
-  'g-ordine':vGOrdine,'g-top5':vGTop5,'g-contro':vGContro,'g-finita':vGFinita,'g-storia':vGStoria,'g-schieri':vGSchieri,'g-punizione':vGPunizione,'g-memory':vGMemory,'g-lettere':vGLettere,'g-incroci':vGIncroci,'g-manca':vGManca,'g-serpentina':vGSerpentina};
+  'g-ordine':vGOrdine,'g-top5':vGTop5,'g-partite':vGPartite,'g-storia':vGStoria,'g-punizione':vGPunizione,'g-memory':vGMemory,'g-lettere':vGLettere,'g-incroci':vGIncroci,'g-manca':vGManca,'g-serpentina':vGSerpentina,'g-palleggi':vGPalleggi,'g-torello':vGTorello};
 const TABOF={dashboard:'dashboard',calendario:'statistiche',tattica:'tattica',chigioca:'tattica',analisi:'tattica',formazione:'tattica',confronto:'tattica',modificatore:'tattica',simulazione:'tattica',
   rosa:'rosa',calciatore:'rosa',mercato:'rosa',statistiche:'statistiche','stat-individuali':'statistiche','stat-squadra':'statistiche',
   gioca:'gioca','g-giorno':'gioca','g-vf':'gioca','g-pron':'gioca','g-piu':'gioca','g-costa':'gioca','g-intruso':'gioca','g-squadra':'gioca','g-rigori':'gioca',
-  'g-ordine':'gioca','g-top5':'gioca','g-contro':'gioca','g-finita':'gioca','g-storia':'gioca','g-schieri':'gioca','g-punizione':'gioca','g-memory':'gioca','g-lettere':'gioca','g-incroci':'gioca','g-manca':'gioca','g-serpentina':'gioca'};
-const PUBLIC=['login','registrazione','recupero'],NOTEAM=['aggiungi','lega','listone','altro','account','calendario','squadre','indisponibili','admin','admin-stats','gioca','g-giorno','g-vf','g-pron','g-piu','g-costa','g-intruso','g-squadra','g-rigori','g-ordine','g-top5','g-contro','g-finita','g-storia','g-schieri','g-punizione','g-memory','g-lettere','g-incroci','g-manca','g-serpentina'];
+  'g-ordine':'gioca','g-top5':'gioca','g-partite':'gioca','g-storia':'gioca','g-punizione':'gioca','g-memory':'gioca','g-lettere':'gioca','g-incroci':'gioca','g-manca':'gioca','g-serpentina':'gioca','g-palleggi':'gioca','g-torello':'gioca'};
+const PUBLIC=['login','registrazione','recupero'],NOTEAM=['aggiungi','lega','listone','altro','account','calendario','squadre','indisponibili','admin','admin-stats','gioca','g-giorno','g-vf','g-pron','g-piu','g-costa','g-intruso','g-squadra','g-rigori','g-ordine','g-top5','g-partite','g-storia','g-punizione','g-memory','g-lettere','g-incroci','g-manca','g-serpentina','g-palleggi','g-torello'];
 /* Il tema «Automatico» non c'è più: chi lo aveva tiene quello che il suo telefono stava mostrando. */
 function applyTheme(){let th=(D.profile&&D.profile.theme)||'dark';
   if(th!=='dark'&&th!=='light'){let chiaro=false;try{chiaro=!!matchMedia('(prefers-color-scheme: light)').matches;}catch(e){}th=chiaro?'light':'dark';if(D.profile)D.profile.theme=th;}
   document.documentElement.setAttribute('data-theme',th);}
-function gate(v){if(!VIEWS[v])v=D.profile&&!ui.loggedOut?'dashboard':'login';if(v==='guida'||v==='privacy')return v;
+function gate(v){if(GALIAS[v])v=GALIAS[v];if(!VIEWS[v])v=D.profile&&!ui.loggedOut?'dashboard':'login';if(v==='guida'||v==='privacy'||v==='termini')return v;
   if(UID&&!D.profile)return 'registrazione';
   if(!D.profile||ui.loggedOut)return PUBLIC.includes(v)?v:'login';
   if(v==='registrazione'||v==='login')return v;
@@ -350,7 +358,7 @@ function render(){
   let html;try{html=VIEWS[v]();}catch(err){try{console.error(err);}catch(_){}html=crashView(v,err);}
   document.body.classList.toggle('has-upd',!!ui.update);remSoon();
   $('#app').innerHTML=(ui.update&&!PUBLIC.includes(v)&&v.indexOf('g-')!==0?updBar():'')+html;setSync();
-  try{if(v==='g-giorno')renderGRes();if(v==='g-top5')renderTRes();if(v==='g-incroci')renderBRes();if(v==='rosa')renderRList();if(v==='mercato')renderMRes();if(v==='listone')renderLRes();if(v==='simulazione'||v==='modificatore')updateMod();}catch(err){}
+  try{if(v==='g-giorno')renderGRes();if(v==='g-top5')renderTRes();if(v==='g-manca')renderCRes();if(v==='g-incroci')renderBRes();if(v==='rosa')renderRList();if(v==='mercato')renderMRes();if(v==='listone')renderLRes();if(v==='simulazione'||v==='modificatore')updateMod();}catch(err){}
   /* Con tutta la stagione in calendario le giornate sono tante: porta in vista quella selezionata. */
   if(v==='calendario'){const c=document.querySelector('.chips .chip[aria-pressed="true"]'),b=c&&c.parentNode;
     if(b&&c.getBoundingClientRect){const rc=c.getBoundingClientRect(),rb2=b.getBoundingClientRect();b.scrollLeft+=rc.left-rb2.left-(rb2.width-rc.width)/2;}}
@@ -368,6 +376,7 @@ function route(){
   const changed=v!==ui.view;
   /* Lasciando un gioco a tempo si ferma il suo orologio; lasciando un gioco a round la partita in corso si chiude. */
   if(changed&&ui.gm&&v.indexOf('g-')!==0){clearTimeout(ui.gm.tm);ui.gm.tm0=false;if(ui.gm.k!=='rig')ui.gm=null;else if(ui.gm.last&&!ui.gm.over)rigSettle(ui.gm);}
+  if(changed)gSeen(v);
   if(changed&&ui.update)setTimeout(updSheet,0);
   if(changed&&v==='dashboard')ui.giornata=null;
   if(changed&&v!=='guida'){ui.gsec=null;ui.gfrom=null;}
