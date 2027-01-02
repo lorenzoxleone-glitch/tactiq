@@ -6,7 +6,7 @@ const { html } = require('./sorgente')(ROOT);
 let src = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
 const tail = 'boot();\n})();';
 if (!src.includes(tail)) throw new Error('coda dello script non trovata');
-src = src.replace(tail, 'globalThis.__T={gSeenFlush,vGPalleggi,vGTorello,pgNew,pgStep,pgKick,pgServe,pgG,pgT,PGZ,PGG,PGA,toNew,toStep,toPass,toSpeed,TOP,TOC,gSeen,gTitle,gate,renderCRes,ROLE,grpClean,sfx,fxOn,fxSet,FX,bgShare,bgHold,bgSec,vAltro,vGPiu,VIEWS,GAMES,STORIA,GS,dailyPlayer,vfBuild,gday,gpool,allTeams,rigToday,pronKey,pronScore,gStreak,vGioca,vGGiorno,vGVf,vGPron,vGPiu,vGCosta,vGIntruso,vGSquadra,vGRigori,vGOrdine,vGTop5,vGPartite,partiteBuild,vGStoria,vGPunizione,vGMemory,vGLettere,vGIncroci,vGManca,vGSerpentina,bgNew,bgSolve,bgThemes,boardHtml,boardClean,setSB:x=>{SB=x;},spNew,spStep,spSpawn,spSpeed,spGap,SPS,SPZ,LP,GMETA,GDAILY,GICO,GFILT,rigBall,rigGlove,rigCols,teamInfo,surname,gStreak,storiaPick,route,render,checkUpdate,updBar,D,ui,E,CAP,currentLineup,topXI,vChiGioca,vFormazione,vDashboard,vTattica,vAnalisi,vCalendario,vAdmin,vGuida,vRosa,vCalciatore,dataNotes,confCount,romeOffset,romeParts,openResult,LP,playedRounds,selectedRound,currentRound,rounds,roster,team,EXC,setMode:(m,o)=>{MODE=m;IS_OWNER=o;}};\n})();');
+src = src.replace(tail, 'globalThis.__T={BALLP,pgDraw,gSeenFlush,vGPalleggi,vGTorello,pgNew,pgStep,pgKick,pgServe,pgG,pgT,PGZ,PGG,PGA,toNew,toStep,toPass,toSpeed,TOP,TOC,gSeen,gTitle,gate,renderCRes,ROLE,grpClean,sfx,fxOn,fxSet,FX,bgShare,bgHold,bgSec,vAltro,vGPiu,VIEWS,GAMES,STORIA,GS,dailyPlayer,vfBuild,gday,gpool,allTeams,rigToday,pronKey,pronScore,gStreak,vGioca,vGGiorno,vGVf,vGPron,vGPiu,vGCosta,vGIntruso,vGSquadra,vGRigori,vGOrdine,vGTop5,vGPartite,partiteBuild,vGStoria,vGPunizione,vGMemory,vGLettere,vGIncroci,vGManca,vGSerpentina,bgNew,bgSolve,bgThemes,boardHtml,boardClean,setSB:x=>{SB=x;},spNew,spStep,spSpawn,spSpeed,spGap,SPS,SPZ,LP,GMETA,GDAILY,GICO,GFILT,rigBall,rigGlove,rigCols,teamInfo,surname,gStreak,storiaPick,route,render,checkUpdate,updBar,D,ui,E,CAP,currentLineup,topXI,vChiGioca,vFormazione,vDashboard,vTattica,vAnalisi,vCalendario,vAdmin,vGuida,vRosa,vCalciatore,dataNotes,confCount,romeOffset,romeParts,openResult,LP,playedRounds,selectedRound,currentRound,rounds,roster,team,EXC,setMode:(m,o)=>{MODE=m;IS_OWNER=o;}};\n})();');
 
 const elem = () => new Proxy(function () {}, { get: (t, k) => k === 'classList' ? { toggle() {}, add() {}, remove() {} } : k === Symbol.toPrimitive ? () => '' : elem(), set: () => true, apply: () => elem() });
 const store = {}, listeners = {}, els = {};
@@ -344,6 +344,8 @@ await act('again'); MB = T.ui.gm; await act('bg-go'); T.ui.view = 'gioca'; setNo
 T.ui.view = 'g-manca';
 
 // 22. Chi manca?: tre caselle vuote per squadra, il cognome si scrive
+// i cognomi con l'apostrofo (N'Dri, N'Dicka…) nella pagina sono scritti protetti: nel confronto vanno protetti allo stesso modo
+const he = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 T.GS().best.manca = 7; h = T.vGManca(); const MMa = T.ui.gm; els['#cres'] = { innerHTML: '' };
 { const pv = p => p.st && p.st.pv || 0; let giuste = 0;
   for (const q of MMa.items) { const sq = players.filter(p => p.t === q.t && pv(p) > 0), all = [...q.xi.P, ...q.xi.D, ...q.xi.C, ...q.xi.A];
@@ -354,7 +356,7 @@ T.GS().best.manca = 7; h = T.vGManca(); const MMa = T.ui.gm; els['#cres'] = { in
 const mAll = q => [...q.xi.A, ...q.xi.C, ...q.xi.D, ...q.xi.P], mHid = q => mAll(q).filter(p => q.hide.includes(String(p.id))), mVis = q => mAll(q).filter(p => !q.hide.includes(String(p.id)));
 const mPick = p => act('mn-pick', { id: String(p.id) });
 { const q = MMa.items[0], H = mHid(q), vis = mVis(q);
-  ok((h.match(/class="xi[ "]/g) || []).length === 11 && (h.match(/data-a="mn-cell"/g) || []).length === 3 && H.every(p => !h.includes('>' + T.surname(p.n) + '<')) && vis.every(p => h.includes('>' + T.surname(p.n) + '<')) && !/data-a="mc"/.test(h) && /id="cq"/.test(h) && h.includes(q.t),
+  ok((h.match(/class="xi[ "]/g) || []).length === 11 && (h.match(/data-a="mn-cell"/g) || []).length === 3 && H.every(p => !h.includes('>' + he(T.surname(p.n)) + '<')) && vis.every(p => h.includes('>' + he(T.surname(p.n)) + '<')) && !/data-a="mc"/.test(h) && /id="cq"/.test(h) && h.includes(q.t),
     'in campo otto cognomi e tre punti di domanda da toccare; niente elenco di risposte, solo il campo per scrivere');
   ok(MMa.cell === String(H[0].id) && new RegExp('Casella scelta: ' + T.ROLE[H[0].r].n.toLowerCase() + '\\.').test(h) && (h.match(/class="xi q sel"/g) || []).length === 1, 'la prima casella vuota è già scelta, e si legge di che ruolo è');
   // la ricerca: niente squadra accanto al nome, niente calciatori già in campo
@@ -362,7 +364,7 @@ const mPick = p => act('mn-pick', { id: String(p.id) });
   ok(r.includes('data-a="mn-pick" data-id="' + H[0].id + '"') && !/muted small/.test(r) && !r.includes('>' + q.t + '<') && !bad(r), 'scrivendo le prime lettere compare il calciatore, senza la squadra accanto (sarebbe un suggerimento)');
   T.ui.cq = T.surname(vis[0].n); T.renderCRes(); ok(!els['#cres'].innerHTML.includes('data-id="' + vis[0].id + '"'), 'chi è già in campo non compare tra i risultati');
   T.ui.cq = 'x'; T.renderCRes(); ok(els['#cres'].innerHTML === '', 'con una lettera sola non compare nulla');
-  await mPick(H[0]); h = T.vGManca(); ok(MMa.score === 1 && MMa.found.length === 1 && MMa.cell === String(H[1].id) && (h.match(/class="xi ok"/g) || []).length === 1 && h.includes('>' + T.surname(H[0].n) + '<') && T.ui.cq === '', 'nome giusto: il cognome compare in verde al suo posto e si passa alla casella vuota successiva');
+  await mPick(H[0]); h = T.vGManca(); ok(MMa.score === 1 && MMa.found.length === 1 && MMa.cell === String(H[1].id) && (h.match(/class="xi ok"/g) || []).length === 1 && h.includes('>' + he(T.surname(H[0].n)) + '<') && T.ui.cq === '', 'nome giusto: il cognome compare in verde al suo posto e si passa alla casella vuota successiva');
   await act('mn-cell', { id: String(H[2].id) }); ok(MMa.cell === String(H[2].id), 'toccando un’altra casella vuota si sceglie quella');
   await act('mn-cell', { id: String(vis[0].id) }); await act('mn-cell', { id: String(H[0].id) }); ok(MMa.cell === String(H[2].id), 'le caselle piene e quelle già indovinate non si scelgono');
   await mPick(H[1]); h = T.vGManca(); ok(MMa.score === 2 && MMa.err === 0 && /c’è: era in un’altra casella/.test(h) && MMa.cell === String(H[2].id), 'un assente scritto nella casella sbagliata vale lo stesso, e l’app lo dice');
@@ -371,10 +373,10 @@ const mPick = p => act('mn-pick', { id: String(p.id) });
   await act('next'); }
 { const q = MMa.items[1], H = mHid(q), altri = players.filter(p => p.t !== q.t && !p.gone).slice(0, 4); h = T.vGManca();
   ok(MMa.i === 1 && MMa.found.length === 0 && MMa.err === 0 && MMa.wrong.length === 0 && MMa.cell === String(H[0].id) && /Squadra 2 di 5/.test(h) && /Errori rimasti: <strong>3<\/strong>/.test(h), 'squadra successiva: si riparte con tre errori e la prima casella scelta');
-  await mPick(altri[0]); await mPick(altri[0]); h = T.vGManca(); ok(MMa.err === 1 && MMa.ans == null && /Errori rimasti: <strong>2<\/strong>/.test(h) && /Non è tra i tre che mancano/.test(h) && h.includes(T.surname(altri[0].n)), 'nome sbagliato: un errore (una volta sola) e il cognome resta segnato in rosso');
+  await mPick(altri[0]); await mPick(altri[0]); h = T.vGManca(); ok(MMa.err === 1 && MMa.ans == null && /Errori rimasti: <strong>2<\/strong>/.test(h) && /Non è tra i tre che mancano/.test(h) && h.includes(he(T.surname(altri[0].n))), 'nome sbagliato: un errore (una volta sola) e il cognome resta segnato in rosso');
   T.ui.cq = T.surname(altri[0].n); T.renderCRes(); ok(!els['#cres'].innerHTML.includes('data-id="' + altri[0].id + '"'), 'un nome già sbagliato non viene riproposto');
   await mPick(altri[1]); await mPick(altri[2]); h = T.vGManca();
-  ok(MMa.err === 3 && MMa.ans === 'fine' && MMa.score === 3 && (h.match(/class="xi no"/g) || []).length === 3 && H.every(p => h.includes('>' + T.surname(p.n) + '<')) && /Tre errori/.test(h) && !/id="cq"/.test(h), 'tre errori: la squadra si chiude e i tre che mancavano compaiono in rosso');
+  ok(MMa.err === 3 && MMa.ans === 'fine' && MMa.score === 3 && (h.match(/class="xi no"/g) || []).length === 3 && H.every(p => h.includes('>' + he(T.surname(p.n)) + '<')) && /Tre errori/.test(h) && !/id="cq"/.test(h), 'tre errori: la squadra si chiude e i tre che mancavano compaiono in rosso');
   await mPick(H[0]); ok(MMa.score === 3, 'a squadra chiusa non si aggiungono punti'); await act('next'); }
 { const q = MMa.items[2], H = mHid(q); await mPick(H[1]); await act('mn-skip'); h = T.vGManca();
   ok(MMa.ans === 'fine' && MMa.score === 4 && (h.match(/class="xi ok"/g) || []).length === 1 && (h.match(/class="xi no"/g) || []).length === 2, '«Non li so» mostra chi manca: verde quello trovato, rossi gli altri due'); await act('next'); }
@@ -433,34 +435,48 @@ await act('sp-go'); h = T.vGSerpentina(); ok(MS.on && /<canvas id="spC"/.test(h)
   const C = T.spNew(); C.on = true; C.next = 1e9; C.t = 20; C.x = C.tx = 270; C.rows = [riga(0, [0], { ch: true })]; for (let i = 0; i < 60; i++) T.spStep(C, 1 / 60, Math.random); ok(C.rows[0].xs[0] > 70 && C.rows[0].xs[0] < 80, 'il difensore che pressa si avvicina piano (45 punti al secondo)'); }
 T.ui.gm = null; T.ui.view = 'gioca';
 
-// 23b. Palleggi
+// 23b. Palleggi: si tocca lo schermo sotto il pallone, conta solo la colonna
 { let s2 = 5; const r2 = () => { s2 = (s2 * 1103515245 + 12345) % 2147483648; return s2 / 2147483648; }; const giu = (M, n) => { for (let i = 0; i < n && !M.done; i++) T.pgStep(M, 1 / 60, r2); };
   T.ui.gm = null; T.ui.view = 'g-palleggi'; h = T.vGPalleggi(); let M = T.ui.gm;
-  ok(/data-a="pg-go"/.test(h) && !/<canvas/.test(h) && /tre palloni/.test(h) && !bad(h), 'Palleggi: prima la spiegazione e il pulsante Via');
+  ok(/data-a="pg-go"/.test(h) && !/<canvas/.test(h) && /tre palloni/.test(h) && /sotto di lui/.test(h) && /non devi centrarlo/.test(h) && !bad(h), 'Palleggi: prima la spiegazione (si tocca sotto il pallone, senza centrarlo) e il pulsante Via');
   await act('pg-go'); M.run++; h = T.vGPalleggi(); ok(M.on && /<canvas id="pgC"/.test(h) && !/data-a="pg-key"/.test(h) && M.vy < 0 && M.lives === 3 && !bad(h), 'al via compare il campo e il pallone parte da terra verso l’alto');
-  ok(T.pgKick(M, M.x, M.y, r2) === false && M.n === 0 && M.miss > 0 && M.bad, 'toccarlo mentre sale non vale, e compare la × del tocco fuori tempo');
-  let top = 999; while (M.vy <= 0) { T.pgStep(M, 1 / 60, r2); top = Math.min(top, M.y); } ok(top > 70 && top < 110, 'la prima alzata arriva in alto ma resta nel campo (quota ' + Math.round(top) + ')');
-  ok(M.y < T.PGA && !(M.miss > 0) && T.pgKick(M, M.x, M.y, r2) === false && M.n === 0 && M.miss > 0, 'mentre scende ma è ancora sopra la fascia chiara il tocco non vale');
-  while (M.y < 165) T.pgStep(M, 1 / 60, r2);
-  ok(!(M.miss > 0) && T.pgKick(M, M.x + 80, M.y, r2) === false && M.n === 0 && M.miss > 0 && T.pgKick(M, M.x, M.y, r2) === false, 'un tocco a vuoto non fa punti e per un attimo non si può ritoccare: niente raffiche');
-  giu(M, 6); ok(M.miss > 0 && M.miss < .25, 'il blocco dopo un tocco a vuoto dura solo un attimo'); M.miss = 0; ok(T.pgKick(M, M.x + 20, M.y, r2) === true && M.n === 1 && M.score === 1 && M.streak === 1 && M.vy < 0 && M.vx < 0, 'tocco giusto mentre scende: un punto, il pallone risale e, colpito a destra, scappa a sinistra');
-  while (M.vy <= 0) T.pgStep(M, 1 / 60, r2); while (M.y <= T.PGZ) T.pgStep(M, 1 / 60, r2); ok(T.pgKick(M, M.x, M.y, r2) === true && M.score === 3 && M.flash && M.flash.txt === '×2', 'preso sotto la linea tratteggiata vale doppio');
-  let fuori = 0, cadute = 0; const l0 = M.lives; for (let i = 0; i < 400 && M.lives === l0; i++) { T.pgStep(M, 1 / 60, r2); if (M.x < 15 || M.x > 285) fuori++; }
-  ok(M.lives === 2 && M.streak === 0 && M.wait > 0 && fuori === 0 && M.best === 2, 'se tocca terra si perde un pallone e la serie riparte da zero; il pallone non esce mai dai lati');
+  ok(T.pgKick(M, M.x, 300, r2) === false && M.errs === 0 && !(M.miss > 0) && !M.bad, 'un tocco nell’istante del via viene ignorato, senza penalità');
+  giu(M, 20); ok(M.vy < 0 && T.pgKick(M, M.x, 300, r2) === false && M.n === 0 && M.errs === 1 && M.miss > .17 && M.miss < .19 && M.bad, 'toccare mentre sale non vale: compare la × e ci si ferma un istante');
+  let top = 999; while (M.vy <= 0) { T.pgStep(M, 1 / 60, r2); top = Math.min(top, M.y); } ok(top > 55 && top < 90, 'la prima alzata arriva in alto ma resta nel campo (quota ' + Math.round(top) + ')');
+  ok(M.y < T.PGA && !(M.miss > 0) && T.pgKick(M, M.x, 300, r2) === false && M.n === 0 && M.errs === 2 && M.miss > .29 && M.miss < .31, 'troppo presto, sopra la fascia chiara, non vale; insistere costa un po’ di più');
+  while (M.y < 170) T.pgStep(M, 1 / 60, r2);
+  const tol = T.pgT(M); ok(tol === 40 && !(M.miss > 0) && T.pgKick(M, M.x + tol + 5, 300, r2) === false && M.n === 0 && M.errs === 3 && M.miss > .39 && M.miss < .41, 'fuori dalla colonna del pallone non vale (all’inizio la colonna è larga poco più di due palloni)');
+  M.miss = 0; ok(T.pgKick(M, M.x + 30, 20, r2) === true && M.n === 1 && M.score === 1 && M.streak === 1 && M.errs === 0 && M.vy < 0 && M.vx < 0, 'tocco nella colonna, a qualsiasi altezza dello schermo: un punto, il pallone risale e, toccato a destra, va a sinistra');
+  ok(T.pgKick(M, M.x, 300, r2) === false && M.errs === 0 && !(M.miss > 0), 'un doppio tocco per sbaglio subito dopo non costa nulla');
+  top = 999; while (M.vy <= 0) { T.pgStep(M, 1 / 60, r2); top = Math.min(top, M.y); } ok(top > 55 && top < 95, 'risale sempre alla stessa altezza, ovunque lo si prenda: non esce mai dall’alto (quota ' + Math.round(top) + ')');
+  while (M.y <= T.PGZ) T.pgStep(M, 1 / 60, r2); ok(T.pgKick(M, M.x - 10, 350, r2) === true && M.score === 3 && M.flash && M.flash.txt === '×2', 'preso sotto la linea tratteggiata vale doppio');
+  let fuori = 0; const l0 = M.lives; M.lvl = 10; for (let i = 0; i < 400 && M.lives === l0; i++) { T.pgStep(M, 1 / 60, r2); if (M.x < 18 || M.x > 282) fuori++; }
+  ok(M.lives === 2 && M.streak === 0 && M.wait > 0 && fuori === 0 && M.best === 2 && M.lvl === 6, 'se tocca terra si perde un pallone, la serie riparte da zero e la difficoltà cala; il pallone non esce mai dai lati');
   giu(M, 60); ok(M.wait <= 0 && M.vy < 0 && M.y < T.PGG, 'dopo un attimo il pallone riparte');
   giu(M, 2000); ok(M.done && M.lives === 0, 'tre palloni a terra: partita finita');
-  // un giocatore preciso va avanti a lungo, uno impreciso no: la difficoltà cresce con i palleggi
-  const gioca = (jt, ex) => { const X = T.pgNew(); X.on = true; T.pgServe(X, r2); let t = 0; while (!X.done && t < 900) { T.pgStep(X, 1 / 60, r2); t += 1 / 60; if (X.vy > 0 && !(X.wait > 0) && X.y > 200 && !(X.miss > 0)) T.pgKick(X, X.x + (r2() - .5) * 2 * ex, X.y + X.vy * (r2() - .5) * 2 * jt, r2); } return X.n; };
-  const med = (jt, ex) => { const a = []; for (let i = 0; i < 25; i++) a.push(gioca(jt, ex)); return a.sort((x, y) => x - y)[12]; }, bravo = med(.045, 12), medio = med(.06, 15), scarso = med(.09, 22);
-  ok(scarso >= 3 && scarso < medio && medio < bravo && medio >= 15 && medio <= 90, `difficoltà che cresce: palleggi a partita (mediana) ${scarso} con mira incerta, ${medio} con mira media, ${bravo} con mira buona`);
-  ok(T.pgT({ n: 0 }) === 44 && T.pgT({ n: 200 }) === 27 && T.pgG({ n: 0 }) === 820 && T.pgG({ n: 500 }) === 2000, 'bersaglio e gravità partono larghi e hanno un limite');
-  // tocchi a raffica sul pallone, senza guardare: non portano lontano, e il pallone non esce mai dall'alto
-  { let alto = 999, peggio = 0; for (const ogni of [.05, .1, .2, .32]) for (let k = 0; k < 15; k++) { const X = T.pgNew(); X.on = true; T.pgServe(X, r2); let t = 0, next = 0; while (!X.done && t < 900) { T.pgStep(X, 1 / 60, r2); t += 1 / 60; alto = Math.min(alto, X.y); if (t >= next) { next = t + ogni; T.pgKick(X, X.x, X.y, r2); } } peggio = Math.max(peggio, X.done ? X.n : 9999); }
-    ok(peggio < bravo * 2 && peggio < 150 && alto >= 25, `toccare a raffica non conviene (al massimo ${peggio} palleggi in 60 partite) e il pallone resta sempre nel campo (quota più alta ${Math.round(alto)})`); }
+  ok(T.pgT({ lvl: 0 }) === 40 && T.pgT({ lvl: 20 }) === 33 && T.pgT({ lvl: 500 }) === 20 && T.pgG({ lvl: 0 }) === 700 && T.pgG({ lvl: 500 }) === 2600, 'la colonna parte larga e si stringe, la gravità sale: entrambe con un limite');
+  // un solo tocco troppo presto non fa mai perdere il pallone, a nessuna velocità: resta il tempo di ritoccare
+  { let persi = 0; for (const lvl of [0, 30, 60, 120, 200, 400]) for (let k = 0; k < 10; k++) { const X = T.pgNew(); X.on = true; X.lvl = lvl; T.pgServe(X, r2); while (X.vy <= 0) T.pgStep(X, 1 / 60, r2); while (X.y < T.PGA - 12) T.pgStep(X, 1 / 60, r2);
+      if (X.y < T.PGA) { T.pgKick(X, X.x, 300, r2); if (X.errs !== 1) persi += 100; } while (X.miss > 0 && X.lives === 3) T.pgStep(X, 1 / 60, r2); if (T.pgKick(X, X.x, 300, r2) !== true) persi++; }
+    ok(persi === 0, 'un tocco dato un attimo troppo presto non costa mai il pallone, nemmeno alla velocità massima: c’è sempre il tempo di ritoccare'); }
+  // persone simulate: il dito cade a ±(e0 + k·velocità laterale) dal pallone, con un errore di tempo; se il tocco non vale ci riprovano
+  const persona = (e0, k, jt) => { const X = T.pgNew(); X.on = true; T.pgServe(X, r2); let t = 0, off = null, next = 0, alto = 999;
+    while (!X.done && t < 900) { T.pgStep(X, 1 / 60, r2); t += 1 / 60; alto = Math.min(alto, X.y); if (!(X.vy > 0) || X.wait > 0) { off = null; continue; } if (off == null) off = (r2() - .5) * 2 * jt;
+      if (t >= next && X.y >= 215 + X.vy * off) { if (T.pgKick(X, X.x + (r2() - .5) * 2 * (e0 + k * Math.abs(X.vx)), 300, r2)) off = null; else next = t + .22; } }
+    return { n: X.n, t, alto }; };
+  const med = (...a) => { const g = []; for (let i = 0; i < 25; i++) g.push(persona(...a)); return { n: g.map(x => x.n).sort((x, y) => x - y)[12], tmax: Math.max(...g.map(x => x.t)), alto: Math.min(...g.map(x => x.alto)) }; };
+  const princ = med(34, .22, .12), medio = med(20, .13, .07), bravo = med(14, .09, .05);
+  ok(princ.n >= 8 && princ.n < medio.n && medio.n < bravo.n && bravo.n <= 200 && bravo.tmax < 400 && Math.min(princ.alto, medio.alto, bravo.alto) >= 50,
+    `facile da colpire ma la difficoltà cresce: palleggi a partita (mediana) ${princ.n} per un principiante, ${medio.n} per un giocatore medio, ${bravo.n} per uno bravo; nessuna partita infinita (al massimo ${Math.round(bravo.tmax)} secondi)`);
+  // tocchi a raffica sotto il pallone, senza aspettare il momento: rendono molto meno di un tocco solo al momento giusto
+  { const n = []; for (const ogni of [.08, .15, .25]) for (let k = 0; k < 15; k++) { const X = T.pgNew(); X.on = true; T.pgServe(X, r2); let t = 0, next = 0; while (!X.done && t < 900) { T.pgStep(X, 1 / 60, r2); t += 1 / 60; if (t >= next) { next = t + ogni; T.pgKick(X, X.x, 300, r2); } } n.push(X.done ? X.n : 9999); }
+    n.sort((x, y) => x - y); ok(n[22] < medio.n / 3 && n[44] < 400, `toccare a raffica non conviene: ${n[22]} palleggi a partita (mediana), meno di un terzo di un giocatore medio che tocca una volta sola`); }
   // il ciclo vero: l'ultimo pallone tocca terra, il record viene salvato e compare la schermata finale
-  T.ui.gm = null; T.GS().best.pal = 0; T.vGPalleggi(); M = T.ui.gm; await act('pg-go'); M.lives = 1; M.score = 7; M.n = 6; M.best = 4; M.y = T.PGG - 16; M.vy = 300; M.vx = 0;
+  T.ui.gm = null; T.GS().best.pal = 0; T.vGPalleggi(); M = T.ui.gm; await act('pg-go'); M.lives = 1; M.score = 7; M.n = 6; M.best = 4; M.y = T.PGG - 19; M.vy = 300; M.vx = 0;
   let now = day0; for (let i = 0; i < 6 && !M.done; i++) { now += 40; setNow(now); await wait(25); } setNow(day0);
   h = T.vGPalleggi(); ok(M.done && T.GS().best.pal === 7 && />7</.test(h) && /6 palleggi, la serie più lunga è di 4/.test(h) && /data-a="again"/.test(h) && /Record: 7 punti/.test(T.vGioca()) && !bad(h), 'a partita finita il record è salvato e la schermata dice palleggi e serie più lunga');
+  // il pallone è lo stesso dei Rigori: stesse toppe e cuciture, bianco con il verde di TACTIQ
+  ok(T.BALLP.length === 2 && T.rigBall('#FFFFFF', 'var(--accent)').includes(T.BALLP[0]) && T.rigBall('#FFFFFF', 'var(--accent)').includes(T.BALLP[1]) && /gBall\(c,M\.x,M\.y,PGR,M\.rot,'#FFFFFF',acc\)/.test(String(T.pgDraw)), 'il pallone dei Palleggi è quello con cui tiri ai Rigori: stesse toppe, bianco e verde');
   T.ui.gm = null; }
 
 // 23c. Torello

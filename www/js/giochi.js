@@ -494,7 +494,9 @@ function rigCheck(M){const a=M.me.filter(Boolean).length,b=M.cpu.filter(Boolean)
 const RIGME=['#FFFFFF','var(--accent)'];
 const rigGreen=c=>{const m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(c||''));if(!m)return false;const r=parseInt(m[1],16),g=parseInt(m[2],16),b=parseInt(m[3],16);return g>110&&g>r*1.5&&g>b*1.5;};
 const rigCols=M=>{const t=teamInfo(M.opp);return rigGreen(t.c1)&&!rigGreen(t.c2)?[t.c2,t.c1]:[t.c1,t.c2];};
-const rigBall=(c1,c2)=>`<svg class="rgi" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" style="fill:${c1}"/><path d="M20 13.8L25.9 18.1L23.6 25L16.4 25L14.1 18.1zM20 8.6L16.7 6.8L15.1 3.8A17 17 0 0 1 24.9 3.8L23.3 6.8zM30.8 16.5L31.5 12.8L33.8 10.3A17 17 0 0 1 36.9 19.7L33.6 19.1zM26.7 29.2L30.4 28.7L33.5 30.2A17 17 0 0 1 25.5 36L25.1 32.6zM13.3 29.2L14.9 32.6L14.5 36A17 17 0 0 1 6.5 30.2L9.6 28.7zM9.2 16.5L6.4 19.1L3.1 19.7A17 17 0 0 1 6.2 10.3L8.5 12.8z" style="fill:${c2}"/><path d="M20 13.8L20 8.6M23.3 6.8L31.5 12.8M25.9 18.1L30.8 16.5M33.6 19.1L30.4 28.7M23.6 25L26.7 29.2M25.1 32.6L14.9 32.6M16.4 25L13.3 29.2M9.6 28.7L6.4 19.1M14.1 18.1L9.2 16.5M8.5 12.8L16.7 6.8" style="fill:none;stroke:${c2};stroke-width:1.5;stroke-linecap:round"/><circle cx="20" cy="20" r="17" style="fill:none;stroke:var(--text);stroke-width:2"/></svg>`;
+/* Le toppe e le cuciture del pallone, in un riquadro 40×40: servono al disegno dei Rigori e a quello sul campo (gBall). */
+const BALLP=['M20 13.8L25.9 18.1L23.6 25L16.4 25L14.1 18.1zM20 8.6L16.7 6.8L15.1 3.8A17 17 0 0 1 24.9 3.8L23.3 6.8zM30.8 16.5L31.5 12.8L33.8 10.3A17 17 0 0 1 36.9 19.7L33.6 19.1zM26.7 29.2L30.4 28.7L33.5 30.2A17 17 0 0 1 25.5 36L25.1 32.6zM13.3 29.2L14.9 32.6L14.5 36A17 17 0 0 1 6.5 30.2L9.6 28.7zM9.2 16.5L6.4 19.1L3.1 19.7A17 17 0 0 1 6.2 10.3L8.5 12.8z','M20 13.8L20 8.6M23.3 6.8L31.5 12.8M25.9 18.1L30.8 16.5M33.6 19.1L30.4 28.7M23.6 25L26.7 29.2M25.1 32.6L14.9 32.6M16.4 25L13.3 29.2M9.6 28.7L6.4 19.1M14.1 18.1L9.2 16.5M8.5 12.8L16.7 6.8'];
+const rigBall=(c1,c2)=>`<svg class="rgi" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" style="fill:${c1}"/><path d="${BALLP[0]}" style="fill:${c2}"/><path d="${BALLP[1]}" style="fill:none;stroke:${c2};stroke-width:1.5;stroke-linecap:round"/><circle cx="20" cy="20" r="17" style="fill:none;stroke:var(--text);stroke-width:2"/></svg>`;
 const rigGlove=(c1,c2)=>`<svg class="rgi" viewBox="0 0 40 40" aria-hidden="true"><path d="M9.5 21.5V11a2.5 2.5 0 0 1 5 0V7.5a2.5 2.5 0 0 1 5 0V6.5a2.5 2.5 0 0 1 5 0v2a2.5 2.5 0 0 1 5 0v15.5c0 5-3.5 7.5-9 7.5-4 0-6.5-1.5-8.5-4.5l-5.5-8a2.4 2.4 0 0 1 3.8-2.9z" style="fill:${c1};stroke:var(--text);stroke-width:2;stroke-linejoin:round"/><path d="M14.5 11v8M19.5 8v11M24.5 9v10" style="fill:none;stroke:${c2};stroke-width:1.6;stroke-linecap:round;opacity:.8"/><rect x="12" y="31" width="16" height="6.5" rx="2.5" style="fill:${c2};stroke:var(--text);stroke-width:2"/></svg>`;
 function vGRigori(){const top=gTop('Rigori');if(!rigToday())return top+(gNeed()||'<div class="note">Per i rigori serve l’elenco delle squadre: lo carica l’amministratore di TACTIQ.</div>');
   if(ui.gm&&ui.gm.k==='rig'&&ui.gm.last&&!ui.gm.over&&!ui.gm.tm0)rigSettle(ui.gm);
@@ -711,52 +713,61 @@ function gCanvas(cv,H){const c=cv.getContext('2d');if(!c||!c.fillRect)return nul
 function gMan(c,x,y,c1,c2){c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(x+2,y+4,19,11,0,0,7);c.fill();c.fillStyle=c1;c.strokeStyle=c2;c.lineWidth=3;c.beginPath();c.ellipse(x,y,18,10,0,0,7);c.fill();c.stroke();c.fillStyle='#2B2320';c.beginPath();c.arc(x,y,7,0,7);c.fill();}
 function gFlash(c,M,y){if(!M.flash)return;c.font='800 32px system-ui,sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='rgba(0,0,0,.6)';c.strokeText(M.flash.txt,150,y);c.fillStyle=M.flash.ok?(M.acc||'#3DFF8F'):'#FF6B6B';c.fillText(M.flash.txt,150,y);}
 const gBalls=n=>'●'.repeat(Math.max(0,n))+'○'.repeat(3-Math.max(0,n));
+/* Lo stesso pallone dei Rigori, disegnato sul campo: c1 il fondo, c2 toppe e cuciture. */
+let BALLC=null;
+function gBall(c,x,y,r,rot,c1,c2){c.save();c.translate(x,y);c.rotate(rot);c.scale(r/17,r/17);c.translate(-20,-20);
+  c.fillStyle=c1;c.beginPath();c.arc(20,20,17,0,7);c.fill();
+  if(typeof Path2D==='function'){try{BALLC=BALLC||[new Path2D(BALLP[0]),new Path2D(BALLP[1])];c.fillStyle=c2;c.fill(BALLC[0]);c.strokeStyle=c2;c.lineWidth=1.5;c.lineCap='round';c.stroke(BALLC[1]);}catch(e){}}
+  c.strokeStyle='#F4F7FB';c.lineWidth=2;c.beginPath();c.arc(20,20,17,0,7);c.stroke();c.restore();}
 /* Dove è caduto il dito, in punti del campo. */
 function gPoint(cv,e,H){const r=cv.getBoundingClientRect(),w=r.width||300,h=r.height||H;return {x:(e.clientX-r.left)*300/w,y:(e.clientY-r.top)*H/h};}
 
-/* ---- Palleggi: il pallone cade, si tocca per rimandarlo su. Conta solo il tocco dato mentre scende nella fascia
-        chiara (la metà bassa del campo); sotto la linea tratteggiata vale doppio. A ogni palleggio cade un po' più in
-        fretta, rimbalza un po' meno in alto e il tocco deve essere un po' più preciso. Ogni tocco fuori tempo o fuori
-        bersaglio fa perdere un attimo: toccare a raffica non serve. Il pallone non esce mai dall'alto: preso in alto
-        rimbalza poco, quindi lascia meno tempo. Si gioca solo toccando il pallone: un pulsante che lo colpisce sempre
-        al centro lo renderebbe un gioco senza mira. ---- */
-const PGH=360,PGG=340,PGR=15,PGZ=282,PGA=150;
-/* Quanto lontano dal centro del pallone può cadere il dito: da 44 punti si stringe fino a 27. */
-const pgT=M=>Math.max(27,44-M.n*.3);
-function pgNew(){return {k:'pal',on:false,x:150,y:PGG-PGR,vx:0,vy:0,rot:0,t:0,score:0,n:0,streak:0,best:0,lives:3,wait:0,miss:0,flash:null,ring:null};}
-/* Gravità in punti al secondo quadrato: da 820 sale di 16 a palleggio, fino a 2000. */
-const pgG=M=>Math.min(2000,820+16*M.n);
-function pgServe(M,R){M.x=90+R()*120;M.y=PGG-PGR;M.vx=(R()-.5)*70;M.vy=-Math.sqrt(2*pgG(M)*235);M.wait=0;}
-function pgKick(M,x,y,R){if(!M.on||M.done||M.wait>0||M.miss>0)return false;const dx=x-M.x,dy=y-M.y,r=pgT(M);
-  if(!(M.vy>0)||M.y<PGA||dx*dx+dy*dy>r*r){M.miss=.3;M.bad={x:clamp(x,0,300),y:clamp(y,0,PGH),t:.3};return false;}
-  const low=M.y>PGZ;M.n++;M.streak++;M.best=Math.max(M.best,M.streak);M.score+=low?2:1;
-  M.vy=-Math.sqrt(2*pgG(M)*Math.min(M.y-PGR-12,Math.max(95,170-M.n*1.2)+R()*70));M.vx=clamp(-dx*7+(R()-.5)*Math.min(170,50+M.n*3),-240,240);
+/* ---- Palleggi: il pallone cade, si tocca lo schermo sotto di lui per rimandarlo su. Non serve centrarlo con il dito:
+        conta solo la colonna (quanto si è a destra o a sinistra del pallone), a qualsiasi altezza, così il dito non lo
+        copre. Vale il tocco dato mentre scende nella fascia chiara; sotto la linea tratteggiata vale doppio. Un tocco
+        troppo presto o fuori colonna costa solo un istante (un po' di più se si insiste: toccare a raffica non paga). A ogni
+        palleggio cade un po' più in fretta e scappa un po' di più di lato; perso un pallone la difficoltà cala.
+        Il pallone arriva sempre alla stessa altezza, quindi non esce mai dall'alto e preso in alto lascia meno tempo. ---- */
+const PGH=360,PGG=340,PGR=18,PGZ=262,PGA=150;
+/* Quanto a destra o a sinistra del pallone può cadere il dito: da 40 punti (una colonna larga poco più di due palloni)
+   si stringe fino a 20 (poco più del pallone). */
+const pgT=M=>Math.max(20,40-M.lvl*.35);
+function pgNew(){return {k:'pal',on:false,x:150,y:PGG-PGR,vx:0,vy:0,rot:0,t:0,score:0,n:0,lvl:0,streak:0,best:0,lives:3,wait:0,miss:0,errs:0,last:-9,flash:null,ring:null,bad:null};}
+/* Gravità in punti al secondo quadrato: da 700 sale di 14 a palleggio, fino a 2600. */
+const pgG=M=>Math.min(2600,700+14*M.lvl);
+/* L'altezza a cui risale il pallone: all'inizio quasi in cima, poi un po' meno (meno tempo per arrivarci sotto). */
+const pgTop=(M,R)=>Math.min(90,62+M.lvl*.3)+R()*20;
+function pgServe(M,R){M.x=90+R()*120;M.y=PGG-PGR;M.vx=(R()-.5)*50;M.vy=-Math.sqrt(2*pgG(M)*(M.y-pgTop(M,R)));M.wait=0;M.miss=0;M.errs=0;M.last=M.t;}
+function pgKick(M,x,y,R){if(!M.on||M.done||M.wait>0||M.miss>0||M.t-M.last<.25)return false;const dx=x-M.x;
+  if(!(M.vy>0)||M.y<PGA||Math.abs(dx)>pgT(M)){M.errs++;M.miss=M.errs<2?.18:M.errs<3?.3:.4;M.bad={x:clamp(x,8,292),y:clamp(y,8,PGH-8),t:.3};return false;}
+  const low=M.y>PGZ;M.errs=0;M.last=M.t;M.n++;M.lvl++;M.streak++;M.best=Math.max(M.best,M.streak);M.score+=low?2:1;
+  M.vy=-Math.sqrt(2*pgG(M)*(M.y-pgTop(M,R)));M.vx=clamp(-dx*2.5+(R()-.5)*2*Math.min(300,20+4*M.lvl),-300,300);
   M.ring={x:M.x,y:M.y,t:.25};if(low){M.flash={t:.5,txt:'×2',ok:true};sfx('ok');}else sfx('tocco');return true;}
 function pgStep(M,dt,R){if(!M.on||M.done||!(dt>0))return;M.t+=dt;if(M.flash&&(M.flash.t-=dt)<=0)M.flash=null;if(M.ring&&(M.ring.t-=dt)<=0)M.ring=null;if(M.bad&&(M.bad.t-=dt)<=0)M.bad=null;if(M.miss>0)M.miss-=dt;
   if(M.wait>0){M.wait-=dt;if(M.wait<=0)pgServe(M,R);return;}
   M.vy+=pgG(M)*dt;M.x+=M.vx*dt;M.y+=M.vy*dt;M.rot+=M.vx*dt/PGR;
   if(M.x<PGR){M.x=PGR;M.vx=Math.abs(M.vx)*.85;}else if(M.x>300-PGR){M.x=300-PGR;M.vx=-Math.abs(M.vx)*.85;}
-  if(M.vy>0&&M.y>=PGG-PGR){M.y=PGG-PGR;M.vx=0;M.vy=0;M.lives--;M.streak=0;sfx('no');M.flash={t:.9,txt:'A terra',ok:false};if(M.lives<=0){M.done=true;return;}M.wait=.9;}}
+  if(M.vy>0&&M.y>=PGG-PGR){M.y=PGG-PGR;M.vx=0;M.vy=0;M.lives--;M.streak=0;M.lvl=Math.floor(M.lvl*.6);sfx('no');M.flash={t:.9,txt:'A terra',ok:false};if(M.lives<=0){M.done=true;return;}M.wait=.9;}}
 const pgHud=M=>`<span>Punti: <strong>${M.score}</strong></span><span>Di fila: <strong>${M.streak}</strong></span><span>Palloni: <strong>${gBalls(M.lives)}</strong></span>`;
-function pgDraw(M,cv){const c=gCanvas(cv,PGH);if(!c)return;const acc=M.acc||'#3DFF8F';
+function pgDraw(M,cv){const c=gCanvas(cv,PGH);if(!c)return;const acc=M.acc||'#3DFF8F',giu=M.vy>0&&!(M.wait>0),inb=giu&&M.y>=PGA,tol=pgT(M);
   c.fillStyle='#0E2A3C';c.fillRect(0,0,300,PGH);c.fillStyle='#185064';c.fillRect(0,PGA,300,PGG-PGA);c.fillStyle='rgba(255,255,255,.18)';c.fillRect(0,PGA,300,1.5);c.fillStyle='#0E5A36';c.fillRect(0,PGG,300,PGH-PGG);
+  /* la colonna in cui il tocco vale: si accende quando il pallone scende nella fascia chiara */
+  if(!(M.wait>0)){const x0=Math.max(0,M.x-tol),x1=Math.min(300,M.x+tol);c.globalAlpha=inb?.2:.07;c.fillStyle=inb?acc:'#FFFFFF';c.fillRect(x0,PGA,x1-x0,PGG-PGA);c.globalAlpha=inb?.95:.4;c.fillRect(x0,PGG-3,x1-x0,6);c.globalAlpha=1;}
   c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=2;c.beginPath();c.moveTo(0,PGG);c.lineTo(300,PGG);c.stroke();
-  {const inz=M.y>PGZ&&M.vy>0&&!(M.wait>0);c.strokeStyle=inz?acc:'rgba(255,255,255,.3)';c.lineWidth=1.5;c.setLineDash([6,7]);c.beginPath();c.moveTo(8,PGZ);c.lineTo(292,PGZ);c.stroke();c.setLineDash([]);
+  {const inz=giu&&M.y>PGZ;c.strokeStyle=inz?acc:'rgba(255,255,255,.3)';c.lineWidth=1.5;c.setLineDash([6,7]);c.beginPath();c.moveTo(8,PGZ);c.lineTo(292,PGZ);c.stroke();c.setLineDash([]);
     c.font='800 12px system-ui,sans-serif';c.textAlign='left';c.fillStyle=inz?acc:'rgba(255,255,255,.45)';c.fillText('×2',11,PGZ+15);}
-  {const k=clamp(1-(PGG-M.y)/340,.25,1);c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(M.x,PGG+5,18*k,5*k,0,0,7);c.fill();}
+  {const k=clamp(1-(PGG-M.y)/340,.25,1);c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(M.x,PGG+5,20*k,5*k,0,0,7);c.fill();}
   if(M.ring){c.strokeStyle=acc;c.lineWidth=3;c.globalAlpha=Math.max(0,M.ring.t/.25);c.beginPath();c.arc(M.ring.x,M.ring.y,PGR+(.25-M.ring.t)*90,0,7);c.stroke();c.globalAlpha=1;}
   if(M.bad){const b=M.bad;c.strokeStyle='#FF6B6B';c.lineWidth=3;c.globalAlpha=Math.max(0,b.t/.3);c.beginPath();c.moveTo(b.x-7,b.y-7);c.lineTo(b.x+7,b.y+7);c.moveTo(b.x+7,b.y-7);c.lineTo(b.x-7,b.y+7);c.stroke();c.globalAlpha=1;}
-  if(M.y<-PGR){c.fillStyle='#FFFFFF';c.beginPath();c.moveTo(M.x,6);c.lineTo(M.x-8,19);c.lineTo(M.x+8,19);c.closePath();c.fill();}
-  else{c.fillStyle='#FFFFFF';c.strokeStyle='#111111';c.lineWidth=2;c.beginPath();c.arc(M.x,M.y,PGR,0,7);c.fill();c.stroke();c.fillStyle='#111111';
-    c.beginPath();c.arc(M.x,M.y,4.2,0,7);c.fill();for(let i=0;i<5;i++){const a=M.rot+i*1.2566;c.beginPath();c.arc(M.x+Math.cos(a)*10.5,M.y+Math.sin(a)*10.5,2.6,0,7);c.fill();}}
+  gBall(c,M.x,M.y,PGR,M.rot,'#FFFFFF',acc);
   gFlash(c,M,120);}
 const PGDEF={view:'g-palleggi',step:pgStep,draw:pgDraw,hudHtml:pgHud,cv:'pgC',hud:'pgH',best:'pal'};
 function vGPalleggi(){const top=gTop('Palleggi');
   if(!ui.gm||ui.gm.k!=='pal')ui.gm=pgNew();const M=ui.gm,B=(GS().best||{}).pal;
   if(M.done)return top+gEnd(`${M.score}`,`${M.n} ${M.n===1?'palleggio':'palleggi'}, la serie più lunga è di ${M.best}. ${gJudge(M.score,60)}`,M.rec);
-  if(!M.on)return top+`<div class="panel"><p class="gq">Tieni su il pallone.</p><p class="small muted">Tocca il pallone mentre scende nella fascia chiara per rimandarlo in alto. Colpiscilo al centro e sale dritto, di lato e scappa dalla parte opposta. Ogni palleggio vale 1 punto, 2 se lo prendi sotto la linea tratteggiata, a un passo da terra. Un tocco troppo presto o a vuoto (compare una ×) ti fa perdere un attimo: meglio un tocco solo, al momento giusto. Più vai avanti, più cade in fretta e più il tocco deve essere preciso. Hai tre palloni.${B?` Il tuo record: ${B} punti.`:''}</p><button class="btn block" data-act="gm" data-a="pg-go">Via</button></div>`;
+  if(!M.on)return top+`<div class="panel"><p class="gq">Tieni su il pallone.</p><p class="small muted">Quando il pallone scende nella fascia chiara, tocca lo schermo <strong>sotto di lui</strong>: non devi centrarlo, basta stare nella sua colonna (la striscia che si accende), a qualsiasi altezza. Se tocchi proprio sotto sale dritto; un po’ a sinistra va a destra, e viceversa. Ogni palleggio vale 1 punto, 2 se aspetti che scenda sotto la linea tratteggiata. Un tocco troppo presto o fuori colonna (compare una ×) ti ferma solo un istante: puoi ritoccare subito. Più vai avanti, più cade in fretta e scappa di lato. Hai tre palloni.${B?` Il tuo record: ${B} punti.`:''}</p><button class="btn block" data-act="gm" data-a="pg-go">Via</button></div>`;
   M.hud=pgHud(M);
-  return top+`<div class="ghead" id="pgH">${M.hud}</div><canvas id="pgC" class="spc" width="300" height="360" role="img" aria-label="Il pallone sale e scende: toccalo mentre scende nella fascia chiara"></canvas>`;}
+  return top+`<div class="ghead" id="pgH">${M.hud}</div><canvas id="pgC" class="spc" width="300" height="360" role="img" aria-label="Il pallone sale e scende: tocca lo schermo sotto di lui mentre scende nella fascia chiara"></canvas>`;}
 
 /* ---- Torello: cinque compagni in cerchio, un difensore in mezzo. Si tocca il compagno a cui passare: il pallone va
         dritto, il difensore corre sulla palla e, se ci arriva, taglia il passaggio. Passaggio al vicino 1 punto,
